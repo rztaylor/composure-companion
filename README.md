@@ -127,7 +127,7 @@ Then enable **Composure Companion** under Settings → Community plugins in the 
 ## Relationship to the theme
 
 - Versioned and released separately from the theme (its own `manifest.json`, `versions.json` and version number, starting at 0.1.0).
-- `minAppVersion` is `1.4.4`, the version that introduced `FileManager.processFrontMatter`, the newest API the plugin relies on. Developed and tested against 1.15.1 only; earlier versions are untested.
+- `minAppVersion` is `1.4.4`, the version that introduced `FileManager.processFrontMatter`, the newest API the plugin relies on. Developed and tested against 1.15.1 only; earlier versions are untested (COM-35 set the minimums from research). Folding Properties on open relies on parts of Obsidian that are not public API: the plugin checks for them first, so on a version without them notes simply open unfolded.
 - It moves, with its history, to its own repository for the community directory, and is renamed Composure Companion (`composure-companion`) first (owner, 2026-12-12).
 
 ## Licence
