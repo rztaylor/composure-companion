@@ -4,6 +4,36 @@ An optional Obsidian plugin for choosing a note's [Composure](../README.md) pres
 
 The theme never depends on it. Everything the plugin does, a person can do by hand in the note's Properties: it only edits the native `cssclasses` property that the theme already reads.
 
+## What it does
+
+- **A header action on every Markdown note** (the layout icon, labelled "Presentation", a keyboard-focusable button) opens a menu: **Use default**, **Technical**, **Editorial**, **Portfolio**. The note's explicit choice is ticked; with no Composure class, Use default is ticked. Use default names the default in effect when the Composure theme is active ("Use default (Editorial)", or Technical or Portfolio when the theme's Style Settings default says so); without the theme it says "Use default". A conflict (several Composure classes) is shown as a greyed line above the choices, for example "Several Composure classes: Portfolio is in effect".
+- **The file menu** (right-click a note in the file explorer, a tab, or the note's More options menu) has the same choices in a "Presentation" group at the end.
+- **Commands** for the command palette, useful on phones: "Use default presentation", "Use Technical presentation", "Use Editorial presentation", "Use Portfolio presentation" and "Choose presentation…" (opens the menu). They are offered only while a Markdown note is active. No hotkeys are set; assign your own in Settings → Hotkeys.
+- After a choice a short notice says what happened: "Presentation: Technical", "Already Technical; nothing changed", or why nothing was written.
+
+## Safety
+
+- **Only on an explicit choice.** Nothing is written when the plugin loads, when Obsidian starts or when a note is opened (checked by comparing every note's modification time across a reload and opening notes).
+- **The note the menu was opened for.** The file is captured when the menu opens (or the command runs); switching to another note before picking writes to the original note only. A renamed or moved note is followed (Obsidian keeps the same file object); a deleted note is never recreated: the notice says it is gone and nothing is written.
+- **Fresh data.** The change is planned from the frontmatter Obsidian reads at the moment of writing, inside `processFrontMatter`, so classes added meanwhile by another pane, sync or an external editor are kept.
+- **No write when nothing changes.** `processFrontMatter` rewrites the file even when nothing is changed, so for a no-op or a refused value the plugin aborts the write from inside it: the file and its modification time stay untouched.
+- **Failures are reported, never hidden.** Unsupported values, unreadable YAML (Obsidian throws `YAMLParseError`), a file that cannot be written (for example read-only) and any other error show a notice ending "The note was not changed." There is no success notice unless the write completed.
+- **Clean unload.** Actions, menu entries, commands and listeners are registered through the plugin and removed when it is disabled; re-enabling adds exactly one action per Markdown view (checked over three disable/enable cycles, new tabs and splits, and lazily loaded tabs after a restart). No polling, no network, no settings, no patched Obsidian internals.
+
+## What Obsidian's serializer may change
+
+The plugin changes only `cssclasses`, but Obsidian writes the whole frontmatter back through its own YAML serializer (the same one its Properties editor uses). Observed in 1.15.1 on the first write to a note:
+
+- Comments in the frontmatter are removed (`# reviewed weekly`, trailing `# comment`).
+- Quotes that YAML does not need are dropped (`"Release runbook"` → `Release runbook`, `"yes"` → `yes`, `'single quoted'` → `single quoted`). `yes` stays a string for Obsidian (YAML 1.2), but older YAML 1.1 tools read it as true.
+- Flow lists become block lists (`[a, b]` → one `- item` per line).
+- Numbers are rewritten in their plain form: `1.0` → `1`, `0x1F` → `31`, `007` → `7`.
+- `null` becomes an empty value; a folded block (`>`) becomes a single line (same text).
+- Key order, dates and date-times, long lines, literal blocks (`|`) and non-Latin text were kept.
+- When Use default removes the last property, Obsidian removes the whole (now empty) frontmatter block.
+
+Notes the plugin does not write are not touched. If a note's frontmatter formatting matters, edit `cssclasses` by hand instead.
+
 ## What it owns
 
 - The three Composure classes in a note's `cssclasses`: `composure-technical`, `composure-editorial`, `composure-portfolio` (exactly these spellings; class names are case-sensitive, so `Composure-Technical` is someone else's class).
@@ -42,7 +72,13 @@ A refused value is never overwritten: fix it in Properties or the source, then c
 
 - `src/core/`: pure logic, no Obsidian imports, tested with `node --test` in `test/`.
   - `presets.ts`: the owned classes, priority, parsing a `cssclasses` value, describing a note's state, planning a change and applying it to a frontmatter object.
-- `src/main.ts`: the Obsidian plugin class; thin wiring only.
+  - `menu.ts`: what the menu shows (ticks, Use default label, conflict and unsupported-value lines), the vault default read from body classes, and the notice texts.
+- `src/ui/`: thin Obsidian wiring, not unit-tested (checked in the app).
+  - `write.ts`: the only place that writes: `processFrontMatter` for the captured file, aborting no-ops and refusals, mapping errors to notices.
+  - `menu.ts`: fills an Obsidian `Menu` from the core menu state.
+  - `viewActions.ts`: one header action per Markdown view (`ItemView.addAction`), added on layout ready, layout changes and leaf changes, removed on unload.
+  - `env.ts`: whether the Composure theme is active and its vault default (read from `body`).
+- `src/main.ts`: the plugin class: commands, the file-menu event, the view actions.
 - `scripts/install-to-vault.mjs`: copies the build into the repository's test vault.
 
 Depends on: the `obsidian` API (types only, at build time). Nothing in the theme build depends on this folder, and this folder does not read the theme's files.
@@ -59,7 +95,16 @@ npm run build     # type-check, then bundle main.js
 npm run vault     # build, then copy main.js and manifest.json into composure-test-vault/.obsidian/plugins/composure-presets/
 ```
 
-Then enable **Composure Presets** under Settings → Community plugins in the test vault. `main.js` is build output and is not committed.
+Then enable **Composure Presets** under Settings → Community plugins in the test vault (or in `eval`: `app.plugins.enablePluginAndSave('composure-presets')`). `main.js` is build output and is not committed. To try it in another vault, copy `main.js` and `manifest.json` into `<vault>/.obsidian/plugins/composure-presets/`.
+
+## Known limits
+
+- Tested on macOS desktop, Obsidian 1.15.1 only; phones only in desktop mobile emulation (commands present, the header action and menu reachable). iOS, Android, Windows, Linux, real sync arrival and screen readers are untested.
+- Menus were driven and photographed with Obsidian's own menus (`nativeMenus` off). macOS uses native menus by default; Obsidian then draws the same items (ticks, disabled lines) with the system menu, which the test tools cannot capture.
+- Obsidian's file menu puts plugin groups after its own items, so "Presentation" comes after "Delete file". The public API has no submenus (`MenuItem.setSubmenu` is not in the typings), so the four choices are listed flat.
+- The text context menu inside the editor has no entries: the More options menu and the header action already cover the note, and text menus are about text.
+- When a note's YAML cannot be parsed, Obsidian has no frontmatter for it, so the menu ticks Use default; choosing anything then shows the YAML notice and writes nothing.
+- When a write fails, the notice repeats the system's message as it comes (for example `EACCES: permission denied` with the file's path).
 
 ## Relationship to the theme
 
