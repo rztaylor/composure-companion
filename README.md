@@ -1,6 +1,6 @@
-# Composure Presets (prototype)
+# Composure Companion (prototype)
 
-An optional Obsidian plugin for choosing a note's [Composure](../README.md) presentation (Technical, Editorial or Portfolio) and width (Standard, Wider or Full width) without typing class names, and for keeping a note's Properties out of the way. Prototype: not released, not in the community directory, and its id (`composure-presets`) is provisional.
+An optional Obsidian plugin for choosing a note's [Composure](../README.md) presentation (Technical, Editorial or Portfolio) and width (Standard, Wider or Full width) without typing class names, and for keeping a note's Properties out of the way. Prototype: not released, not in the community directory, and its id (`composure-companion`) is provisional.
 
 The theme never depends on it. Everything the plugin writes, a person can do by hand in the note's Properties: it only edits the native `cssclasses` property that the theme already reads. Its Properties display only changes what is shown and writes nothing.
 
@@ -13,7 +13,7 @@ The theme never depends on it. Everything the plugin writes, a person can do by 
 
 ## Properties display
 
-Settings → Composure Presets. Display only: a hidden property stays in the note, in Source mode and in Obsidian's own Properties panel, and nothing is written to a note.
+Settings → Composure Companion. Display only: a hidden property stays in the note, in Source mode and in Obsidian's own Properties panel, and nothing is written to a note.
 
 - **Fold properties when a note opens** (on by default). Each note opens with Properties folded, in Reading View and Live Preview. Unfolding is never undone while the note stays open; opening another note in that tab folds again. The plugin folds without saving, so Obsidian's remembered fold for the note is untouched (but see Known limits).
 - **A rule per property**: Always shown, Shown if not empty or Never shown, plus a rule for every other property (**Other properties**, Shown if not empty by default). The default list has `cssclasses` as Never shown. Property names match without regard to case, as Obsidian treats them.
@@ -108,10 +108,10 @@ cd plugin
 npm ci            # dev dependencies only: obsidian (types), typescript, esbuild, @types/node
 npm test          # unit tests of src/core
 npm run build     # type-check, then bundle main.js
-npm run vault     # build, then copy main.js and manifest.json into composure-test-vault/.obsidian/plugins/composure-presets/
+npm run vault     # build, then copy main.js and manifest.json into composure-test-vault/.obsidian/plugins/composure-companion/
 ```
 
-Then enable **Composure Presets** under Settings → Community plugins in the test vault (or in `eval`: `app.plugins.enablePluginAndSave('composure-presets')`). `main.js` is build output and is not committed. To try it in another vault, copy `main.js` and `manifest.json` into `<vault>/.obsidian/plugins/composure-presets/`.
+Then enable **Composure Companion** under Settings → Community plugins in the test vault (or in `eval`: `app.plugins.enablePluginAndSave('composure-companion')`). `main.js` is build output and is not committed. To try it in another vault, copy `main.js` and `manifest.json` into `<vault>/.obsidian/plugins/composure-companion/`.
 
 ## Known limits
 
