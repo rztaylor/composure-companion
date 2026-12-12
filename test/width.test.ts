@@ -44,7 +44,7 @@ test("Use default width removes only width classes", () => {
 });
 
 test("presentation and width are independent", () => {
-  assert.deepEqual(planChange([W, "composure-editorial"], "technical"), { kind: "write", next: [W, T], removed: ["composure-editorial"], added: null });
+  assert.deepEqual(planChange([W, "composure-editorial"], "technical"), { kind: "write", next: [W, T], removed: ["composure-editorial"], added: T });
   assert.deepEqual(planChange([W], "default"), { kind: "noop" });
   const fm: Record<string, unknown> = { cssclasses: [T] };
   const plan = planChangeIn(WIDTH, fm.cssclasses, "full");

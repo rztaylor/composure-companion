@@ -1,15 +1,15 @@
 # Composure Presets (prototype)
 
-An optional Obsidian plugin for choosing a note's [Composure](../README.md) presentation (Technical, Editorial or Portfolio) without typing class names, and for keeping a note's Properties out of the way. Prototype: not released, not in the community directory, and its id (`composure-presets`) is provisional.
+An optional Obsidian plugin for choosing a note's [Composure](../README.md) presentation (Technical, Editorial or Portfolio) and width (Standard, Wider or Full width) without typing class names, and for keeping a note's Properties out of the way. Prototype: not released, not in the community directory, and its id (`composure-presets`) is provisional.
 
 The theme never depends on it. Everything the plugin writes, a person can do by hand in the note's Properties: it only edits the native `cssclasses` property that the theme already reads. Its Properties display only changes what is shown and writes nothing.
 
 ## What it does
 
-- **A header action on every Markdown note** (the layout icon, labelled "Presentation", a keyboard-focusable button) opens a menu: **Use default**, **Technical**, **Editorial**, **Portfolio**. The note's explicit choice is ticked; with no Composure class, Use default is ticked. Use default names the default in effect when the Composure theme is active ("Use default (Editorial)", or Technical or Portfolio when the theme's Style Settings default says so); without the theme it says "Use default". A conflict (several Composure classes) is shown as a greyed line above the choices, for example "Several Composure classes: Portfolio is in effect".
-- **The file menu** (right-click a note in the file explorer, a tab, or the note's More options menu) has the same choices in a "Presentation" group at the end.
-- **Commands** for the command palette, useful on phones: "Use default presentation", "Use Technical presentation", "Use Editorial presentation", "Use Portfolio presentation" and "Choose presentation…" (opens the menu). They are offered only while a Markdown note is active. No hotkeys are set; assign your own in Settings → Hotkeys.
-- After a choice a short notice says what happened: "Presentation: Technical", "Already Technical; nothing changed", or why nothing was written.
+- **A header action on every Markdown note** (the layout icon, labelled "Presentation", a keyboard-focusable button) opens a menu in two parts. **Presentation**: Use default, Technical, Editorial, Portfolio. **Width**: Use default, Standard, Wider, Full width. Each part ticks the note's explicit choice, or Use default when it has none; presentation and width are set independently. The width's Use default names the theme's vault default width ("Use default (Standard)"). Use default names the default in effect when the Composure theme is active ("Use default (Editorial)", or Technical or Portfolio when the theme's Style Settings default says so); without the theme it says "Use default". A conflict is shown as a greyed line above that part's choices, for example "Several Composure classes: Portfolio is in effect" or "Several width classes: Full width is in effect"; it is repaired only when you choose.
+- **The file menu** (right-click a note in the file explorer, or the note's More options menu) has the same choices in a group at the end, under "Presentation" and "Width" labels.
+- **Commands** for the command palette, useful on phones: "Use default presentation", "Use Technical presentation", "Use Editorial presentation", "Use Portfolio presentation", "Use default width", "Set width: Standard", "Set width: Wider", "Set width: Full width" and "Choose presentation and width…" (opens the menu). They are offered only while a Markdown note is active. No hotkeys are set; assign your own in Settings → Hotkeys.
+- After a choice a short notice says what happened: "Presentation: Technical", "Width: Wider", "Already Technical; nothing changed", or why nothing was written.
 
 ## Properties display
 
@@ -49,18 +49,18 @@ Notes the plugin does not write are not touched. If a note's frontmatter formatt
 
 ## What it owns
 
-- The three Composure classes in a note's `cssclasses`: `composure-technical`, `composure-editorial`, `composure-portfolio` (exactly these spellings; class names are case-sensitive, so `Composure-Technical` is someone else's class).
+- Two families of Composure classes in a note's `cssclasses`, at most one of each in effect: the presentation (`composure-technical`, `composure-editorial`, `composure-portfolio`) and the width (`composure-standard`, `composure-wide`, `composure-full`). Exactly these spellings; class names are case-sensitive, so `Composure-Technical` is someone else's class. Choosing in one family treats the other family's classes as unrelated classes and never changes them.
 - The rules for changing them (`src/core/presets.ts`):
-  - Choosing a presentation replaces every Composure class with exactly one. It takes the place of the first Composure class in the list, or goes at the end if there was none. Unrelated classes keep their order, case and duplicates.
-  - **Use default** removes only Composure classes. When no class is left, the `cssclasses` property is removed. An empty property with nothing to remove is left as it is.
+  - Choosing a presentation (or a width) replaces every class of that family with exactly one. It takes the place of the first Composure class in the list, or goes at the end if there was none. Unrelated classes keep their order, case and duplicates.
+  - **Use default** removes only that family's classes. When no class is left, the `cssclasses` property is removed. An empty property with nothing to remove is left as it is.
   - Choosing the presentation the note already has, alone, is no change: nothing is written.
-  - Several Composure classes are a conflict. The theme shows Portfolio, then Technical, then Editorial (CSS source order), and the plugin reports the same. It repairs a conflict only when a presentation (or Use default) is chosen.
+  - Several classes of one family are a conflict. The theme shows Portfolio, then Technical, then Editorial, and Full width, then Wider, then Standard (CSS source order); the plugin reports the same. It repairs a conflict only when a presentation (or Use default) is chosen.
 - Writing goes through Obsidian's `FileManager.processFrontMatter` only.
 
 ## What it does not own
 
 - The look of the presentations: that is the theme (`../src/35-presets.css`). The plugin's only CSS is the Properties display (which rows are shown, and its Show all button); the folded line's count and hairline are the theme's.
-- The vault-wide default presentation: that is the theme's optional Style Settings choice (`body.composure-default-*`). The plugin may read it to label "Use default", never sets it.
+- The vault-wide default presentation and width: those are the theme's optional Style Settings choices (`body.composure-default-*`, `body.composure-default-width-*`). The plugin reads them to label "Use default", never sets them.
 - Any other property, including the legacy `cssclass` (singular) property, which it never reads into its decisions and never removes.
 - Migration or mass edits: it never changes a note the person did not explicitly choose a presentation for, and writes nothing at startup or when a note is opened.
 
@@ -84,8 +84,8 @@ A refused value is never overwritten: fix it in Properties or the source, then c
 ## Layout
 
 - `src/core/`: pure logic, no Obsidian imports, tested with `node --test` in `test/`.
-  - `presets.ts`: the owned classes, priority, parsing a `cssclasses` value, describing a note's state, planning a change and applying it to a frontmatter object.
-  - `menu.ts`: what the menu shows (ticks, Use default label, conflict and unsupported-value lines), the vault default read from body classes, and the notice texts.
+  - `presets.ts`: the two families (presentation and width) with their classes, labels and priority, parsing a `cssclasses` value, describing a note's state, planning a change and applying it to a frontmatter object.
+  - `menu.ts`: what each part of the menu shows (ticks, Use default label, conflict and unsupported-value lines), the vault defaults read from body classes, and the notice texts.
   - `properties.ts`: the Properties display settings, their defaults and normalisation, and the stylesheet generated from them.
 - `src/ui/`: thin Obsidian wiring, not unit-tested (checked in the app).
   - `write.ts`: the only place that writes: `processFrontMatter` for the captured file, aborting no-ops and refusals, mapping errors to notices.
