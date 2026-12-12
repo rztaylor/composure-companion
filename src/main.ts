@@ -1,8 +1,11 @@
 import { MarkdownView, Menu, Plugin, TFile } from "obsidian";
 import { PRESET_LABEL } from "./core/menu.ts";
+import { normalizePropertySettings, type PropertySettings } from "./core/properties.ts";
 import { PRESETS, type Choice } from "./core/presets.ts";
 import { readVaultDefault } from "./ui/env.ts";
 import { addPresentationItems } from "./ui/menu.ts";
+import { PropertyDisplay } from "./ui/properties.ts";
+import { PropertiesSettingTab } from "./ui/settings.ts";
 import { ViewActions } from "./ui/viewActions.ts";
 import { chooseAndNotify } from "./ui/write.ts";
 
@@ -12,12 +15,18 @@ const isMarkdown = (file: unknown): file is TFile => file instanceof TFile && fi
  * Composure Presets: picks a note's Composure presentation by editing its `cssclasses`.
  * The rules are in `core/`; this class only wires them into Obsidian. It writes nothing on load or when a
  * note is opened: every write starts from an explicit choice, for the note captured when the menu opened.
+ * The Properties display rules only change what is shown; they never write to a note.
  */
 export default class ComposurePresetsPlugin extends Plugin {
   private viewActions?: ViewActions;
+  private propertySettings: PropertySettings = normalizePropertySettings(undefined);
+  private propertyDisplay?: PropertyDisplay;
 
-  onload(): void {
+  async onload(): Promise<void> {
+    const data = (await this.loadData()) as { properties?: unknown } | null;
+    this.propertySettings = normalizePropertySettings(data?.properties);
     this.addChoiceCommands();
+    this.setUpProperties();
 
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, file) => {
@@ -37,6 +46,38 @@ export default class ComposurePresetsPlugin extends Plugin {
       this.registerEvent(this.app.workspace.on("layout-change", () => actions.attachAll()));
       this.registerEvent(this.app.workspace.on("active-leaf-change", () => actions.attachAll()));
     });
+  }
+
+  private setUpProperties(): void {
+    const display = new PropertyDisplay(this.app.workspace, this.propertySettings);
+    this.propertyDisplay = display;
+    this.register(() => display.detach());
+    // After Obsidian has drawn the note (its Properties editor is filled in after the open event).
+    const refreshSoon = () => window.setTimeout(() => display.refresh(), 0);
+    this.app.workspace.onLayoutReady(() => {
+      display.update(this.propertySettings);
+      this.registerEvent(this.app.workspace.on("file-open", refreshSoon));
+      this.registerEvent(this.app.workspace.on("layout-change", refreshSoon));
+      this.registerEvent(this.app.workspace.on("active-leaf-change", refreshSoon));
+      this.registerEvent(this.app.metadataCache.on("changed", refreshSoon));
+    });
+    this.addCommand({
+      id: "toggle-hidden-properties",
+      name: "Show or hide hidden properties",
+      callback: () => display.setShowAll(!display.showAll),
+    });
+    this.addSettingTab(
+      new PropertiesSettingTab(
+        this.app,
+        this,
+        () => this.propertySettings,
+        async (next) => {
+          this.propertySettings = next;
+          await this.saveData({ properties: next });
+          display.update(next);
+        },
+      ),
+    );
   }
 
   private addChoiceCommands(): void {

@@ -1,8 +1,8 @@
 # Composure Presets (prototype)
 
-An optional Obsidian plugin for choosing a note's [Composure](../README.md) presentation (Technical, Editorial or Portfolio) without typing class names. Prototype: not released, not in the community directory, and its id (`composure-presets`) is provisional.
+An optional Obsidian plugin for choosing a note's [Composure](../README.md) presentation (Technical, Editorial or Portfolio) without typing class names, and for keeping a note's Properties out of the way. Prototype: not released, not in the community directory, and its id (`composure-presets`) is provisional.
 
-The theme never depends on it. Everything the plugin does, a person can do by hand in the note's Properties: it only edits the native `cssclasses` property that the theme already reads.
+The theme never depends on it. Everything the plugin writes, a person can do by hand in the note's Properties: it only edits the native `cssclasses` property that the theme already reads. Its Properties display only changes what is shown and writes nothing.
 
 ## What it does
 
@@ -11,6 +11,19 @@ The theme never depends on it. Everything the plugin does, a person can do by ha
 - **Commands** for the command palette, useful on phones: "Use default presentation", "Use Technical presentation", "Use Editorial presentation", "Use Portfolio presentation" and "Choose presentation…" (opens the menu). They are offered only while a Markdown note is active. No hotkeys are set; assign your own in Settings → Hotkeys.
 - After a choice a short notice says what happened: "Presentation: Technical", "Already Technical; nothing changed", or why nothing was written.
 
+## Properties display
+
+Settings → Composure Presets. Display only: a hidden property stays in the note, in Source mode and in Obsidian's own Properties panel, and nothing is written to a note.
+
+- **Fold properties when a note opens** (on by default). Each note opens with Properties folded, in Reading View and Live Preview. Unfolding is never undone while the note stays open; opening another note in that tab folds again. The plugin folds without saving, so Obsidian's remembered fold for the note is untouched (but see Known limits).
+- **A rule per property**: Always shown, Shown if not empty or Never shown, plus a rule for every other property (**Other properties**, Shown if not empty by default). The default list has `cssclasses` as Never shown. Property names match without regard to case, as Obsidian treats them.
+  - **Never shown**: hidden, open or folded.
+  - **Shown if not empty**: hidden while it has no value (empty text, list, tags, number, date or an unset checkbox), except while you are editing it.
+  - **Always shown**: kept on the folded line, under the Properties heading, so a status or date stays in sight while the rest is folded.
+- **Show all** at the end of the Properties heading line (and the command "Show or hide hidden properties") shows every property in every note until you switch it back ("Hide again"). It is not saved: Obsidian starts with the rules on.
+
+How it works: a stylesheet generated from the rules (`<style id="composure-properties-rules">`), a body class for Show all, one small button per Properties block, and Obsidian's own fold. Disabling the plugin removes all of them; the rules are kept in the plugin's `data.json`.
+
 ## Safety
 
 - **Only on an explicit choice.** Nothing is written when the plugin loads, when Obsidian starts or when a note is opened (checked by comparing every note's modification time across a reload and opening notes).
@@ -18,7 +31,7 @@ The theme never depends on it. Everything the plugin does, a person can do by ha
 - **Fresh data.** The change is planned from the frontmatter Obsidian reads at the moment of writing, inside `processFrontMatter`, so classes added meanwhile by another pane, sync or an external editor are kept.
 - **No write when nothing changes.** `processFrontMatter` rewrites the file even when nothing is changed, so for a no-op or a refused value the plugin aborts the write from inside it: the file and its modification time stay untouched.
 - **Failures are reported, never hidden.** Unsupported values, unreadable YAML (Obsidian throws `YAMLParseError`), a file that cannot be written (for example read-only) and any other error show a notice ending "The note was not changed." There is no success notice unless the write completed.
-- **Clean unload.** Actions, menu entries, commands and listeners are registered through the plugin and removed when it is disabled; re-enabling adds exactly one action per Markdown view (checked over three disable/enable cycles, new tabs and splits, and lazily loaded tabs after a restart). No polling, no network, no settings, no patched Obsidian internals.
+- **Clean unload.** Actions, menu entries, commands and listeners are registered through the plugin and removed when it is disabled; re-enabling adds exactly one action per Markdown view (checked over three disable/enable cycles, new tabs and splits, and lazily loaded tabs after a restart). No polling, no network, no patched Obsidian internals. Folding uses the Properties editor's `setCollapse`, which is not public API: every use is guarded, and if a future Obsidian removes it notes simply open as Obsidian leaves them.
 
 ## What Obsidian's serializer may change
 
@@ -46,7 +59,7 @@ Notes the plugin does not write are not touched. If a note's frontmatter formatt
 
 ## What it does not own
 
-- The look of the presentations: that is the theme (`../src/35-presets.css`). The plugin adds no CSS.
+- The look of the presentations: that is the theme (`../src/35-presets.css`). The plugin's only CSS is the Properties display (which rows are shown, and its Show all button); the folded line's count and hairline are the theme's.
 - The vault-wide default presentation: that is the theme's optional Style Settings choice (`body.composure-default-*`). The plugin may read it to label "Use default", never sets it.
 - Any other property, including the legacy `cssclass` (singular) property, which it never reads into its decisions and never removes.
 - Migration or mass edits: it never changes a note the person did not explicitly choose a presentation for, and writes nothing at startup or when a note is opened.
@@ -73,12 +86,15 @@ A refused value is never overwritten: fix it in Properties or the source, then c
 - `src/core/`: pure logic, no Obsidian imports, tested with `node --test` in `test/`.
   - `presets.ts`: the owned classes, priority, parsing a `cssclasses` value, describing a note's state, planning a change and applying it to a frontmatter object.
   - `menu.ts`: what the menu shows (ticks, Use default label, conflict and unsupported-value lines), the vault default read from body classes, and the notice texts.
+  - `properties.ts`: the Properties display settings, their defaults and normalisation, and the stylesheet generated from them.
 - `src/ui/`: thin Obsidian wiring, not unit-tested (checked in the app).
   - `write.ts`: the only place that writes: `processFrontMatter` for the captured file, aborting no-ops and refusals, mapping errors to notices.
   - `menu.ts`: fills an Obsidian `Menu` from the core menu state.
   - `viewActions.ts`: one header action per Markdown view (`ItemView.addAction`), added on layout ready, layout changes and leaf changes, removed on unload.
   - `env.ts`: whether the Composure theme is active and its vault default (read from `body`).
-- `src/main.ts`: the plugin class: commands, the file-menu event, the view actions.
+  - `properties.ts`: applies the Properties display: the stylesheet, Show all, the button on each Properties heading and folding when a note opens.
+  - `settings.ts`: the settings tab.
+- `src/main.ts`: the plugin class: commands, the file-menu event, the view actions, the settings and the Properties display.
 - `scripts/install-to-vault.mjs`: copies the build into the repository's test vault.
 
 Depends on: the `obsidian` API (types only, at build time). Nothing in the theme build depends on this folder, and this folder does not read the theme's files.
@@ -104,6 +120,8 @@ Then enable **Composure Presets** under Settings → Community plugins in the te
 - Obsidian's file menu puts plugin groups after its own items, so "Presentation" comes after "Delete file". The public API has no submenus (`MenuItem.setSubmenu` is not in the typings), so the four choices are listed flat.
 - The text context menu inside the editor has no entries: the More options menu and the header action already cover the note, and text menus are about text.
 - When a note's YAML cannot be parsed, Obsidian has no frontmatter for it, so the menu ticks Use default; choosing anything then shows the YAML notice and writes nothing.
+- Obsidian saves a note's fold itself when the note switches between Reading View and Live Preview while folded. A note folded by the plugin and then switched may therefore stay remembered as folded after the plugin is disabled; unfold it once to reset.
+- The empty-value rules follow how Obsidian 1.15.1 draws each property type; a later Obsidian may draw them differently, and a property type added by another plugin is treated as never empty.
 - When a write fails, the notice repeats the system's message as it comes (for example `EACCES: permission denied` with the file's path).
 
 ## Relationship to the theme

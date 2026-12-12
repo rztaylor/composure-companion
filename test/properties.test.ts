@@ -47,7 +47,7 @@ test("CSS strings escape quotes, backslashes and line breaks", () => {
 test("the empty-value selector covers every property type Obsidian draws", () => {
   for (const part of [
     ".metadata-input-longtext:empty",
-    ".multi-select-container:not(:has(.multi-select-pill))",
+    ":has(> .metadata-property-value > .multi-select-container):not(:has(.multi-select-pill))",
     'input[type="number"]:placeholder-shown',
     'input[data-indeterminate="true"]',
     "input.is-empty",
@@ -56,11 +56,33 @@ test("the empty-value selector covers every property type Obsidian draws", () =>
   }
 });
 
+/** Every `:has(...)` argument in a selector (balanced parentheses). */
+function hasArguments(selector: string): string[] {
+  const found: string[] = [];
+  for (let i = selector.indexOf(":has("); i !== -1; i = selector.indexOf(":has(", i + 1)) {
+    let depth = 0;
+    for (let j = i + 4; j < selector.length; j++) {
+      if (selector[j] === "(") depth++;
+      else if (selector[j] === ")" && --depth === 0) {
+        found.push(selector.slice(i + 5, j));
+        break;
+      }
+    }
+  }
+  return found;
+}
+
+test("no :has() sits inside another, which browsers drop", () => {
+  const all = propertyStylesheet(settings({ rules: { a: "never", b: "if-not-empty", c: "always" } }));
+  for (const arg of hasArguments(all)) assert.ok(!arg.includes(":has("), arg);
+});
+
 const css = (over: Partial<PropertySettings> = {}) => propertyStylesheet(settings(over));
 
-test("every rule is switched off by Show all", () => {
+test("every rule that hides or shows a row is switched off by Show all", () => {
   const out = css({ rules: { a: "never", b: "always" } });
-  for (const block of out.split("}").filter((b) => b.includes("{"))) {
+  // Only the layout of the heading line stays, so that the heading does not move when Show all changes.
+  for (const block of out.split("}").filter((b) => b.includes("{") && !b.includes("--metadata-display") && !b.includes("flex-basis"))) {
     assert.match(block, /body:not\(\.composure-properties-show-all\)/, block);
   }
 });
@@ -72,7 +94,7 @@ test("Never shown hides the property, open or folded", () => {
 
 test("Shown if not empty hides empty values, but never while the row is being edited", () => {
   const out = css({ defaultRule: "if-not-empty", rules: {} });
-  assert.match(out, /\.metadata-property:not\(:focus-within\):has\(> \.metadata-property-value :is\(/);
+  assert.ok(out.includes(`.metadata-property:not(:focus-within)${EMPTY_VALUE}`), out);
   // Listed properties with another rule are excluded from the default.
   const listed = css({ defaultRule: "if-not-empty", rules: { keep: "always" } });
   assert.match(listed, /:not\(\[data-property-key="keep" i\]\)/);
@@ -83,6 +105,13 @@ test("Always shown properties stay visible on the folded line; the others and Ad
   assert.match(out, /\.metadata-container\.is-collapsed > \.metadata-content\s*\{\s*display: block !important/);
   assert.match(out, /\.metadata-container\.is-collapsed \.metadata-property:not\(\[data-property-key="status" i\]\)/);
   assert.match(out, /\.metadata-container\.is-collapsed \.metadata-add-button/);
+  // Obsidian hides every row of a folded block, so the always-shown rows are drawn again.
+  assert.match(out, /\.metadata-container\.is-collapsed \.metadata-property\s*\{\s*display: flex/);
+  // The theme's count (the block's ::after) stays on the heading line, above the rows: the block becomes a
+  // wrapping row through Obsidian's own display variables, so Obsidian can still hide Properties.
+  assert.match(out, /\.metadata-container \{\s*--metadata-display-reading: flex;\s*--metadata-display-editing: flex;/);
+  assert.match(out, /\.metadata-container > :is\(\.metadata-content, \.metadata-error-container\) \{\s*order: 1;\s*flex-basis: 100%/);
+  assert.doesNotMatch(out, /\.metadata-container\s*\{[^}]*display: flex/);
 });
 
 test("with nothing always shown, folding stays Obsidian's", () => {
