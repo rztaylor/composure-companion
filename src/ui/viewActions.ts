@@ -30,7 +30,7 @@ export class ViewActions {
       const existing = this.actions.get(view);
       if (existing && existing.isConnected) continue;
       const el = view.addAction(ACTION_ICON, ACTION_TITLE, () => this.onClick(view, el));
-      el.addClass("composure-presets-action");
+      el.addClass("composure-companion-action");
       this.actions.set(view, el);
     }
   }
