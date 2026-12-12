@@ -58,11 +58,12 @@ export function parseCssClasses(raw: unknown): Parsed {
     return classes.length ? { ok: true, classes, form: "scalar" } : { ok: true, classes: [], form: "empty" };
   }
   if (Array.isArray(raw)) {
-    const bad = raw.findIndex((v) => typeof v !== "string");
-    if (bad !== -1) {
-      return { ok: false, reason: `This note's cssclasses list contains ${kindOf(raw[bad])}. ${UNSUPPORTED_HINT}` };
+    const items: unknown[] = raw;
+    const bad = items.find((v) => typeof v !== "string");
+    if (!items.every((v): v is string => typeof v === "string")) {
+      return { ok: false, reason: `This note's cssclasses list contains ${kindOf(bad)}. ${UNSUPPORTED_HINT}` };
     }
-    return raw.length ? { ok: true, classes: [...raw], form: "list" } : { ok: true, classes: [], form: "empty" };
+    return items.length ? { ok: true, classes: [...items], form: "list" } : { ok: true, classes: [], form: "empty" };
   }
   return { ok: false, reason: `This note's cssclasses is ${kindOf(raw)}, not a list of classes. ${UNSUPPORTED_HINT}` };
 }
