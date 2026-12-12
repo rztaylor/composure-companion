@@ -128,4 +128,8 @@ Then enable **Composure Presets** under Settings → Community plugins in the te
 
 - Versioned and released separately from the theme (its own `manifest.json`, `versions.json` and version number, starting at 0.1.0).
 - `minAppVersion` is `1.4.4`, the version that introduced `FileManager.processFrontMatter`, the newest API the plugin relies on. Developed and tested against 1.15.1 only; earlier versions are untested.
-- Whether it moves to its own repository for the community directory is an open decision.
+- It moves, with its history, to its own repository for the community directory, and is renamed Composure Companion (`composure-companion`) first (owner, 2026-12-12).
+
+## Licence
+
+[MIT](LICENSE), copyright Robert Taylor. The released `main.js` bundles no third-party code: `obsidian` is provided by the app, and the icons are Obsidian's own, named in code rather than shipped.
