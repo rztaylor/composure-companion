@@ -1,31 +1,41 @@
 import type { App, Menu, TFile } from "obsidian";
-import { menuState } from "../core/menu.ts";
-import type { Choice, Preset } from "../core/presets.ts";
+import { menuStateIn } from "../core/menu.ts";
+import type { Family } from "../core/presets.ts";
 
 /** The note's `cssclasses` as Obsidian's metadata cache has it (only to show state; writes re-read the file). */
 export const cachedCssClasses = (app: App, file: TFile): unknown =>
   app.metadataCache.getFileCache(file)?.frontmatter?.cssclasses as unknown;
 
 /**
- * Add the presentation choices for `file` to a menu. `file` is captured now: the choice writes to this
- * note even if another note is active by the time it is picked.
+ * Add one family's choices (presentation or width) for `file` to a menu, under a label with the family's
+ * name. `file` is captured now: the choice writes to this note even if another note is active by the time
+ * it is picked. `shownNotes` collects the notes already shown, so a note about the whole `cssclasses`
+ * value appears once in a menu that holds both families.
  */
-export function addPresentationItems(
+export function addFamilyItems<K extends string>(
   app: App,
   menu: Menu,
+  fam: Family<K>,
   file: TFile,
-  vaultDefault: Preset | null,
-  choose: (file: TFile, choice: Choice) => void,
+  vaultDefault: K | null,
+  choose: (file: TFile, choice: K | "default") => void,
   section?: string,
+  shownNotes: Set<string> = new Set(),
 ): void {
-  const state = menuState(cachedCssClasses(app, file), vaultDefault);
-  for (const note of state.notes) {
+  const state = menuStateIn(fam, cachedCssClasses(app, file), vaultDefault);
+  menu.addItem((item) => {
+    item.setTitle(fam.name).setIsLabel(true);
+    if (section) item.setSection(section);
+  });
+  const notes = state.notes.filter((n) => !shownNotes.has(n));
+  for (const note of notes) {
+    shownNotes.add(note);
     menu.addItem((item) => {
       item.setTitle(note).setIcon("info").setDisabled(true);
       if (section) item.setSection(section);
     });
   }
-  if (state.notes.length && !section) menu.addSeparator();
+
   for (const entry of state.entries) {
     menu.addItem((item) => {
       item

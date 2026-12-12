@@ -1,5 +1,5 @@
-// The Composure presentations and the rules for changing a note's `cssclasses`.
-// Pure logic: no Obsidian, DOM or file access, so it can be unit-tested in Node.
+// The Composure classes a note can carry (a presentation and a width) and the rules for changing a
+// note's `cssclasses`. Pure logic: no Obsidian, DOM or file access, so it can be unit-tested in Node.
 
 export const PRESETS = ["technical", "editorial", "portfolio"] as const;
 export type Preset = (typeof PRESETS)[number];
@@ -23,7 +23,60 @@ export const THEME_DEFAULT: Preset = "editorial";
 
 export const isOwned = (cls: string): boolean => OWNED_CLASSES.has(cls);
 
-const presetOf = (cls: string): Preset | undefined => PRESETS.find((p) => PRESET_CLASS[p] === cls);
+export const WIDTHS = ["standard", "wide", "full"] as const;
+export type Width = (typeof WIDTHS)[number];
+
+export const WIDTH_CLASS: Readonly<Record<Width, string>> = {
+  standard: "composure-standard",
+  wide: "composure-wide",
+  full: "composure-full",
+};
+
+/**
+ * A family of Composure classes of which a note carries at most one: its presentation, or its width.
+ * Choosing in one family never touches the other's classes.
+ */
+export interface Family<K extends string> {
+  /** Its name in notices and conflict lines ("Presentation", "Width"). */
+  readonly name: string;
+  readonly keys: readonly K[];
+  readonly classOf: Readonly<Record<K, string>>;
+  readonly label: Readonly<Record<K, string>>;
+  /** The classes this family adds or removes. Case-sensitive, like CSS classes. */
+  readonly owned: ReadonlySet<string>;
+  /** When a note carries several of the family's classes, the theme applies the first of these. */
+  readonly priority: readonly K[];
+  /** The theme's default when no Style Settings default is known. */
+  readonly themeDefault: K;
+  /** "Several … classes" in a conflict line. */
+  readonly conflictNoun: string;
+}
+
+const family = <K extends string>(f: Omit<Family<K>, "owned">): Family<K> => ({
+  ...f,
+  owned: new Set(f.keys.map((k) => f.classOf[k])),
+});
+
+export const PRESENTATION: Family<Preset> = family({
+  name: "Presentation",
+  keys: PRESETS,
+  classOf: PRESET_CLASS,
+  label: { technical: "Technical", editorial: "Editorial", portfolio: "Portfolio" },
+  priority: PRIORITY,
+  themeDefault: THEME_DEFAULT,
+  conflictNoun: "Composure",
+});
+
+/** Full over Wider over Standard, as the theme's source order (`src/35-presets.css`, Widths). */
+export const WIDTH: Family<Width> = family({
+  name: "Width",
+  keys: WIDTHS,
+  classOf: WIDTH_CLASS,
+  label: { standard: "Standard", wide: "Wider", full: "Full width" },
+  priority: ["full", "wide", "standard"],
+  themeDefault: "standard",
+  conflictNoun: "width",
+});
 
 /**
  * How the `cssclasses` value was written:
@@ -68,23 +121,26 @@ export function parseCssClasses(raw: unknown): Parsed {
   return { ok: false, reason: `This note's cssclasses is ${kindOf(raw)}, not a list of classes. ${UNSUPPORTED_HINT}` };
 }
 
-export interface Description {
-  /** The Composure class written on the note (the one in effect if there are several), or null. */
-  explicit: Preset | null;
+export interface Description<K extends string = Preset> {
+  /** The family's class written on the note (the one in effect if there are several), or null. */
+  explicit: K | null;
   /** What the note looks like: the explicit choice, or the vault default. */
-  effective: Preset;
-  /** More than one different Composure class is present. */
+  effective: K;
+  /** More than one different class of the family is present. */
   conflict: boolean;
-  /** The distinct Composure classes present, in the note's order. */
+  /** The distinct classes of the family present, in the note's order. */
   owned: string[];
 }
 
-export function describe(classes: readonly string[], vaultDefault: Preset = THEME_DEFAULT): Description {
-  const owned = [...new Set(classes.filter(isOwned))];
-  const present = new Set(owned.map((c) => presetOf(c)));
-  const explicit = PRIORITY.find((p) => present.has(p)) ?? null;
+export function describeIn<K extends string>(fam: Family<K>, classes: readonly string[], vaultDefault: K = fam.themeDefault): Description<K> {
+  const owned = [...new Set(classes.filter((c) => fam.owned.has(c)))];
+  const present = new Set(owned);
+  const explicit = fam.priority.find((k) => present.has(fam.classOf[k])) ?? null;
   return { explicit, effective: explicit ?? vaultDefault, conflict: owned.length > 1, owned };
 }
+
+export const describe = (classes: readonly string[], vaultDefault: Preset = THEME_DEFAULT): Description =>
+  describeIn(PRESENTATION, classes, vaultDefault);
 
 export type Plan =
   | { kind: "noop" }
@@ -95,21 +151,23 @@ export type Plan =
 const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 /**
- * Decide what writing `choice` does to a `cssclasses` value.
- * - A presentation replaces every Composure class with exactly one, at the place of the first Composure
+ * Decide what writing `choice` (of one family) does to a `cssclasses` value. Classes of other families
+ * are unrelated classes here.
+ * - A choice replaces every class of its family with exactly one, at the place of the first Composure
  *   class (appended if there was none). Unrelated classes keep their order, duplicates and case.
- * - "default" removes only Composure classes; the property is deleted when nothing is left.
+ * - "default" removes only the family's classes; the property is deleted when nothing is left.
  * - Nothing to change is a no-op, also for an empty property. A scalar with several classes is
  *   rewritten as a list (Obsidian ignores such a scalar) unless "default" finds nothing to remove.
  */
-export function planChange(raw: unknown, choice: Choice): Plan {
+export function planChangeIn<K extends string>(fam: Family<K>, raw: unknown, choice: K | "default"): Plan {
   const parsed = parseCssClasses(raw);
   if (!parsed.ok) return { kind: "refuse", reason: parsed.reason };
   const { classes, form } = parsed;
+  const isOwned = (cls: string) => fam.owned.has(cls);
 
   const removedSet = new Set<string>();
   const next: string[] = [];
-  const target = choice === "default" ? null : PRESET_CLASS[choice];
+  const target = choice === "default" ? null : fam.classOf[choice];
   let placed = false;
   for (const cls of classes) {
     if (!isOwned(cls)) {
@@ -135,6 +193,9 @@ export function planChange(raw: unknown, choice: Choice): Plan {
   if (unchanged) return { kind: "noop" };
   return { kind: "write", next, removed, added };
 }
+
+/** `planChangeIn` for the presentation. */
+export const planChange = (raw: unknown, choice: Choice): Plan => planChangeIn(PRESENTATION, raw, choice);
 
 /**
  * Carry out a plan on a frontmatter object, as `FileManager.processFrontMatter`'s callback receives it.

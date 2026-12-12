@@ -1,6 +1,6 @@
 import { Notice, type App, type TFile } from "obsidian";
-import { outcomeMessage } from "../core/menu.ts";
-import { applyPlan, planChange, type Choice, type Plan, type Preset } from "../core/presets.ts";
+import { outcomeMessageIn } from "../core/menu.ts";
+import { applyPlan, planChangeIn, type Family, type Plan } from "../core/presets.ts";
 
 /** Thrown inside processFrontMatter's callback to leave the file untouched (a no-op or a refusal). */
 class NoWrite extends Error {
@@ -23,14 +23,14 @@ export type WriteResult =
  * processFrontMatter rewrites the file even when its callback changes nothing (checked in 1.15.1), so a
  * no-op or a refusal throws from the callback: Obsidian then writes nothing.
  */
-export async function writeChoice(app: App, file: TFile, choice: Choice): Promise<WriteResult> {
+export async function writeChoice<K extends string>(app: App, fam: Family<K>, file: TFile, choice: K | "default"): Promise<WriteResult> {
   // A renamed or moved note keeps its TFile (its path is updated), so it still matches; a deleted
   // note, or another file created at its old path, does not.
   if (app.vault.getAbstractFileByPath(file.path) !== file) return { kind: "gone" };
   try {
     let written: Plan = { kind: "noop" };
     await app.fileManager.processFrontMatter(file, (frontmatter: Record<string, unknown>) => {
-      const plan = planChange(frontmatter.cssclasses, choice);
+      const plan = planChangeIn(fam, frontmatter.cssclasses, choice);
       if (plan.kind !== "write") throw new NoWrite(plan);
       applyPlan(frontmatter, plan);
       written = plan;
@@ -45,23 +45,29 @@ export async function writeChoice(app: App, file: TFile, choice: Choice): Promis
 
 const NOT_CHANGED = "The note was not changed.";
 
-export function messageFor(result: WriteResult, choice: Choice, vaultDefault: Preset | null): string {
+export function messageFor<K extends string>(fam: Family<K>, result: WriteResult, choice: K | "default", vaultDefault: K | null): string {
   switch (result.kind) {
     case "done":
-      return outcomeMessage(result.plan, choice, vaultDefault);
+      return outcomeMessageIn(fam, result.plan, choice, vaultDefault);
     case "gone":
       return `The note was deleted or is no longer in the vault. ${NOT_CHANGED}`;
     case "yaml":
       return `This note's properties (YAML) can't be read. Fix them in the source first. ${NOT_CHANGED}`;
     case "error":
-      return `Couldn't change the presentation: ${result.message}. ${NOT_CHANGED}`;
+      return `Couldn't change the ${fam.name.toLowerCase()}: ${result.message}. ${NOT_CHANGED}`;
   }
 }
 
 /** Write, then say briefly what happened. Failures stay on screen longer. */
-export async function chooseAndNotify(app: App, file: TFile, choice: Choice, vaultDefault: Preset | null): Promise<WriteResult> {
-  const result = await writeChoice(app, file, choice);
+export async function chooseAndNotify<K extends string>(
+  app: App,
+  fam: Family<K>,
+  file: TFile,
+  choice: K | "default",
+  vaultDefault: K | null,
+): Promise<WriteResult> {
+  const result = await writeChoice(app, fam, file, choice);
   const ok = result.kind === "done" && result.plan.kind !== "refuse";
-  new Notice(messageFor(result, choice, vaultDefault), ok ? 2500 : 8000);
+  new Notice(messageFor(fam, result, choice, vaultDefault), ok ? 2500 : 8000);
   return result;
 }
