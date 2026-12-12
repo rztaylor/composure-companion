@@ -11,12 +11,12 @@ import { chooseAndNotify } from "./ui/write.ts";
 const isMarkdown = (file: unknown): file is TFile => file instanceof TFile && file.extension === "md";
 
 /**
- * Composure Presets: picks a note's Composure presentation and width by editing its `cssclasses`.
+ * Composure Companion: picks a note's Composure presentation and width by editing its `cssclasses`.
  * The rules are in `core/`; this class only wires them into Obsidian. It writes nothing on load or when a
  * note is opened: every write starts from an explicit choice, for the note captured when the menu opened.
  * The Properties display rules only change what is shown; they never write to a note.
  */
-export default class ComposurePresetsPlugin extends Plugin {
+export default class ComposureCompanionPlugin extends Plugin {
   private viewActions?: ViewActions;
   private propertySettings: PropertySettings = normalizePropertySettings(undefined);
   private propertyDisplay?: PropertyDisplay;
@@ -34,7 +34,7 @@ export default class ComposurePresetsPlugin extends Plugin {
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, file) => {
         if (!isMarkdown(file)) return;
-        this.addAllItems(menu, file, "composure-presets");
+        this.addAllItems(menu, file, "composure-companion");
       }),
     );
 
@@ -133,7 +133,7 @@ export default class ComposurePresetsPlugin extends Plugin {
     const menu = new Menu();
     this.addAllItems(menu, file);
     const rect = anchor.getBoundingClientRect();
-    if (anchor.hasClass("composure-presets-action")) {
+    if (anchor.hasClass("composure-companion-action")) {
       menu.showAtPosition({ x: rect.right, y: rect.bottom, left: true }, anchor.doc);
     } else {
       menu.showAtPosition({ x: rect.left + rect.width / 2, y: rect.top + 40 }, anchor.doc);

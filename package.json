@@ -1,7 +1,7 @@
 {
-  "name": "composure-presets",
+  "name": "composure-companion",
   "version": "0.1.0",
-  "description": "Composure Presets: pick a note's Composure presentation from a menu or the command palette",
+  "description": "Composure Companion: choose a note's Composure presentation and width from a menu or the command palette, and keep Properties folded and tidy.",
   "private": true,
   "license": "MIT",
   "type": "module",

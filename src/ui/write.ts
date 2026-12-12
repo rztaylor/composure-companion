@@ -5,7 +5,7 @@ import { applyPlan, planChangeIn, type Family, type Plan } from "../core/presets
 /** Thrown inside processFrontMatter's callback to leave the file untouched (a no-op or a refusal). */
 class NoWrite extends Error {
   constructor(readonly plan: Plan) {
-    super("composure-presets: nothing to write");
+    super("composure-companion: nothing to write");
   }
 }
 

@@ -1,6 +1,6 @@
-# Composure Presets (prototype)
+# Composure Companion (prototype)
 
-An optional Obsidian plugin for choosing a note's [Composure](../README.md) presentation (Technical, Editorial or Portfolio) and width (Standard, Wider or Full width) without typing class names, and for keeping a note's Properties out of the way. Prototype: not released, not in the community directory, and its id (`composure-presets`) is provisional.
+An optional Obsidian plugin for choosing a note's [Composure](../README.md) presentation (Technical, Editorial or Portfolio) and width (Standard, Wider or Full width) without typing class names, and for keeping a note's Properties out of the way. Prototype: not released, not in the community directory, and its id (`composure-companion`) is provisional.
 
 The theme never depends on it. Everything the plugin writes, a person can do by hand in the note's Properties: it only edits the native `cssclasses` property that the theme already reads. Its Properties display only changes what is shown and writes nothing.
 
@@ -13,7 +13,7 @@ The theme never depends on it. Everything the plugin writes, a person can do by 
 
 ## Properties display
 
-Settings → Composure Presets. Display only: a hidden property stays in the note, in Source mode and in Obsidian's own Properties panel, and nothing is written to a note.
+Settings → Composure Companion. Display only: a hidden property stays in the note, in Source mode and in Obsidian's own Properties panel, and nothing is written to a note.
 
 - **Fold properties when a note opens** (on by default). Each note opens with Properties folded, in Reading View and Live Preview. Unfolding is never undone while the note stays open; opening another note in that tab folds again. The plugin folds without saving, so Obsidian's remembered fold for the note is untouched (but see Known limits).
 - **A rule per property**: Always shown, Shown if not empty or Never shown, plus a rule for every other property (**Other properties**, Shown if not empty by default). The default list has `cssclasses` as Never shown. Property names match without regard to case, as Obsidian treats them.
@@ -108,10 +108,10 @@ cd plugin
 npm ci            # dev dependencies only: obsidian (types), typescript, esbuild, @types/node
 npm test          # unit tests of src/core
 npm run build     # type-check, then bundle main.js
-npm run vault     # build, then copy main.js and manifest.json into composure-test-vault/.obsidian/plugins/composure-presets/
+npm run vault     # build, then copy main.js and manifest.json into composure-test-vault/.obsidian/plugins/composure-companion/
 ```
 
-Then enable **Composure Presets** under Settings → Community plugins in the test vault (or in `eval`: `app.plugins.enablePluginAndSave('composure-presets')`). `main.js` is build output and is not committed. To try it in another vault, copy `main.js` and `manifest.json` into `<vault>/.obsidian/plugins/composure-presets/`.
+Then enable **Composure Companion** under Settings → Community plugins in the test vault (or in `eval`: `app.plugins.enablePluginAndSave('composure-companion')`). `main.js` is build output and is not committed. To try it in another vault, copy `main.js` and `manifest.json` into `<vault>/.obsidian/plugins/composure-companion/`.
 
 ## Known limits
 
@@ -127,5 +127,9 @@ Then enable **Composure Presets** under Settings → Community plugins in the te
 ## Relationship to the theme
 
 - Versioned and released separately from the theme (its own `manifest.json`, `versions.json` and version number, starting at 0.1.0).
-- `minAppVersion` is `1.4.4`, the version that introduced `FileManager.processFrontMatter`, the newest API the plugin relies on. Developed and tested against 1.15.1 only; earlier versions are untested.
-- Whether it moves to its own repository for the community directory is an open decision.
+- `minAppVersion` is `1.4.4`, the version that introduced `FileManager.processFrontMatter`, the newest API the plugin relies on. Developed and tested against 1.15.1 only; earlier versions are untested (COM-35 set the minimums from research). Folding Properties on open relies on parts of Obsidian that are not public API: the plugin checks for them first, so on a version without them notes simply open unfolded.
+- It moves, with its history, to its own repository for the community directory, and is renamed Composure Companion (`composure-companion`) first (owner, 2026-12-12).
+
+## Licence
+
+[MIT](LICENSE), copyright Robert Taylor. The released `main.js` bundles no third-party code: `obsidian` is provided by the app, and the icons are Obsidian's own, named in code rather than shipped.

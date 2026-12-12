@@ -1,9 +1,9 @@
 {
-  "id": "composure-presets",
-  "name": "Composure Presets",
+  "id": "composure-companion",
+  "name": "Composure Companion",
   "version": "0.1.0",
   "minAppVersion": "1.4.4",
-  "description": "Pick a note's Composure presentation (Technical, Editorial or Portfolio) from a menu or the command palette.",
+  "description": "Choose a note's Composure presentation and width from a menu or the command palette, and keep Properties folded and tidy.",
   "author": "rztaylor",
   "isDesktopOnly": false
 }
