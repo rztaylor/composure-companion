@@ -7,7 +7,7 @@ Decisions and deviations for Composure Companion, newest first. Each entry names
 - Documentation stays small: `README.md` is the boundary document and user guide, `CONTRIBUTING.md` the contributor notes, `CHANGELOG.md` the user-facing history and this file the decision log. Product intent stays in the Composure repository's `docs/dev/specs/`; it is not copied here.
 - Implementation plans for complex changes go in `docs/plans/<ticket-id>-<slug>.md` and are deleted when the ticket closes.
 - Dependabot opens pull requests for npm development dependencies and GitHub Actions, at most three at a time, weekly.
-- Repository settings (delete branch on merge, issues, Dependabot alerts) and branch protection are not changed here: branch protection is CCP-5, deferred by the owner; the other settings are proposed in the CCP-1 pull request.
+- Repository settings (owner, 2026-12-13): delete branch on merge, Dependabot alerts and Dependabot security updates are on; issues stay on, as the repository is public and may take outside bug reports. Branch protection is CCP-5, deferred by the owner.
 
 ## 2026-12-13: Flashheart project key CCP (CCP-1)
 
