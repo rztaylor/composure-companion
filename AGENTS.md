@@ -2,7 +2,7 @@
 
 Optional Obsidian plugin for the [Composure](https://github.com/rztaylor/Composure) theme: choose a note's presentation and width from a menu or the command palette (it edits only `cssclasses`), and keep Properties folded and tidy. The theme is fully useful without it.
 
-Read `.agents/facts/*.md` for project facts before changing structure, docs, release or workflow. `README.md` is the boundary document: what the plugin owns and does not own, and the `cssclasses` values it accepts. The theme's product intent and earlier plugin decisions (COM tickets) are in the Composure repository: `docs/dev/specs/` and `docs/dev/decisions.md`.
+Contributor notes are in `CONTRIBUTING.md`. Read `.agents/facts/*.md` for project facts before changing structure, docs, release or workflow. `README.md` is the boundary document: what the plugin owns and does not own, and the `cssclasses` values it accepts. The theme's product intent and earlier plugin decisions (COM tickets) are in the Composure repository: `docs/dev/specs/` and `docs/dev/decisions.md`.
 
 ## Commands
 
@@ -18,7 +18,7 @@ Read `.agents/facts/*.md` for project facts before changing structure, docs, rel
 - Keep `src/core/` free of Obsidian imports and unit-tested; `src/ui/` is thin wiring checked in the app.
 - Inspect the installed Obsidian DOM and the current official docs before relying on a selector or API; guard anything that is not public API.
 - Test only in the Composure test vault. Never change a user's real vault.
-- Record decisions and deviations in `docs/decisions.md` (create it with the first entry). British English in documentation; American spelling in code identifiers.
+- Record decisions and deviations in `docs/decisions.md`, newest first. British English in documentation; American spelling in code identifiers.
 - Screenshots of actual Obsidian are the evidence of testing; say which app version, platform, mode and view each shows.
 
 ## Flashheart
