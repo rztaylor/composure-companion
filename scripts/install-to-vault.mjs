@@ -1,11 +1,18 @@
 #!/usr/bin/env node
-// Copies the built plugin into the repository's test vault so Obsidian can load it.
-// Only ever writes inside composure-test-vault/.obsidian/plugins/composure-companion/ (ignored by git).
-import { copyFileSync, mkdirSync } from "node:fs";
+// Copies the built plugin into the Composure test vault so Obsidian can load it.
+// The vault is COMPOSURE_VAULT, or composure-test-vault/ in a Composure checkout beside this repository.
+// Only ever writes inside <vault>/.obsidian/plugins/composure-companion/.
+import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const plugin = resolve(import.meta.dirname, "..");
-const dest = join(plugin, "..", "composure-test-vault", ".obsidian", "plugins", "composure-companion");
+const vault = resolve(process.env.COMPOSURE_VAULT ?? join(plugin, "..", "Composure", "composure-test-vault"));
+if (!existsSync(join(vault, ".obsidian"))) {
+  console.error(`No Obsidian vault at ${vault}.`);
+  console.error("Clone Composure beside this repository, or set COMPOSURE_VAULT to a test vault folder.");
+  process.exit(1);
+}
+const dest = join(vault, ".obsidian", "plugins", "composure-companion");
 mkdirSync(dest, { recursive: true });
 for (const name of ["main.js", "manifest.json"]) copyFileSync(join(plugin, name), join(dest, name));
 console.log(`Installed Composure Companion into ${dest}`);

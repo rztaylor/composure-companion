@@ -1,6 +1,6 @@
-# Composure Companion (prototype)
+# Composure Companion
 
-An optional Obsidian plugin for choosing a note's [Composure](../README.md) presentation (Technical, Editorial or Portfolio) and width (Standard, Wider or Full width) without typing class names, and for keeping a note's Properties out of the way. Prototype: not released, not in the community directory, and its id (`composure-companion`) is provisional.
+An optional Obsidian plugin for choosing a note's [Composure](https://github.com/rztaylor/Composure) presentation (Technical, Editorial or Portfolio) and width (Standard, Wider or Full width) without typing class names, and for keeping a note's Properties out of the way. Not yet released or in the community directory. Its id is `composure-companion`.
 
 The theme never depends on it. Everything the plugin writes, a person can do by hand in the note's Properties: it only edits the native `cssclasses` property that the theme already reads. Its Properties display only changes what is shown and writes nothing.
 
@@ -95,21 +95,22 @@ A refused value is never overwritten: fix it in Properties or the source, then c
   - `properties.ts`: applies the Properties display: the stylesheet, Show all, the button on each Properties heading and folding when a note opens.
   - `settings.ts`: the settings tab.
 - `src/main.ts`: the plugin class: commands, the file-menu event, the view actions, the settings and the Properties display.
-- `scripts/install-to-vault.mjs`: copies the build into the repository's test vault.
+- `scripts/install-to-vault.mjs`: copies the build into the Composure test vault.
 
-Depends on: the `obsidian` API (types only, at build time). Nothing in the theme build depends on this folder, and this folder does not read the theme's files.
+Depends on: the `obsidian` API (types only, at build time). The theme does not depend on this plugin, and the plugin does not read the theme's files.
 
 ## Build, test, install for testing
 
 Requires Node 24 (as CI) or Node 22.18 or later: the tests run the TypeScript directly with `node --test`.
 
 ```bash
-cd plugin
 npm ci            # dev dependencies only: obsidian (types), typescript, esbuild, @types/node
 npm test          # unit tests of src/core
 npm run build     # type-check, then bundle main.js
-npm run vault     # build, then copy main.js and manifest.json into composure-test-vault/.obsidian/plugins/composure-companion/
+npm run vault     # build, then copy main.js and manifest.json into the Composure test vault
 ```
+
+`npm run vault` installs into `composure-test-vault/` of a [Composure](https://github.com/rztaylor/Composure) checkout beside this one (`../Composure`). Set `COMPOSURE_VAULT` to a vault folder to use another; use a test vault, never your own.
 
 Then enable **Composure Companion** under Settings → Community plugins in the test vault (or in `eval`: `app.plugins.enablePluginAndSave('composure-companion')`). `main.js` is build output and is not committed. To try it in another vault, copy `main.js` and `manifest.json` into `<vault>/.obsidian/plugins/composure-companion/`.
 
@@ -128,7 +129,7 @@ Then enable **Composure Companion** under Settings → Community plugins in the 
 
 - Versioned and released separately from the theme (its own `manifest.json`, `versions.json` and version number, starting at 0.1.0).
 - `minAppVersion` is `1.4.4`, the version that introduced `FileManager.processFrontMatter`, the newest API the plugin relies on. Developed and tested against 1.15.1 only; earlier versions are untested (COM-35 set the minimums from research). Folding Properties on open relies on parts of Obsidian that are not public API: the plugin checks for them first, so on a version without them notes simply open unfolded.
-- It moves, with its history, to its own repository for the community directory, and is renamed Composure Companion (`composure-companion`) first (owner, 2026-12-12).
+- It has its own repository, split from the Composure repository with its history (COM-39), because Obsidian's directory reads a plugin's `manifest.json` from the root of its repository.
 
 ## Licence
 
