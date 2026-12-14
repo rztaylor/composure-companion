@@ -59,7 +59,7 @@ Notes the plugin does not write are not touched. If a note's frontmatter formatt
 
 ## What it does not own
 
-- The look of the presentations: that is the theme (`../src/35-presets.css`). The plugin's only CSS is the Properties display (which rows are shown, and its Show all button); the folded line's count and hairline are the theme's.
+- The look of the presentations: that is the theme ([`src/35-presets.css`](https://github.com/rztaylor/Composure/blob/main/src/35-presets.css) in the Composure repository). The plugin's only CSS is the Properties display (which rows are shown, and its Show all button); the folded line's count and hairline are the theme's.
 - The vault-wide default presentation and width: those are the theme's optional Style Settings choices (`body.composure-default-*`, `body.composure-default-width-*`). The plugin reads them to label "Use default", never sets them.
 - Any other property, including the legacy `cssclass` (singular) property, which it never reads into its decisions and never removes.
 - Migration or mass edits: it never changes a note the person did not explicitly choose a presentation for, and writes nothing at startup or when a note is opened.
@@ -127,7 +127,7 @@ Then enable **Composure Companion** under Settings → Community plugins in the 
 
 ## Relationship to the theme
 
-- Versioned and released separately from the theme (its own `manifest.json`, `versions.json` and version number, starting at 0.1.0).
+- Versioned and released separately from the theme (its own `manifest.json`, `versions.json` and version number). It is 0.1.0 during development; the first release will be 1.0.0, after the theme's 1.0.0.
 - `minAppVersion` is `1.4.4`, the version that introduced `FileManager.processFrontMatter`, the newest API the plugin relies on. Developed and tested against 1.15.1 only; earlier versions are untested (COM-35 set the minimums from research). Folding Properties on open relies on parts of Obsidian that are not public API: the plugin checks for them first, so on a version without them notes simply open unfolded.
 - It has its own repository, split from the Composure repository with its history (COM-39), because Obsidian's directory reads a plugin's `manifest.json` from the root of its repository.
 

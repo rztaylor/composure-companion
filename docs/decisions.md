@@ -1,0 +1,20 @@
+# Decisions
+
+Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
+
+## 2026-12-13: Foundation after the split (CCP-1)
+
+- Documentation stays small: `README.md` is the boundary document and user guide, `CONTRIBUTING.md` the contributor notes, `CHANGELOG.md` the user-facing history and this file the decision log. Product intent stays in the Composure repository's `docs/dev/specs/`; it is not copied here.
+- Implementation plans for complex changes go in `docs/plans/<ticket-id>-<slug>.md` and are deleted when the ticket closes.
+- Dependabot opens pull requests for npm development dependencies and GitHub Actions, at most three at a time, weekly.
+- Repository settings (owner, 2026-12-13): delete branch on merge, Dependabot alerts and Dependabot security updates are on; issues stay on, as the repository is public and may take outside bug reports. Branch protection is CCP-5, deferred by the owner.
+
+## 2026-12-13: Flashheart project key CCP (CCP-1)
+
+- Work on this repository is tracked on the Flashheart board, project Composure Companion, key `CCP`. Earlier work stays on the Composure board (`COM`). The first-release tickets (CCP-2 to CCP-4) form the `first-release` workstream.
+
+## 2026-12-13: Own repository, split with history (COM-39)
+
+- The plugin left the Composure repository's `plugin/` folder for `rztaylor/composure-companion`, with its history (`git filter-repo --subdirectory-filter plugin`), because Obsidian's directory reads a plugin's `manifest.json` from the root of its repository. The theme never depends on the plugin.
+- Fixed before the move and unchanged by it: id `composure-companion`, name "Composure Companion", first release `1.0.0` after the theme's 1.0.0, `minAppVersion` `1.4.4`, tested on Obsidian 1.15.1 on macOS only.
+- `npm run vault` installs into a Composure checkout beside this one (`../Composure/composure-test-vault`), or the folder in `COMPOSURE_VAULT`.
