@@ -1,0 +1,158 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { blocksAt, planOption, applyEdit, type BlockOption } from "../src/core/blocks.ts";
+
+/** Text with a `|` marking the cursor; returns the text without it and the cursor offset. */
+function at(marked: string): { text: string; offset: number } {
+  const offset = marked.indexOf("¦");
+  assert.ok(offset >= 0, "test text needs a ¦ cursor mark");
+  return { text: marked.slice(0, offset) + marked.slice(offset + 1), offset };
+}
+
+function toggle(marked: string, option: BlockOption, on: boolean): string | null {
+  const { text, offset } = at(marked);
+  const edit = planOption(text, offset, option, on);
+  return edit === null ? null : applyEdit(text, edit);
+}
+
+const states = (marked: string) => {
+  const { text, offset } = at(marked);
+  const [b] = blocksAt(text, offset);
+  return b ? { kind: b.kind, options: b.options.map((o) => `${o.option}:${o.on ? "on" : "off"}${o.enabled ? "" : " (disabled)"}`) } : null;
+};
+
+// ---- Callouts ---------------------------------------------------------------------------------------
+
+test("a callout offers Printed manual; a quote callout also Featured quote", () => {
+  assert.deepEqual(states("> [!tip]\n> Keep a ¦copy."), { kind: "callout", options: ["bare:off"] });
+  assert.deepEqual(states("> [!quote]\n> The world¦ is a book."), { kind: "callout", options: ["bare:off", "feature:off"] });
+  assert.deepEqual(states("> [!Cite|feature]\n> ¦x"), { kind: "callout", options: ["bare:off", "feature:on"] });
+  assert.deepEqual(states("> [!tip|wide BARE]-¦ Title"), { kind: "callout", options: ["bare:on"] });
+});
+
+test("the cursor may be anywhere in the callout, header included", () => {
+  assert.equal(states("¦> [!tip]\n> body")?.kind, "callout");
+  assert.equal(states("> [!tip]\n> body¦")?.kind, "callout");
+  assert.equal(states("> [!tip]\n>¦\n> more")?.kind, "callout");
+});
+
+test("outside a callout there is no block", () => {
+  assert.equal(states("Plain ¦paragraph."), null);
+  assert.equal(states("> A plain ¦quotation."), null);
+  assert.equal(states("> [!tip]\n> body\n\nAfter¦ it."), null);
+  assert.equal(states("| a | b |\n| - | - |\n| 1 ¦| 2 |"), null);
+  assert.equal(states("> [!tip]\n> body\n¦"), null);
+});
+
+test("turning Printed manual on adds `bare` after the type, keeping fold, title and body", () => {
+  assert.equal(toggle("> [!tip]\n> Keep ¦a copy.", "bare", true), "> [!tip|bare]\n> Keep a copy.");
+  assert.equal(toggle("> [!tip]- Folded title\n> ¦x", "bare", true), "> [!tip|bare]- Folded title\n> x");
+  assert.equal(toggle(">[!tip]+¦\n>x", "bare", true), ">[!tip|bare]+\n>x");
+  assert.equal(toggle("> [!tip|wide]\n> ¦x", "bare", true), "> [!tip|wide bare]\n> x");
+  assert.equal(toggle("> [!tip|]\n> ¦x", "bare", true), "> [!tip|bare]\n> x");
+});
+
+test("turning Printed manual off removes only that word, and the pipe when nothing is left", () => {
+  assert.equal(toggle("> [!tip|bare]\n> ¦x", "bare", false), "> [!tip]\n> x");
+  assert.equal(toggle("> [!tip|wide bare]- T\n> ¦x", "bare", false), "> [!tip|wide]- T\n> x");
+  assert.equal(toggle("> [!tip|bare wide]\n> ¦x", "bare", false), "> [!tip|wide]\n> x");
+  assert.equal(toggle("> [!tip|a Bare b]\n> ¦x", "bare", false), "> [!tip|a b]\n> x");
+  assert.equal(toggle("> [!tip|barely]\n> ¦x", "bare", false), null);
+});
+
+test("round trips return exactly to the original", () => {
+  for (const original of ["> [!tip]\n> x", "> [!tip]- T\n> x", "> [!tip|wide]+ T\n> x", "  > [!NOTE]\n  > x"]) {
+    const cursor = original.length;
+    const on = planOption(original, cursor, "bare", true);
+    assert.ok(on, original);
+    const withBare = applyEdit(original, on);
+    const off = planOption(withBare, cursor + 5, "bare", false);
+    assert.ok(off, withBare);
+    assert.equal(applyEdit(withBare, off), original);
+  }
+});
+
+test("choosing the current state, or an option the block does not offer, plans nothing", () => {
+  assert.equal(toggle("> [!tip|bare]\n> ¦x", "bare", true), null);
+  assert.equal(toggle("> [!tip]\n> ¦x", "bare", false), null);
+  assert.equal(toggle("> [!tip]\n> ¦x", "feature", true), null);
+  assert.equal(toggle("> [!tip]\n> ¦x", "hero", true), null);
+  assert.equal(toggle("Plain ¦text", "bare", true), null);
+});
+
+test("Featured quote on and off on a quote callout", () => {
+  assert.equal(toggle("> [!quote]\n> The world is a ¦book.", "feature", true), "> [!quote|feature]\n> The world is a book.");
+  assert.equal(toggle("> [!quote|feature]-\n> ¦x", "feature", false), "> [!quote]-\n> x");
+});
+
+test("nested callouts: the innermost one around the cursor changes", () => {
+  const doc = "> [!note]\n> outer\n> > [!tip]\n> > inner¦\n> back in outer";
+  assert.equal(toggle(doc, "bare", true), "> [!note]\n> outer\n> > [!tip|bare]\n> > inner\n> back in outer");
+  const outer = "> [!note]\n> outer\n> > [!tip]\n> > inner\n> back in¦ outer";
+  assert.equal(toggle(outer, "bare", true), "> [!note|bare]\n> outer\n> > [!tip]\n> > inner\n> back in outer");
+  assert.deepEqual(states(">> [!quote]\n>> ¦x"), { kind: "callout", options: ["bare:off", "feature:off"] });
+});
+
+test("the edit touches only the callout header's brackets", () => {
+  const { text, offset } = at("Before\n\n> [!tip] Title\n> body¦\n\nAfter");
+  const edit = planOption(text, offset, "bare", true);
+  assert.ok(edit);
+  const header = text.indexOf("[!tip]");
+  assert.ok(edit.from >= header && edit.to <= header + "[!tip]".length);
+});
+
+// ---- Image embeds: detection and plain images -------------------------------------------------------
+
+test("an image embed under the cursor offers Hero", () => {
+  assert.deepEqual(states("![[harbour.jpg¦]]"), { kind: "image", options: ["hero:off"] });
+  assert.deepEqual(states("Text ![[harbour.jpg|hero]]¦"), { kind: "image", options: ["hero:on"] });
+  assert.deepEqual(states("![](images/harbour.png¦)"), { kind: "image", options: ["hero:off"] });
+  assert.deepEqual(states("¦![hero](images/harbour.png)"), { kind: "image", options: ["hero:on"] });
+});
+
+test("embeds that are not images, and text beside an image, are not blocks", () => {
+  assert.equal(states("![[Some note¦]]"), null);
+  assert.equal(states("![[clip.mp4¦]]"), null);
+  assert.equal(states("![[harbour.jpg]] and ¦more"), null);
+  assert.equal(states("[[harbour.jpg¦]]"), null);
+});
+
+test("Hero on and off for a plain image, both forms, exactly reversible", () => {
+  assert.equal(toggle("![[harbour.jpg¦]]", "hero", true), "![[harbour.jpg|hero]]");
+  assert.equal(toggle("![[harbour.jpg|hero¦]]", "hero", false), "![[harbour.jpg]]");
+  assert.equal(toggle("![](images/a b.png¦)", "hero", true), "![hero](images/a b.png)");
+  assert.equal(toggle("![hero](<images/a b.png>¦)", "hero", false), "![](<images/a b.png>)");
+  assert.equal(toggle("![[harbour.jpg|hero]]¦", "hero", true), null);
+  assert.equal(toggle("![[harbour.jpg]]¦", "hero", false), null);
+});
+
+test("an image embed inside a callout offers both, the image first", () => {
+  const { text, offset } = at("> [!tip]\n> ![[harbour.jpg¦]]");
+  assert.deepEqual(blocksAt(text, offset).map((b) => b.kind), ["image", "callout"]);
+  assert.equal(toggle("> [!tip]\n> ![[harbour.jpg¦]]", "bare", true), "> [!tip|bare]\n> ![[harbour.jpg]]");
+  assert.equal(toggle("> [!tip]\n> ![[harbour.jpg¦]]", "hero", true), "> [!tip]\n> ![[harbour.jpg|hero]]");
+});
+
+// ---- Image embeds with a size or alt text (owner, 2026-12-16: Hero replaces the size) ----
+
+test("Hero replaces a size, and turning it off removes only the word", () => {
+  assert.deepEqual(states("![[harbour.jpg|300¦]]"), { kind: "image", options: ["hero:off"] });
+  assert.equal(toggle("![[harbour.jpg|300¦]]", "hero", true), "![[harbour.jpg|hero]]");
+  assert.equal(toggle("![[harbour.jpg|300x200¦]]", "hero", true), "![[harbour.jpg|hero]]");
+  assert.equal(toggle("![|300](images/h.jpg¦)", "hero", true), "![hero](images/h.jpg)");
+  assert.equal(toggle("Text ![[harbour.jpg|300]]¦ more", "hero", true), "Text ![[harbour.jpg|hero]] more");
+  // Hero with a size (typed by hand) is shown as on; turning it off keeps the size.
+  assert.deepEqual(states("![[harbour.jpg|hero|300]]¦"), { kind: "image", options: ["hero:on"] });
+  assert.equal(toggle("![[harbour.jpg|hero|300]]¦", "hero", false), "![[harbour.jpg|300]]");
+  assert.equal(toggle("![hero|300](images/h.jpg¦)", "hero", false), "![|300](images/h.jpg)");
+});
+
+test("alt text keeps Hero greyed with the reason, and nothing is written", () => {
+  assert.deepEqual(states("![[harbour.jpg|A harbour at dawn¦]]"), { kind: "image", options: ["hero:off (disabled)"] });
+  assert.deepEqual(states("![A harbour](images/h.jpg¦)"), { kind: "image", options: ["hero:off (disabled)"] });
+  assert.deepEqual(states("![A harbour|300](images/h.jpg¦)"), { kind: "image", options: ["hero:off (disabled)"] });
+  const { text, offset } = at("![[harbour.jpg|A harbour|300¦]]");
+  assert.equal(blocksAt(text, offset)[0].options[0].reason, "Remove the alt text first");
+  assert.equal(toggle("![[harbour.jpg|A harbour¦]]", "hero", true), null);
+  assert.equal(toggle("![A harbour|300](images/h.jpg¦)", "hero", true), null);
+});
