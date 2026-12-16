@@ -2,6 +2,12 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-16: Released independently of the theme (CCP-21)
+
+- Owner clarification: "the theme is released first and the plugin after" (COM-32, 2026-12-12) meant the theme's 1.0.0 is not blocked by the plugin, not that the plugin must wait for it. The two are released independently. The entry below that says "first release `1.0.0` after the theme's 1.0.0" is read in this light.
+- If the plugin ships before the theme, the theme's class names (presentations, widths, table styles, seamless embeds) and its Style Settings default classes count as final from the plugin's release, since the plugin writes and reads them.
+- Plugin 1.0 scope (owner, 2026-12-16): Style and Width header buttons (CCP-14), the tables and embeds panel (CCP-15) and block options from the editor menu (CCP-16), plus the release tickets.
+
 ## 2026-12-13: Foundation after the split (CCP-1)
 
 - Documentation stays small: `README.md` is the boundary document and user guide, `CONTRIBUTING.md` the contributor notes, `CHANGELOG.md` the user-facing history and this file the decision log. Product intent stays in the Composure repository's `docs/dev/specs/`; it is not copied here.
