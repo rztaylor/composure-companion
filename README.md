@@ -13,6 +13,7 @@ The theme never depends on it. Everything the plugin writes, a person can do by 
   - A conflict is shown as a greyed line at the top of that menu, for example "Several style classes: Portfolio is in effect" or "Several width classes: Full width is in effect"; it is repaired only when you choose.
 - **Tables and embeds…**, the last item of the Style menu (or the command "Choose table styles and embeds…"), opens a small panel at the side of the note with a switch for each of the theme's table styles (row numbers, stripes, gridlines, aligned figures, small text, no wrapping, centred) and for seamless embeds. The note itself is the preview: a switch changes the note on screen at once, and nothing is written. **Done** saves every change to `cssclasses` in one write (nothing, if nothing changed). **Cancel**, Esc, a click outside the panel or moving to another note or tab puts the note back as it was and writes nothing.
 - **The file menu** (right-click a note in the file explorer, or the note's More options menu) has the same choices in a group at the end, under "Style" and "Width" labels.
+- **Several notes at once.** Select notes in the file explorer and right-click: the menu has the same Style and Width choices. A confirmation counts what will happen ("Set 12 notes to Technical? 3 already are.") and nothing is written until you confirm. Each note is changed exactly as a single-note choice would change it; notes already set and notes whose `cssclasses` can't be changed are left alone, and folders and other files are skipped. A closing notice counts the notes changed, already set, refused, failed and skipped.
 - **Commands** for the command palette, useful on phones: "Set note style: Technical", "Set note style: Editorial", "Set note style: Portfolio", "Use default note style", "Set width: Standard", "Set width: Wider", "Set width: Full width", "Use default width" and "Choose note style and width…" (opens both groups in one menu). "Use default note style" and "Use default width" remove the class so the note follows the vault default again. They are offered only while a Markdown note is active. No hotkeys are set; assign your own in Settings → Hotkeys.
 - After a choice a short notice says what happened: "Style: Technical", "Width: Wider", "Already Technical; nothing changed", or why nothing was written.
 
@@ -33,6 +34,7 @@ How it works: a stylesheet generated from the rules (`<style id="composure-prope
 
 - **Only on an explicit choice.** Nothing is written when the plugin loads, when Obsidian starts or when a note is opened (checked by comparing every note's modification time across a reload and opening notes).
 - **The note the menu was opened for.** The file is captured when the menu opens (or the command runs); switching to another note before picking writes to the original note only. A renamed or moved note is followed (Obsidian keeps the same file object); a deleted note is never recreated: the notice says it is gone and nothing is written.
+- **Several notes only after a confirmation.** Choosing for a selection of notes asks first, with counts, and then writes each note separately through the same path; one failing note does not stop the others, and the closing notice counts it.
 - **Fresh data.** The change is planned from the frontmatter Obsidian reads at the moment of writing, inside `processFrontMatter`, so classes added meanwhile by another pane, sync or an external editor are kept.
 - **No write when nothing changes.** `processFrontMatter` rewrites the file even when nothing is changed, so for a no-op or a refused value the plugin aborts the write from inside it: the file and its modification time stay untouched.
 - **Failures are reported, never hidden.** Unsupported values, unreadable YAML (Obsidian throws `YAMLParseError`), a file that cannot be written (for example read-only) and any other error show a notice ending "The note was not changed." There is no success notice unless the write completed.
@@ -92,11 +94,13 @@ A refused value is never overwritten: fix it in Properties or the source, then c
 - `src/core/`: pure logic, no Obsidian imports, tested with `node --test` in `test/`.
   - `presets.ts`: the two families (note style and width; the style family is `PRESENTATION` in code) with their classes, labels and priority, parsing a `cssclasses` value, describing a note's state, planning a change and applying it to a frontmatter object.
   - `menu.ts`: what each menu shows (the choice in effect ticked, conflict and unsupported-value lines), the buttons' tooltips, the vault defaults read from body classes, and the notice texts.
+  - `bulk.ts`: the counts and texts for choosing for several notes at once.
   - `toggles.ts`: the table style and seamless embed classes, their labels and descriptions, and planning one write for the panel.
   - `properties.ts`: the Properties display settings, their defaults and normalisation, and the stylesheet generated from them.
 - `src/ui/`: thin Obsidian wiring, not unit-tested (checked in the app).
   - `write.ts`: the only place that writes: `processFrontMatter` for the captured file, aborting no-ops and refusals, mapping errors to notices.
   - `menu.ts`: fills an Obsidian `Menu` from the core menu state.
+  - `bulk.ts`: the confirmation and sequential writes for several selected notes (`files-menu`).
   - `panel.ts`: the tables and embeds panel (a `Modal` docked at the side with no backdrop; a bottom sheet on phones).
   - `preview.ts`: shows the panel's classes on the note's own view without writing, and restores it exactly.
   - `viewActions.ts`: the Style and Width buttons on each Markdown view (`ItemView.addAction`), added on layout ready, layout changes and leaf changes, their tooltips kept current, removed on unload.

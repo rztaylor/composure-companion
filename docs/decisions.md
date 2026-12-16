@@ -2,6 +2,11 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-16: Several notes at once, after a confirmation (CCP-18)
+
+- Choosing a style or width for several selected notes is still an explicit choice, so it fits the rule that the plugin never edits notes on its own; it is not a migration tool. A confirmation with counts comes first, and each note is written separately through `src/ui/write.ts`, one after another, so a failure is counted and does not stop the rest.
+- "Apply folder rules" is left out until folder rules exist (CCP-17).
+
 ## 2026-12-16: The note is the panel's preview (CCP-15)
 
 - Owner (2026-12-16): the tables and embeds panel previews on the open note by adding and removing classes on its view (`.markdown-source-view` and `.markdown-preview-view`, where Obsidian puts `cssclasses`); nothing is written until Done, which writes once. Writing on each switch would rewrite the file each time, change its modification time even when cancelled and risk sync conflicts.
