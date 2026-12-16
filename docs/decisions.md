@@ -2,6 +2,14 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-16: Style and Width buttons, no "Use default" in menus (CCP-14)
+
+- Owner (2026-12-16): two header buttons, Style and Width, each with its own menu, replace the single Presentation button; icons over hotkeys. Icons from Obsidian's bundled Lucide set: `palette` (Style) and `unfold-horizontal` (Width). Patchwork adds no header button; it uses `move-horizontal` in its own menus, so that icon is avoided.
+- Owner (2026-12-16): the menus have no "Use default" item. Each ticks the choice in effect: the note's class, or the vault default (the theme's Style Settings default, otherwise Editorial and Standard). Choosing writes that class even when it equals the default. The "Use default" commands stay as the way to remove a class.
+- The vault default is now always known: without the theme it is Editorial and Standard, so notices and tooltips always name it.
+- COM-53: user-facing text says "note style" or "Style", never "presentation"; command ids and class names are unchanged, and the code keeps the `PRESENTATION` identifier.
+- "Tables and embeds…" is left out of the Style menu until the panel (CCP-15) exists. The width breakout item waits for the theme's COM-46.
+
 ## 2026-12-16: Release workflow and betas (CCP-2)
 
 - A pushed version tag publishes the GitHub release; the tag must equal `manifest.json` and `package.json` at the tagged commit, as Obsidian's directory requires. Release notes are the version's own `CHANGELOG.md` section, so a release cannot go out without one.
