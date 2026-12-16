@@ -133,15 +133,26 @@ test("an image embed inside a callout offers both, the image first", () => {
   assert.equal(toggle("> [!tip]\n> ![[harbour.jpg¦]]", "hero", true), "> [!tip]\n> ![[harbour.jpg|hero]]");
 });
 
-// ---- Image embeds with a size or alt text (rule pending the owner's choice; see docs/decisions.md) ----
+// ---- Image embeds with a size or alt text (owner, 2026-12-16: Hero replaces the size) ----
 
-test("a size or alt text keeps Hero greyed with the reason, and nothing is written", () => {
-  assert.deepEqual(states("![[harbour.jpg|300¦]]"), { kind: "image", options: ["hero:off (disabled)"] });
+test("Hero replaces a size, and turning it off removes only the word", () => {
+  assert.deepEqual(states("![[harbour.jpg|300¦]]"), { kind: "image", options: ["hero:off"] });
+  assert.equal(toggle("![[harbour.jpg|300¦]]", "hero", true), "![[harbour.jpg|hero]]");
+  assert.equal(toggle("![[harbour.jpg|300x200¦]]", "hero", true), "![[harbour.jpg|hero]]");
+  assert.equal(toggle("![|300](images/h.jpg¦)", "hero", true), "![hero](images/h.jpg)");
+  assert.equal(toggle("Text ![[harbour.jpg|300]]¦ more", "hero", true), "Text ![[harbour.jpg|hero]] more");
+  // Hero with a size (typed by hand) is shown as on; turning it off keeps the size.
+  assert.deepEqual(states("![[harbour.jpg|hero|300]]¦"), { kind: "image", options: ["hero:on"] });
+  assert.equal(toggle("![[harbour.jpg|hero|300]]¦", "hero", false), "![[harbour.jpg|300]]");
+  assert.equal(toggle("![hero|300](images/h.jpg¦)", "hero", false), "![|300](images/h.jpg)");
+});
+
+test("alt text keeps Hero greyed with the reason, and nothing is written", () => {
   assert.deepEqual(states("![[harbour.jpg|A harbour at dawn¦]]"), { kind: "image", options: ["hero:off (disabled)"] });
   assert.deepEqual(states("![A harbour](images/h.jpg¦)"), { kind: "image", options: ["hero:off (disabled)"] });
-  assert.deepEqual(states("![[harbour.jpg|hero|300]]¦"), { kind: "image", options: ["hero:on (disabled)"] });
-  const { text, offset } = at("![[harbour.jpg|300¦]]");
-  assert.equal(blocksAt(text, offset)[0].options[0].reason, "Remove the size first");
-  assert.equal(toggle("![[harbour.jpg|300¦]]", "hero", true), null);
+  assert.deepEqual(states("![A harbour|300](images/h.jpg¦)"), { kind: "image", options: ["hero:off (disabled)"] });
+  const { text, offset } = at("![[harbour.jpg|A harbour|300¦]]");
+  assert.equal(blocksAt(text, offset)[0].options[0].reason, "Remove the alt text first");
+  assert.equal(toggle("![[harbour.jpg|A harbour¦]]", "hero", true), null);
   assert.equal(toggle("![A harbour|300](images/h.jpg¦)", "hero", true), null);
 });

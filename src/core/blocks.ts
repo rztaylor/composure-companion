@@ -133,9 +133,12 @@ interface Image {
   /** Offsets, in the whole text, of the alt text slot (empty when there is none). */
   altFrom: number;
   altTo: number;
-  /** The text to insert to turn hero on when the slot is empty (`|hero` or `hero`). */
+  /** Offsets of everything after the target (wikilink) or inside the brackets (Markdown): the alt
+   * text and the size, which turning hero on replaces. */
+  optsFrom: number;
+  optsTo: number;
+  /** What turning hero on puts there (`|hero` or `hero`). */
   heroInsert: string;
-  /** The span to delete to turn hero off (`|hero` or `hero`). */
   alt: string;
   size: boolean;
   start: number;
@@ -161,7 +164,8 @@ function imagesOn(line: Line): Image[] {
     const parts = m[3] ? m[3].slice(1).split("|") : [];
     const size = parts.length > 0 && SIZE.test(parts[parts.length - 1]);
     const alt = (size ? parts.slice(0, -1) : parts).join("|");
-    found.push({ altFrom: pipeAt, altTo: pipeAt + (alt ? alt.length + 1 : 0), heroInsert: "|hero", alt, size, start, end: start + m[0].length });
+    const end = start + m[0].length;
+    found.push({ altFrom: pipeAt, altTo: pipeAt + (alt ? alt.length + 1 : 0), optsFrom: pipeAt, optsTo: end - 2, heroInsert: "|hero", alt, size, start, end });
   }
   for (const m of line.text.matchAll(MD_IMAGE)) {
     if (!isImagePath(m[2])) continue;
@@ -169,27 +173,23 @@ function imagesOn(line: Line): Image[] {
     const parts = m[1].split("|");
     const size = parts.length > 1 && SIZE.test(parts[parts.length - 1]);
     const alt = (size ? parts.slice(0, -1) : parts).join("|");
-    found.push({ altFrom: start + 2, altTo: start + 2 + alt.length, heroInsert: "hero", alt, size, start, end: start + m[0].length });
+    found.push({ altFrom: start + 2, altTo: start + 2 + alt.length, optsFrom: start + 2, optsTo: start + 2 + m[1].length, heroInsert: "hero", alt, size, start, end: start + m[0].length });
   }
   return found;
 }
 
+// A hero fills the width, so choosing Hero replaces a size (owner, 2026-12-16). Alt text is the person's
+// words, so an image with alt text other than `hero` is not offered Hero. Turning Hero off removes only
+// the word `hero`.
 function imageBlock(img: Image): Block {
   const on = img.alt === "hero";
-  if (!on && (img.alt !== "" || img.size))
-    return { kind: "image", options: [{ option: "hero", on: false, enabled: false, reason: heroReason(img) }] };
-  if (on && img.size)
-    return { kind: "image", options: [{ option: "hero", on: true, enabled: false, reason: "Remove the size first" }] };
+  if (!on && img.alt !== "")
+    return { kind: "image", options: [{ option: "hero", on: false, enabled: false, reason: "Remove the alt text first" }] };
   return { kind: "image", options: [{ option: "hero", on, enabled: true }] };
 }
 
-function heroReason(img: Image): string {
-  if (img.size && img.alt) return "Remove the size and alt text first";
-  return img.size ? "Remove the size first" : "Remove the alt text first";
-}
-
 function imageEdit(img: Image, on: boolean): TextEdit {
-  return on ? { from: img.altFrom, to: img.altFrom, insert: img.heroInsert } : { from: img.altFrom, to: img.altTo, insert: "" };
+  return on ? { from: img.optsFrom, to: img.optsTo, insert: img.heroInsert } : { from: img.altFrom, to: img.altTo, insert: "" };
 }
 
 // ---- Public -----------------------------------------------------------------------------------------
