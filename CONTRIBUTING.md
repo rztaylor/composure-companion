@@ -40,4 +40,24 @@ That builds and copies `main.js` and `manifest.json` into `../Composure/composur
 
 ## Releasing
 
-Not released yet. The first release is 1.0.0, released independently of the theme (neither waits for the other). The tag must equal the `version` in `manifest.json` (`1.0.0`, no `v`). The release workflow and its steps are being added in CCP-2; see `.agents/facts/release.md`.
+Not released yet; the first release is 1.0.0, released independently of the theme (neither waits for the other). Pushing a version tag runs `.github/workflows/release.yml`, which checks the tag, runs `npm ci`, `npm test` and `npm run build`, and publishes a GitHub release with `main.js` and `manifest.json` attached. Obsidian's directory and BRAT install from those assets. Never upload `main.js` by hand.
+
+### A release
+
+1. On a branch, set the new version in `manifest.json` and `package.json`, and add it to `versions.json` with its `minAppVersion`.
+2. In `CHANGELOG.md`, rename `[Unreleased]` to `## [1.2.0] - YYYY-MM-DD` and start a new empty `[Unreleased]` above it. That section becomes the release notes.
+3. Open a pull request; once it is merged, tag the merge commit on `main` with exactly the version (no `v`) and push the tag:
+
+   ```bash
+   git tag 1.2.0 && git push origin 1.2.0
+   ```
+
+The workflow refuses, and publishes nothing, when the tag is not a plain version, differs from `manifest.json` or `package.json` at the tagged commit, is a release missing from `versions.json`, or has no `CHANGELOG.md` section.
+
+### A beta for BRAT
+
+A pre-release tag such as `1.2.0-beta.1` publishes a GitHub pre-release that is not marked latest, so Obsidian's directory keeps offering the last release while testers install the beta with [BRAT](https://github.com/TfTHacker/obsidian42-brat) (Add beta plugin, `rztaylor/composure-companion`; pick the version to pin it).
+
+1. On a branch (`release/1.2.0-beta.1`), set `manifest.json` and `package.json` to the beta version. Do not add it to `versions.json`.
+2. Add a `## [1.2.0-beta.1] - YYYY-MM-DD` section to `CHANGELOG.md` saying what to test.
+3. Tag the branch's commit and push the tag. Do not merge the version bump into `main`: the directory reads `manifest.json` from `main`, and must not see a beta version there.

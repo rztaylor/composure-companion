@@ -2,6 +2,13 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-16: Release workflow and betas (CCP-2)
+
+- A pushed version tag publishes the GitHub release; the tag must equal `manifest.json` and `package.json` at the tagged commit, as Obsidian's directory requires. Release notes are the version's own `CHANGELOG.md` section, so a release cannot go out without one.
+- Pre-releases (`1.0.0-beta.1`) are published as GitHub pre-releases, not latest, for BRAT. They get their own changelog section, are not added to `versions.json` (it maps released versions for Obsidian's compatibility fallback, which should never offer a beta), and are tagged on a release branch whose version bump is not merged to `main`, because the directory reads the version from `manifest.json` at `main`.
+- No `manifest-beta.json`: BRAT ignores it since 1.1.0 and reads the manifest from the release assets.
+- The workflow uses only the built-in token, with `contents: write` on the publishing job and read elsewhere.
+
 ## 2026-12-16: Released independently of the theme (CCP-21)
 
 - Owner clarification: "the theme is released first and the plugin after" (COM-32, 2026-12-12) meant the theme's 1.0.0 is not blocked by the plugin, not that the plugin must wait for it. The two are released independently. The entry below that says "first release `1.0.0` after the theme's 1.0.0" is read in this light.
