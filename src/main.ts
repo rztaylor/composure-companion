@@ -6,8 +6,9 @@ import { readVaultDefault, readWidthDefault } from "./ui/env.ts";
 import { addFamilyItems, cachedCssClasses } from "./ui/menu.ts";
 import { PropertyDisplay } from "./ui/properties.ts";
 import { PropertiesSettingTab } from "./ui/settings.ts";
+import { TogglePanel } from "./ui/panel.ts";
 import { ACTION_CLASS, ViewActions, type ActionSpec } from "./ui/viewActions.ts";
-import { chooseAndNotify } from "./ui/write.ts";
+import { chooseAndNotify, togglesAndNotify } from "./ui/write.ts";
 
 const isMarkdown = (file: unknown): file is TFile => file instanceof TFile && file.extension === "md";
 
@@ -40,6 +41,17 @@ export default class ComposureCompanionPlugin extends Plugin {
       choice === "default" ? "Use default width" : `Set width: ${label}`,
     );
     this.addChooseCommand();
+    this.addCommand({
+      id: "choose-tables-embeds",
+      name: "Choose table styles and embeds…",
+      checkCallback: (checking) => {
+        const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+        const file = view?.file;
+        if (!view || !isMarkdown(file)) return false;
+        if (!checking) this.openPanel(view, file);
+        return true;
+      },
+    });
     this.setUpProperties();
 
     this.registerEvent(
@@ -53,7 +65,7 @@ export default class ComposureCompanionPlugin extends Plugin {
       this.app.workspace,
       BUTTONS,
       (view, id, el) => {
-        if (isMarkdown(view.file)) this.openButtonMenu(id, view.file, el);
+        if (isMarkdown(view.file)) this.openButtonMenu(id, view, view.file, el);
       },
       (view, id) => this.buttonLabel(view, id),
     );
@@ -156,11 +168,19 @@ export default class ComposureCompanionPlugin extends Plugin {
   }
 
   /** One button's menu: that family's choices only, under the button. */
-  private openButtonMenu(id: ButtonId, file: TFile, anchor: HTMLElement): void {
+  private openButtonMenu(id: ButtonId, view: MarkdownView, file: TFile, anchor: HTMLElement): void {
     const menu = new Menu();
-    if (id === "style") this.addFamily(menu, PRESENTATION, readVaultDefault, file, undefined, new Set(), false);
-    else this.addFamily(menu, WIDTH, readWidthDefault, file, undefined, new Set(), false);
+    if (id === "style") {
+      this.addFamily(menu, PRESENTATION, readVaultDefault, file, undefined, new Set(), false);
+      menu.addSeparator();
+      menu.addItem((item) => item.setTitle("Tables and embeds…").setIcon("table").onClick(() => this.openPanel(view, file)));
+    } else this.addFamily(menu, WIDTH, readWidthDefault, file, undefined, new Set(), false);
     this.showUnder(menu, anchor);
+  }
+
+  /** The tables and embeds panel for `file`, previewed on `view`. */
+  private openPanel(view: MarkdownView, file: TFile): void {
+    new TogglePanel(this.app, view, file, (f, wanted) => void togglesAndNotify(this.app, f, wanted)).open();
   }
 
   /** Open both families' choices for `file` (the Choose command). The file is captured here. */
