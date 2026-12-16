@@ -2,6 +2,9 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-16: The Style button uses the swatch-book icon (CCP-22)
+
+- Owner (2026-12-16): the Style button uses Lucide's `swatch-book`, the icon of Composure and of this plugin, in place of `palette`, which reads as a colour picker.
 ## 2026-12-16: Block options write to the note's text (CCP-16)
 
 - Owner (2026-12-16): a second write path, for options typed into a note's text: `bare` and `feature` in a callout header, `hero` as an image's alt text. Only for the block under the cursor, only on an explicit choice, as one editor transaction (one undo step), and nothing when the block already has the chosen state. Properties still go only through `processFrontMatter`.
