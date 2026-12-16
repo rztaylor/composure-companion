@@ -17,7 +17,11 @@ export const PANEL_CSS = `
   margin: 88px 12px 0 0; overflow-y: auto; box-shadow: var(--shadow-l);
 }
 .modal-container.${PANEL_CLASS} .setting-item { padding: 0.5em 0; }
-.modal-container.${PANEL_CLASS} .${PANEL_CLASS}-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.modal-container.${PANEL_CLASS} .${PANEL_CLASS}-buttons {
+  display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; padding: 12px 0;
+  position: sticky; bottom: calc(-1 * var(--size-4-4, 16px)); background: var(--modal-background);
+  border-top: 1px solid var(--background-modifier-border);
+}
 .is-phone .modal-container.${PANEL_CLASS} { align-items: flex-end; }
 .is-phone .modal-container.${PANEL_CLASS} .modal {
   width: 100vw; max-width: 100vw; max-height: 50vh; margin: 0; border-radius: var(--radius-l) var(--radius-l) 0 0;
