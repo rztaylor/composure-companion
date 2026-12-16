@@ -2,6 +2,13 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-16: A style button on callouts and images, in Live Preview only (CCP-23)
+
+- Owner (2026-12-16): a swatch-book button on each callout and image opens the block's options, so they are visible and need no right-click; drawn callouts in Live Preview cannot be right-clicked into (Obsidian's own menu).
+- Owner (2026-12-16): Live Preview only. Reading View is for reading, not changing the note; a trial there also showed that edits through the view's editor are neither saved nor redrawn in Reading View, so it would have needed a third write path.
+- The button goes in Obsidian's hover bar on the block (`div.embed-actions`), where its "Edit this block" button and Patchwork's buttons are, so it shows and hides with them; the bar is not public API, so it is guarded and made with the same classes where missing (nested callouts), as Patchwork does. Choosing uses the CCP-16 write path: one editor transaction, re-planned from the text when pressed.
+- A setting turns the buttons off (a body class hides them). On phones they are always shown, as Obsidian shows its own.
+
 ## 2026-12-16: The Style button uses the swatch-book icon (CCP-22)
 
 - Owner (2026-12-16): the Style button uses Lucide's `swatch-book`, the icon of Composure and of this plugin, in place of `palette`, which reads as a colour picker.

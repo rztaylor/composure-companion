@@ -25,7 +25,7 @@ export class PropertiesSettingTab extends PluginSettingTab {
     new Setting(containerEl).setName("Callouts and images").setHeading();
     new Setting(containerEl)
       .setName("Show a style button on callouts and images")
-      .setDesc("A swatch-book button on each callout and image, shown when the pointer is over it, opens the block's options: printed manual, featured quote, hero image.")
+      .setDesc("In Live Preview, a swatch-book button on each callout and image, shown when the pointer is over it, opens the block's options: printed manual, featured quote, hero image.")
       .addToggle((t) => t.setValue(this.blockButtons.get()).onChange((v) => void this.blockButtons.set(v)));
 
     new Setting(containerEl).setName("Properties").setHeading();

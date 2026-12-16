@@ -38,10 +38,6 @@ export function viewTarget(view: EditorView, offset: number): Target {
   };
 }
 
-export function editorTargetAt(editor: Editor, offset: number): Target {
-  return { ...editorTarget(editor), offset };
-}
-
 export function applyTo(target: Target, option: BlockOption, on: boolean): boolean {
   const edit = planOption(target.text, target.offset, option, on);
   if (!edit) return false;

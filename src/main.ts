@@ -4,7 +4,7 @@ import { normalizePropertySettings, type PropertySettings } from "./core/propert
 import { PRESENTATION, WIDTH, type Family } from "./core/presets.ts";
 import { readVaultDefault, readWidthDefault } from "./ui/env.ts";
 import { addBlockItems, addImageItems, BlockOptionsModal, optionsAt } from "./ui/blocks.ts";
-import { BUTTON_CSS, BUTTONS_OFF_CLASS, livePreviewButtons, readingViewButtons, removeButtons } from "./ui/blockButtons.ts";
+import { BUTTON_CSS, BUTTONS_OFF_CLASS, livePreviewButtons } from "./ui/blockButtons.ts";
 import { chooseForSeveral } from "./ui/bulk.ts";
 import { addFamilyItems, cachedCssClasses } from "./ui/menu.ts";
 import { PropertyDisplay } from "./ui/properties.ts";
@@ -146,17 +146,14 @@ export default class ComposureCompanionPlugin extends Plugin {
     await this.saveData({ properties: this.propertySettings, blockButtons: this.blockButtons });
   }
 
-  /** The button on each callout and image, in Live Preview and Reading View; hidden by a body class when off. */
+  /** The button on each callout and image in Live Preview; hidden by a body class when off. */
   private setUpBlockButtons(): void {
     const style = document.head.createEl("style", { attr: { id: "composure-companion-block-buttons" }, text: BUTTON_CSS });
     document.body.toggleClass(BUTTONS_OFF_CLASS, !this.blockButtons);
     this.registerEditorExtension(livePreviewButtons());
-    this.registerMarkdownPostProcessor(readingViewButtons(this.app));
     this.register(() => {
       style.remove();
       document.body.removeClass(BUTTONS_OFF_CLASS);
-      // Reading View keeps what the post-processor added until the note is drawn again.
-      this.app.workspace.iterateAllLeaves((leaf) => removeButtons(leaf.view.containerEl));
     });
   }
 
