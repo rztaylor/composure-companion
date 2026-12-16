@@ -1,0 +1,54 @@
+name: Release
+
+# Pushing a version tag (1.0.0, or a pre-release such as 1.0.0-beta.1; no "v" prefix) publishes a GitHub
+# release with main.js and manifest.json. Obsidian's directory and BRAT install from these assets.
+# scripts/release-check.ts refuses the tag unless it equals the versions in the tagged commit and
+# CHANGELOG.md has a section for it; nothing is published then. Steps: CONTRIBUTING.md, "Releasing".
+
+on:
+  push:
+    tags:
+      - "*.*.*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release and upload its assets; nothing else
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check the tag against the version files and changelog
+        id: check
+        env:
+          TAG: ${{ github.ref_name }}
+        run: node scripts/release-check.ts "$TAG" "$RUNNER_TEMP/notes.md" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          PRERELEASE: ${{ steps.check.outputs.prerelease }}
+        run: |
+          if [ "$PRERELEASE" = "true" ]; then
+            flags=(--prerelease --latest=false)
+          else
+            flags=(--latest)
+          fi
+          gh release create "$TAG" main.js manifest.json \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" \
+            --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
