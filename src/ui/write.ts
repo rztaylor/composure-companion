@@ -45,7 +45,7 @@ export async function writeChoice<K extends string>(app: App, fam: Family<K>, fi
 
 const NOT_CHANGED = "The note was not changed.";
 
-export function messageFor<K extends string>(fam: Family<K>, result: WriteResult, choice: K | "default", vaultDefault: K | null): string {
+export function messageFor<K extends string>(fam: Family<K>, result: WriteResult, choice: K | "default", vaultDefault: K): string {
   switch (result.kind) {
     case "done":
       return outcomeMessageIn(fam, result.plan, choice, vaultDefault);
@@ -64,7 +64,7 @@ export async function chooseAndNotify<K extends string>(
   fam: Family<K>,
   file: TFile,
   choice: K | "default",
-  vaultDefault: K | null,
+  vaultDefault: K,
 ): Promise<WriteResult> {
   const result = await writeChoice(app, fam, file, choice);
   const ok = result.kind === "done" && result.plan.kind !== "refuse";
