@@ -11,6 +11,7 @@ The theme never depends on it. Everything the plugin writes, a person can do by 
   - Choosing writes that class, even when it equals the vault default, so the note keeps it if the default changes later. Choosing the class the note already has writes nothing. There is no "Use default" item: the commands below remove a class.
   - Each button's tooltip names what is in effect, with "(default)" when it comes from the vault default: "Style: Technical", "Width: Standard (default)".
   - A conflict is shown as a greyed line at the top of that menu, for example "Several style classes: Portfolio is in effect" or "Several width classes: Full width is in effect"; it is repaired only when you choose.
+- **Tables and embeds…**, the last item of the Style menu (or the command "Choose table styles and embeds…"), opens a small panel at the side of the note with a switch for each of the theme's table styles (row numbers, stripes, gridlines, aligned figures, small text, no wrapping, centred) and for seamless embeds. The note itself is the preview: a switch changes the note on screen at once, and nothing is written. **Done** saves every change to `cssclasses` in one write (nothing, if nothing changed). **Cancel**, Esc, a click outside the panel or moving to another note or tab puts the note back as it was and writes nothing.
 - **The file menu** (right-click a note in the file explorer, or the note's More options menu) has the same choices in a group at the end, under "Style" and "Width" labels.
 - **Commands** for the command palette, useful on phones: "Set note style: Technical", "Set note style: Editorial", "Set note style: Portfolio", "Use default note style", "Set width: Standard", "Set width: Wider", "Set width: Full width", "Use default width" and "Choose note style and width…" (opens both groups in one menu). "Use default note style" and "Use default width" remove the class so the note follows the vault default again. They are offered only while a Markdown note is active. No hotkeys are set; assign your own in Settings → Hotkeys.
 - After a choice a short notice says what happened: "Style: Technical", "Width: Wider", "Already Technical; nothing changed", or why nothing was written.
@@ -54,7 +55,8 @@ Notes the plugin does not write are not touched. If a note's frontmatter formatt
 ## What it owns
 
 - Two families of Composure classes in a note's `cssclasses`, at most one of each in effect: the note style (`composure-technical`, `composure-editorial`, `composure-portfolio`) and the width (`composure-standard`, `composure-wide`, `composure-full`). Exactly these spellings; class names are case-sensitive, so `Composure-Technical` is someone else's class. Choosing in one family treats the other family's classes as unrelated classes and never changes them.
-- The rules for changing them (`src/core/presets.ts`):
+- Eight on/off classes that combine freely: `composure-table-numbers`, `composure-table-striped`, `composure-table-grid`, `composure-table-tabular`, `composure-table-small`, `composure-table-nowrap`, `composure-table-center` and `composure-embed-seamless`. Done in the panel adds a class turned on once, at the end, and removes every copy of a class turned off; every other class keeps its place, case and duplicates (`src/core/toggles.ts`).
+- The rules for changing the note style and width (`src/core/presets.ts`):
   - Choosing a note style (or a width) replaces every class of that family with exactly one. It takes the place of the first Composure class in the list, or goes at the end if there was none. Unrelated classes keep their order, case and duplicates.
   - **Use default** (the commands) removes only that family's classes. When no class is left, the `cssclasses` property is removed. An empty property with nothing to remove is left as it is.
   - Choosing the note style the note already has, alone, is no change: nothing is written.
@@ -63,7 +65,7 @@ Notes the plugin does not write are not touched. If a note's frontmatter formatt
 
 ## What it does not own
 
-- The look of the note styles: that is the theme ([`src/35-presets.css`](https://github.com/rztaylor/Composure/blob/main/src/35-presets.css) in the Composure repository). The plugin's only CSS is the Properties display (which rows are shown, and its Show all button); the folded line's count and hairline are the theme's.
+- The look of the note styles, table styles and seamless embeds: that is the theme ([`src/35-presets.css`](https://github.com/rztaylor/Composure/blob/main/src/35-presets.css) in the Composure repository). The plugin's only CSS is the Properties display (which rows are shown, and its Show all button) and the panel's placement; the folded line's count and hairline are the theme's.
 - The vault-wide default note style and width: those are the theme's optional Style Settings choices (`body.composure-default-*`, `body.composure-default-width-*`). The plugin reads them to tick the menus and name the tooltips, never sets them.
 - Any other property, including the legacy `cssclass` (singular) property, which it never reads into its decisions and never removes.
 - Migration or mass edits: it never changes a note the person did not explicitly choose a note style or width for, and writes nothing at startup or when a note is opened.
@@ -90,10 +92,13 @@ A refused value is never overwritten: fix it in Properties or the source, then c
 - `src/core/`: pure logic, no Obsidian imports, tested with `node --test` in `test/`.
   - `presets.ts`: the two families (note style and width; the style family is `PRESENTATION` in code) with their classes, labels and priority, parsing a `cssclasses` value, describing a note's state, planning a change and applying it to a frontmatter object.
   - `menu.ts`: what each menu shows (the choice in effect ticked, conflict and unsupported-value lines), the buttons' tooltips, the vault defaults read from body classes, and the notice texts.
+  - `toggles.ts`: the table style and seamless embed classes, their labels and descriptions, and planning one write for the panel.
   - `properties.ts`: the Properties display settings, their defaults and normalisation, and the stylesheet generated from them.
 - `src/ui/`: thin Obsidian wiring, not unit-tested (checked in the app).
   - `write.ts`: the only place that writes: `processFrontMatter` for the captured file, aborting no-ops and refusals, mapping errors to notices.
   - `menu.ts`: fills an Obsidian `Menu` from the core menu state.
+  - `panel.ts`: the tables and embeds panel (a `Modal` docked at the side with no backdrop; a bottom sheet on phones).
+  - `preview.ts`: shows the panel's classes on the note's own view without writing, and restores it exactly.
   - `viewActions.ts`: the Style and Width buttons on each Markdown view (`ItemView.addAction`), added on layout ready, layout changes and leaf changes, their tooltips kept current, removed on unload.
   - `env.ts`: whether the Composure theme is active and its vault default (read from `body`).
   - `properties.ts`: applies the Properties display: the stylesheet, Show all, the button on each Properties heading and folding when a note opens.

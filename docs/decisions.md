@@ -2,6 +2,12 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-16: The note is the panel's preview (CCP-15)
+
+- Owner (2026-12-16): the tables and embeds panel previews on the open note by adding and removing classes on its view (`.markdown-source-view` and `.markdown-preview-view`, where Obsidian puts `cssclasses`); nothing is written until Done, which writes once. Writing on each switch would rewrite the file each time, change its modification time even when cancelled and risk sync conflicts.
+- The panel is an Obsidian `Modal` with a transparent backdrop, docked at the right edge, so the note is neither covered nor dimmed; on phones it is a bottom sheet at most half the screen high. Clicking outside closes it like Cancel, which is Obsidian's modal behaviour and the safe default.
+- Turning a class on appends it once; turning it off removes every copy. A note with no net change is not written. The panel's CSS is added only while it is open.
+
 ## 2026-12-16: Style and Width buttons, no "Use default" in menus (CCP-14)
 
 - Owner (2026-12-16): two header buttons, Style and Width, each with its own menu, replace the single Presentation button; icons over hotkeys. Icons from Obsidian's bundled Lucide set: `palette` (Style) and `unfold-horizontal` (Width). Patchwork adds no header button; it uses `move-horizontal` in its own menus, so that icon is avoided.
