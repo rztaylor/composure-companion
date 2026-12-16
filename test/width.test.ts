@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   PRESENTATION, WIDTH, WIDTHS, WIDTH_CLASS, applyPlan, describeIn, planChange, planChangeIn,
 } from "../src/core/presets.ts";
-import { menuStateIn, outcomeMessageIn, widthDefaultFrom } from "../src/core/menu.ts";
+import { menuStateIn, outcomeMessageIn, tooltipIn, widthDefaultFrom } from "../src/core/menu.ts";
 
 const S = "composure-standard";
 const W = "composure-wide";
@@ -61,17 +61,23 @@ test("the vault default width from the theme's body classes", () => {
   assert.equal(widthDefaultFrom([], true), "standard");
   assert.equal(widthDefaultFrom(["composure-default-width-wide"], true), "wide");
   assert.equal(widthDefaultFrom(["composure-default-width-full", "composure-default-technical"], true), "full");
-  assert.equal(widthDefaultFrom(["composure-default-width-full"], false), null);
+  assert.equal(widthDefaultFrom(["composure-default-width-full"], false), "standard");
 });
 
-test("the width menu: Use default names the vault default; the explicit choice is ticked", () => {
+test("the width menu lists three widths and ticks the one in effect", () => {
   const s = menuStateIn(WIDTH, [T], "standard");
-  assert.deepEqual(s.entries.map((e) => e.title), ["Use default (Standard)", "Standard", "Wider", "Full width"]);
-  assert.deepEqual(s.entries.filter((e) => e.checked).map((e) => e.choice), ["default"]);
+  assert.deepEqual(s.entries.map((e) => e.title), ["Standard", "Wider", "Full width"]);
+  assert.deepEqual(s.entries.filter((e) => e.checked).map((e) => e.choice), ["standard"]);
   assert.deepEqual(s.notes, []);
-  const w = menuStateIn(WIDTH, [W], null);
-  assert.equal(w.entries[0]!.title, "Use default");
+  assert.deepEqual(menuStateIn(WIDTH, [], "full").entries.filter((e) => e.checked).map((e) => e.choice), ["full"]);
+  assert.deepEqual(menuStateIn(WIDTH, [], "wide").entries.filter((e) => e.checked).map((e) => e.choice), ["wide"]);
+  const w = menuStateIn(WIDTH, [W], "full");
   assert.deepEqual(w.entries.filter((e) => e.checked).map((e) => e.choice), ["wide"]);
+});
+
+test("width tooltips", () => {
+  assert.equal(tooltipIn(WIDTH, [T], "standard"), "Width: Standard (default)");
+  assert.equal(tooltipIn(WIDTH, [F], "standard"), "Width: Full width");
 });
 
 test("several width classes are a conflict, shown and not repaired", () => {
@@ -85,5 +91,5 @@ test("width notices", () => {
   assert.equal(outcomeMessageIn(WIDTH, { kind: "write", next: [W], removed: [], added: W }, "wide", "standard"), "Width: Wider");
   assert.equal(outcomeMessageIn(WIDTH, { kind: "noop" }, "full", "standard"), "Already Full width; nothing changed");
   assert.equal(outcomeMessageIn(WIDTH, { kind: "write", next: undefined, removed: [W], added: null }, "default", "standard"), "Width: default (Standard)");
-  assert.equal(outcomeMessageIn(WIDTH, { kind: "noop" }, "default", null), "Already the default; nothing changed");
+  assert.equal(outcomeMessageIn(WIDTH, { kind: "noop" }, "default", "wide"), "Already the default (Wider); nothing changed");
 });

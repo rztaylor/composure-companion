@@ -1,9 +1,9 @@
-// The Composure classes a note can carry (a presentation and a width) and the rules for changing a
+// The Composure classes a note can carry (a note style and a width) and the rules for changing a
 // note's `cssclasses`. Pure logic: no Obsidian, DOM or file access, so it can be unit-tested in Node.
 
 export const PRESETS = ["technical", "editorial", "portfolio"] as const;
 export type Preset = (typeof PRESETS)[number];
-/** What a person can pick: a presentation, or "Use default" (no Composure class). */
+/** A note style, or "default" (no style class: follow the vault default), which only the commands offer. */
 export type Choice = Preset | "default";
 
 export const PRESET_CLASS: Readonly<Record<Preset, string>> = {
@@ -33,11 +33,11 @@ export const WIDTH_CLASS: Readonly<Record<Width, string>> = {
 };
 
 /**
- * A family of Composure classes of which a note carries at most one: its presentation, or its width.
+ * A family of Composure classes of which a note carries at most one: its note style, or its width.
  * Choosing in one family never touches the other's classes.
  */
 export interface Family<K extends string> {
-  /** Its name in notices and conflict lines ("Presentation", "Width"). */
+  /** Its name on its button, in tooltips and in notices ("Style", "Width"). */
   readonly name: string;
   readonly keys: readonly K[];
   readonly classOf: Readonly<Record<K, string>>;
@@ -58,13 +58,13 @@ const family = <K extends string>(f: Omit<Family<K>, "owned">): Family<K> => ({
 });
 
 export const PRESENTATION: Family<Preset> = family({
-  name: "Presentation",
+  name: "Style",
   keys: PRESETS,
   classOf: PRESET_CLASS,
   label: { technical: "Technical", editorial: "Editorial", portfolio: "Portfolio" },
   priority: PRIORITY,
   themeDefault: THEME_DEFAULT,
-  conflictNoun: "Composure",
+  conflictNoun: "style",
 });
 
 /** Full over Wider over Standard, as the theme's source order (`src/35-presets.css`, Widths). */
@@ -194,7 +194,7 @@ export function planChangeIn<K extends string>(fam: Family<K>, raw: unknown, cho
   return { kind: "write", next, removed, added };
 }
 
-/** `planChangeIn` for the presentation. */
+/** `planChangeIn` for the note style. */
 export const planChange = (raw: unknown, choice: Choice): Plan => planChangeIn(PRESENTATION, raw, choice);
 
 /**

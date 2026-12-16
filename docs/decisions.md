@@ -2,6 +2,32 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-16: Several notes at once, after a confirmation (CCP-18)
+
+- Choosing a style or width for several selected notes is still an explicit choice, so it fits the rule that the plugin never edits notes on its own; it is not a migration tool. A confirmation with counts comes first, and each note is written separately through `src/ui/write.ts`, one after another, so a failure is counted and does not stop the rest.
+- "Apply folder rules" is left out until folder rules exist (CCP-17).
+
+## 2026-12-16: The note is the panel's preview (CCP-15)
+
+- Owner (2026-12-16): the tables and embeds panel previews on the open note by adding and removing classes on its view (`.markdown-source-view` and `.markdown-preview-view`, where Obsidian puts `cssclasses`); nothing is written until Done, which writes once. Writing on each switch would rewrite the file each time, change its modification time even when cancelled and risk sync conflicts.
+- The panel is an Obsidian `Modal` with a transparent backdrop, docked at the right edge, so the note is neither covered nor dimmed; on phones it is a bottom sheet at most half the screen high. Clicking outside closes it like Cancel, which is Obsidian's modal behaviour and the safe default.
+- Turning a class on appends it once; turning it off removes every copy. A note with no net change is not written. The panel's CSS is added only while it is open.
+
+## 2026-12-16: Style and Width buttons, no "Use default" in menus (CCP-14)
+
+- Owner (2026-12-16): two header buttons, Style and Width, each with its own menu, replace the single Presentation button; icons over hotkeys. Icons from Obsidian's bundled Lucide set: `palette` (Style) and `unfold-horizontal` (Width). Patchwork adds no header button; it uses `move-horizontal` in its own menus, so that icon is avoided.
+- Owner (2026-12-16): the menus have no "Use default" item. Each ticks the choice in effect: the note's class, or the vault default (the theme's Style Settings default, otherwise Editorial and Standard). Choosing writes that class even when it equals the default. The "Use default" commands stay as the way to remove a class.
+- The vault default is now always known: without the theme it is Editorial and Standard, so notices and tooltips always name it.
+- COM-53: user-facing text says "note style" or "Style", never "presentation"; command ids and class names are unchanged, and the code keeps the `PRESENTATION` identifier.
+- "Tables and embeds…" is left out of the Style menu until the panel (CCP-15) exists. The width breakout item waits for the theme's COM-46.
+
+## 2026-12-16: Release workflow and betas (CCP-2)
+
+- A pushed version tag publishes the GitHub release; the tag must equal `manifest.json` and `package.json` at the tagged commit, as Obsidian's directory requires. Release notes are the version's own `CHANGELOG.md` section, so a release cannot go out without one.
+- Pre-releases (`1.0.0-beta.1`) are published as GitHub pre-releases, not latest, for BRAT. They get their own changelog section, are not added to `versions.json` (it maps released versions for Obsidian's compatibility fallback, which should never offer a beta), and are tagged on a release branch whose version bump is not merged to `main`, because the directory reads the version from `manifest.json` at `main`.
+- No `manifest-beta.json`: BRAT ignores it since 1.1.0 and reads the manifest from the release assets.
+- The workflow uses only the built-in token, with `contents: write` on the publishing job and read elsewhere.
+
 ## 2026-12-16: Released independently of the theme (CCP-21)
 
 - Owner clarification: "the theme is released first and the plugin after" (COM-32, 2026-12-12) meant the theme's 1.0.0 is not blocked by the plugin, not that the plugin must wait for it. The two are released independently. The entry below that says "first release `1.0.0` after the theme's 1.0.0" is read in this light.

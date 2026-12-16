@@ -1,34 +1,58 @@
 import { MarkdownView, Menu, Plugin, TFile } from "obsidian";
+import { tooltipIn } from "./core/menu.ts";
 import { normalizePropertySettings, type PropertySettings } from "./core/properties.ts";
 import { PRESENTATION, WIDTH, type Family } from "./core/presets.ts";
 import { readVaultDefault, readWidthDefault } from "./ui/env.ts";
-import { addFamilyItems } from "./ui/menu.ts";
+import { chooseForSeveral } from "./ui/bulk.ts";
+import { addFamilyItems, cachedCssClasses } from "./ui/menu.ts";
 import { PropertyDisplay } from "./ui/properties.ts";
 import { PropertiesSettingTab } from "./ui/settings.ts";
-import { ViewActions } from "./ui/viewActions.ts";
-import { chooseAndNotify } from "./ui/write.ts";
+import { TogglePanel } from "./ui/panel.ts";
+import { ACTION_CLASS, ViewActions, type ActionSpec } from "./ui/viewActions.ts";
+import { chooseAndNotify, togglesAndNotify } from "./ui/write.ts";
 
 const isMarkdown = (file: unknown): file is TFile => file instanceof TFile && file.extension === "md";
 
+type ButtonId = "style" | "width";
+
+/** The two header buttons, left to right. */
+const BUTTONS: readonly ActionSpec<ButtonId>[] = [
+  { id: "style", icon: "palette", title: "Style" },
+  { id: "width", icon: "unfold-horizontal", title: "Width" },
+];
+
 /**
- * Composure Companion: picks a note's Composure presentation and width by editing its `cssclasses`.
+ * Composure Companion: picks a note's Composure note style and width by editing its `cssclasses`.
  * The rules are in `core/`; this class only wires them into Obsidian. It writes nothing on load or when a
  * note is opened: every write starts from an explicit choice, for the note captured when the menu opened.
  * The Properties display rules only change what is shown; they never write to a note.
  */
 export default class ComposureCompanionPlugin extends Plugin {
-  private viewActions?: ViewActions;
+  private viewActions?: ViewActions<ButtonId>;
   private propertySettings: PropertySettings = normalizePropertySettings(undefined);
   private propertyDisplay?: PropertyDisplay;
 
   async onload(): Promise<void> {
     const data = (await this.loadData()) as { properties?: unknown } | null;
     this.propertySettings = normalizePropertySettings(data?.properties);
-    this.addChoiceCommands(PRESENTATION, "", readVaultDefault, (label) => `Use ${label} presentation`);
+    this.addChoiceCommands(PRESENTATION, "", readVaultDefault, (label, choice) =>
+      choice === "default" ? "Use default note style" : `Set note style: ${label}`,
+    );
     this.addChoiceCommands(WIDTH, "width-", readWidthDefault, (label, choice) =>
       choice === "default" ? "Use default width" : `Set width: ${label}`,
     );
     this.addChooseCommand();
+    this.addCommand({
+      id: "choose-tables-embeds",
+      name: "Choose table styles and embeds…",
+      checkCallback: (checking) => {
+        const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+        const file = view?.file;
+        if (!view || !isMarkdown(file)) return false;
+        if (!checking) this.openPanel(view, file);
+        return true;
+      },
+    });
     this.setUpProperties();
 
     this.registerEvent(
@@ -38,16 +62,50 @@ export default class ComposureCompanionPlugin extends Plugin {
       }),
     );
 
-    const actions = new ViewActions(this.app.workspace, (view, el) => {
-      if (isMarkdown(view.file)) this.openMenuAt(view.file, el);
-    });
+    // Several notes selected in the file explorer: the same choices, after a confirmation.
+    this.registerEvent(
+      this.app.workspace.on("files-menu", (menu, files) => {
+        if (!files.some(isMarkdown)) return;
+        const section = "composure-companion";
+        const group = <K extends string>(fam: Family<K>) => {
+          menu.addItem((item) => item.setTitle(fam.name).setIsLabel(true).setSection(section));
+          for (const choice of fam.keys) {
+            menu.addItem((item) =>
+              item.setTitle(fam.label[choice]).setSection(section).onClick(() => void chooseForSeveral(this.app, fam, files, choice)),
+            );
+          }
+        };
+        group(PRESENTATION);
+        group(WIDTH);
+      }),
+    );
+
+    const actions = new ViewActions<ButtonId>(
+      this.app.workspace,
+      BUTTONS,
+      (view, id, el) => {
+        if (isMarkdown(view.file)) this.openButtonMenu(id, view, view.file, el);
+      },
+      (view, id) => this.buttonLabel(view, id),
+    );
     this.viewActions = actions;
     this.register(() => actions.detachAll());
     this.app.workspace.onLayoutReady(() => {
       actions.attachAll();
       this.registerEvent(this.app.workspace.on("layout-change", () => actions.attachAll()));
       this.registerEvent(this.app.workspace.on("active-leaf-change", () => actions.attachAll()));
+      this.registerEvent(this.app.workspace.on("file-open", () => actions.refreshLabels()));
+      this.registerEvent(this.app.metadataCache.on("changed", () => actions.refreshLabels()));
     });
+  }
+
+  /** "Style: Technical", "Width: Standard (default)", or the plain name when the view has no note. */
+  private buttonLabel(view: MarkdownView, id: ButtonId): string {
+    const file = view.file;
+    const fam = id === "style" ? PRESENTATION : WIDTH;
+    if (!isMarkdown(file)) return fam.name;
+    const raw = cachedCssClasses(this.app, file);
+    return id === "style" ? tooltipIn(PRESENTATION, raw, readVaultDefault()) : tooltipIn(WIDTH, raw, readWidthDefault());
   }
 
   private setUpProperties(): void {
@@ -83,14 +141,14 @@ export default class ComposureCompanionPlugin extends Plugin {
   }
 
   /**
-   * "Use default presentation", "Use Technical presentation", …, and "Use default width", "Set width:
-   * Standard", … Command ids stay as released for presentations (`use-default`, `use-technical`); widths are
-   * `use-width-default`, `use-width-standard` and so on.
+   * "Use default note style", "Set note style: Technical", …, and "Use default width", "Set width:
+   * Standard", … The "Use default" commands are the way to remove a class; the menus have no such item.
+   * Command ids are unchanged: `use-default`, `use-technical`, …; `use-width-default`, `use-width-standard`, …
    */
   private addChoiceCommands<K extends string>(
     fam: Family<K>,
     idPrefix: string,
-    readDefault: () => K | null,
+    readDefault: () => K,
     nameOf: (label: string, choice: K | "default") => string,
   ): void {
     const choices: Array<K | "default"> = ["default", ...fam.keys];
@@ -112,12 +170,12 @@ export default class ComposureCompanionPlugin extends Plugin {
   private addChooseCommand(): void {
     this.addCommand({
       id: "choose",
-      name: "Choose presentation and width…",
+      name: "Choose note style and width…",
       checkCallback: (checking) => {
         const view = this.app.workspace.getActiveViewOfType(MarkdownView);
         const file = view?.file;
         if (!view || !isMarkdown(file)) return false;
-        if (!checking) this.openMenuAt(file, this.viewActions?.actionOf(view) ?? view.contentEl);
+        if (!checking) this.openMenuAt(file, this.viewActions?.actionOf(view, "style") ?? view.contentEl);
         return true;
       },
     });
@@ -128,25 +186,56 @@ export default class ComposureCompanionPlugin extends Plugin {
     return isMarkdown(file) ? file : null;
   }
 
-  /** Open the choices for `file` under `anchor`. The file is captured here, not looked up again later. */
+  /** One button's menu: that family's choices only, under the button. */
+  private openButtonMenu(id: ButtonId, view: MarkdownView, file: TFile, anchor: HTMLElement): void {
+    const menu = new Menu();
+    if (id === "style") {
+      this.addFamily(menu, PRESENTATION, readVaultDefault, file, undefined, new Set(), false);
+      menu.addSeparator();
+      menu.addItem((item) => item.setTitle("Tables and embeds…").setIcon("table").onClick(() => this.openPanel(view, file)));
+    } else this.addFamily(menu, WIDTH, readWidthDefault, file, undefined, new Set(), false);
+    this.showUnder(menu, anchor);
+  }
+
+  /** The tables and embeds panel for `file`, previewed on `view`. */
+  private openPanel(view: MarkdownView, file: TFile): void {
+    new TogglePanel(this.app, view, file, (f, wanted) => void togglesAndNotify(this.app, f, wanted)).open();
+  }
+
+  /** Open both families' choices for `file` (the Choose command). The file is captured here. */
   private openMenuAt(file: TFile, anchor: HTMLElement): void {
     const menu = new Menu();
     this.addAllItems(menu, file);
+    this.showUnder(menu, anchor);
+  }
+
+  private showUnder(menu: Menu, anchor: HTMLElement): void {
     const rect = anchor.getBoundingClientRect();
-    if (anchor.hasClass("composure-companion-action")) {
+    if (anchor.hasClass(ACTION_CLASS)) {
       menu.showAtPosition({ x: rect.right, y: rect.bottom, left: true }, anchor.doc);
     } else {
       menu.showAtPosition({ x: rect.left + rect.width / 2, y: rect.top + 40 }, anchor.doc);
     }
   }
 
-  /** The presentation choices, then the width choices, for `file`. */
+  private addFamily<K extends string>(
+    menu: Menu,
+    fam: Family<K>,
+    readDefault: () => K,
+    file: TFile,
+    section: string | undefined,
+    shown: Set<string>,
+    label = true,
+  ): void {
+    const choose = (f: TFile, c: K) => void chooseAndNotify(this.app, fam, f, c, readDefault());
+    addFamilyItems(this.app, menu, fam, file, readDefault(), choose, section, shown, label);
+  }
+
+  /** The note style choices, then the width choices, for `file`, each under its label. */
   private addAllItems(menu: Menu, file: TFile, section?: string): void {
     const shown = new Set<string>();
-    const choose = <K extends string>(fam: Family<K>, readDefault: () => K | null) => (f: TFile, c: K | "default") =>
-      void chooseAndNotify(this.app, fam, f, c, readDefault());
-    addFamilyItems(this.app, menu, PRESENTATION, file, readVaultDefault(), choose(PRESENTATION, readVaultDefault), section, shown);
+    this.addFamily(menu, PRESENTATION, readVaultDefault, file, section, shown);
     if (!section) menu.addSeparator();
-    addFamilyItems(this.app, menu, WIDTH, file, readWidthDefault(), choose(WIDTH, readWidthDefault), section, shown);
+    this.addFamily(menu, WIDTH, readWidthDefault, file, section, shown);
   }
 }

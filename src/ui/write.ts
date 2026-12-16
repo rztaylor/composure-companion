@@ -1,6 +1,7 @@
 import { Notice, type App, type TFile } from "obsidian";
 import { outcomeMessageIn } from "../core/menu.ts";
 import { applyPlan, planChangeIn, type Family, type Plan } from "../core/presets.ts";
+import { planToggles, type Toggle } from "../core/toggles.ts";
 
 /** Thrown inside processFrontMatter's callback to leave the file untouched (a no-op or a refusal). */
 class NoWrite extends Error {
@@ -45,7 +46,7 @@ export async function writeChoice<K extends string>(app: App, fam: Family<K>, fi
 
 const NOT_CHANGED = "The note was not changed.";
 
-export function messageFor<K extends string>(fam: Family<K>, result: WriteResult, choice: K | "default", vaultDefault: K | null): string {
+export function messageFor<K extends string>(fam: Family<K>, result: WriteResult, choice: K | "default", vaultDefault: K): string {
   switch (result.kind) {
     case "done":
       return outcomeMessageIn(fam, result.plan, choice, vaultDefault);
@@ -64,10 +65,57 @@ export async function chooseAndNotify<K extends string>(
   fam: Family<K>,
   file: TFile,
   choice: K | "default",
-  vaultDefault: K | null,
+  vaultDefault: K,
 ): Promise<WriteResult> {
   const result = await writeChoice(app, fam, file, choice);
   const ok = result.kind === "done" && result.plan.kind !== "refuse";
   new Notice(messageFor(fam, result, choice, vaultDefault), ok ? 2500 : 8000);
+  return result;
+}
+
+/**
+ * Write all the panel's toggles into the `cssclasses` of exactly `file` in one `processFrontMatter`, planned
+ * from the frontmatter at write time. No net change writes nothing (the callback aborts).
+ */
+export async function writeToggles(app: App, file: TFile, wanted: Readonly<Record<Toggle, boolean>>): Promise<WriteResult> {
+  if (app.vault.getAbstractFileByPath(file.path) !== file) return { kind: "gone" };
+  try {
+    let written: Plan = { kind: "noop" };
+    await app.fileManager.processFrontMatter(file, (frontmatter: Record<string, unknown>) => {
+      const plan = planToggles(frontmatter.cssclasses, wanted);
+      if (plan.kind !== "write") throw new NoWrite(plan);
+      applyPlan(frontmatter, plan);
+      written = plan;
+    });
+    return { kind: "done", plan: written };
+  } catch (err) {
+    if (err instanceof NoWrite) return { kind: "done", plan: err.plan };
+    if (err instanceof Error && err.name === "YAMLParseError") return { kind: "yaml" };
+    return { kind: "error", message: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/** Write the toggles, then say briefly what happened. */
+export async function togglesAndNotify(app: App, file: TFile, wanted: Readonly<Record<Toggle, boolean>>): Promise<WriteResult> {
+  const result = await writeToggles(app, file, wanted);
+  let message: string;
+  switch (result.kind) {
+    case "done":
+      message =
+        result.plan.kind === "refuse" ? result.plan.reason
+        : result.plan.kind === "noop" ? "Tables and embeds: nothing changed"
+        : "Tables and embeds: saved";
+      break;
+    case "gone":
+      message = `The note was deleted or is no longer in the vault. ${NOT_CHANGED}`;
+      break;
+    case "yaml":
+      message = `This note's properties (YAML) can't be read. Fix them in the source first. ${NOT_CHANGED}`;
+      break;
+    case "error":
+      message = `Couldn't change tables and embeds: ${result.message}. ${NOT_CHANGED}`;
+  }
+  const ok = result.kind === "done" && result.plan.kind !== "refuse";
+  new Notice(message, ok ? 2500 : 8000);
   return result;
 }
