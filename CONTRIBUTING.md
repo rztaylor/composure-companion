@@ -40,4 +40,4 @@ That builds and copies `main.js` and `manifest.json` into `../Composure/composur
 
 ## Releasing
 
-Not released yet. The first release is 1.0.0, after the theme's 1.0.0. The tag must equal the `version` in `manifest.json` (`1.0.0`, no `v`). The release workflow and its steps are being added in CCP-2; see `.agents/facts/release.md`.
+Not released yet. The first release is 1.0.0, released independently of the theme (neither waits for the other). The tag must equal the `version` in `manifest.json` (`1.0.0`, no `v`). The release workflow and its steps are being added in CCP-2; see `.agents/facts/release.md`.
