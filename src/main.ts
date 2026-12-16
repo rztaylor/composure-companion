@@ -3,6 +3,7 @@ import { tooltipIn } from "./core/menu.ts";
 import { normalizePropertySettings, type PropertySettings } from "./core/properties.ts";
 import { PRESENTATION, WIDTH, type Family } from "./core/presets.ts";
 import { readVaultDefault, readWidthDefault } from "./ui/env.ts";
+import { chooseForSeveral } from "./ui/bulk.ts";
 import { addFamilyItems, cachedCssClasses } from "./ui/menu.ts";
 import { PropertyDisplay } from "./ui/properties.ts";
 import { PropertiesSettingTab } from "./ui/settings.ts";
@@ -58,6 +59,24 @@ export default class ComposureCompanionPlugin extends Plugin {
       this.app.workspace.on("file-menu", (menu, file) => {
         if (!isMarkdown(file)) return;
         this.addAllItems(menu, file, "composure-companion");
+      }),
+    );
+
+    // Several notes selected in the file explorer: the same choices, after a confirmation.
+    this.registerEvent(
+      this.app.workspace.on("files-menu", (menu, files) => {
+        if (!files.some(isMarkdown)) return;
+        const section = "composure-companion";
+        const group = <K extends string>(fam: Family<K>) => {
+          menu.addItem((item) => item.setTitle(fam.name).setIsLabel(true).setSection(section));
+          for (const choice of fam.keys) {
+            menu.addItem((item) =>
+              item.setTitle(fam.label[choice]).setSection(section).onClick(() => void chooseForSeveral(this.app, fam, files, choice)),
+            );
+          }
+        };
+        group(PRESENTATION);
+        group(WIDTH);
       }),
     );
 
