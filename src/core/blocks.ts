@@ -229,3 +229,48 @@ export function planOption(text: string, offset: number, option: BlockOption, on
   }
   return null;
 }
+
+// ---- Blocks as Obsidian draws them ------------------------------------------------------------------
+
+const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+const TABLE_ROW = /^\s*\|/;
+
+/**
+ * The blocks Obsidian draws from lines `fromLine` to `toLine` (0-based, inclusive), in the order it
+ * draws them, so drawn elements can be matched to the text one by one: every callout, outer before
+ * inner, by the offset of its header; and every image embed outside callouts and tables. Fenced code is
+ * skipped. Without `toLine`, the run of quoted lines that starts at `fromLine` (a callout's own lines).
+ * Each offset can be passed to `blocksAt` and `planOption`.
+ */
+export function drawnBlocks(text: string, fromLine: number, toLine?: number): { callouts: number[]; images: number[] } {
+  const lines = linesOf(text);
+  let last = Math.min(toLine ?? lines.length - 1, lines.length - 1);
+  if (toLine === undefined) {
+    last = fromLine;
+    while (last + 1 < lines.length && quoteDepth(lines[last + 1].text).depth > 0) last++;
+  }
+  const callouts: number[] = [];
+  const images: number[] = [];
+  let fence: string | null = null;
+  let prevDepth = 0;
+  for (let i = fromLine; i <= last; i++) {
+    const line = lines[i];
+    const { depth, prefix } = quoteDepth(line.text);
+    const body = line.text.slice(prefix);
+    const f = FENCE.exec(body);
+    if (fence) {
+      if (f && f[1][0] === fence[0] && f[1].length >= fence.length) fence = null;
+      prevDepth = depth;
+      continue;
+    }
+    if (f) {
+      fence = f[1];
+      prevDepth = depth;
+      continue;
+    }
+    if (depth > prevDepth && CALLOUT_HEADER.test(body)) callouts.push(line.start + prefix);
+    if (depth === 0 && !TABLE_ROW.test(line.text)) for (const img of imagesOn(line)) images.push(img.start);
+    prevDepth = depth;
+  }
+  return { callouts, images };
+}

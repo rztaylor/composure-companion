@@ -8,6 +8,7 @@ export class PropertiesSettingTab extends PluginSettingTab {
     plugin: Plugin,
     private readonly get: () => PropertySettings,
     private readonly save: (settings: PropertySettings) => Promise<void>,
+    private readonly blockButtons: { get: () => boolean; set: (on: boolean) => Promise<void> },
   ) {
     super(app, plugin);
   }
@@ -20,6 +21,12 @@ export class PropertiesSettingTab extends PluginSettingTab {
       await this.save(next);
       if (redraw) this.display();
     };
+
+    new Setting(containerEl).setName("Callouts and images").setHeading();
+    new Setting(containerEl)
+      .setName("Show a style button on callouts and images")
+      .setDesc("A swatch-book button on each callout and image, shown when the pointer is over it, opens the block's options: printed manual, featured quote, hero image.")
+      .addToggle((t) => t.setValue(this.blockButtons.get()).onChange((v) => void this.blockButtons.set(v)));
 
     new Setting(containerEl).setName("Properties").setHeading();
     containerEl.createEl("p", {

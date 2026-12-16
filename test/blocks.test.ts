@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { blocksAt, planOption, applyEdit, type BlockOption } from "../src/core/blocks.ts";
+import { blocksAt, drawnBlocks, planOption, applyEdit, type BlockOption } from "../src/core/blocks.ts";
 
 /** Text with a `|` marking the cursor; returns the text without it and the cursor offset. */
 function at(marked: string): { text: string; offset: number } {
@@ -155,4 +155,41 @@ test("alt text keeps Hero greyed with the reason, and nothing is written", () =>
   assert.equal(blocksAt(text, offset)[0].options[0].reason, "Remove the alt text first");
   assert.equal(toggle("![[harbour.jpg|A harbour¦]]", "hero", true), null);
   assert.equal(toggle("![A harbour|300](images/h.jpg¦)", "hero", true), null);
+});
+
+// ---- Blocks as Obsidian draws them, for buttons on drawn callouts and images (CCP-23) ----
+
+test("drawn blocks list callouts outer first and images outside callouts, in text order", () => {
+  const text = [
+    "# Title", //                    0
+    "![[a.jpg]]", //                 1
+    "> [!note] Outer", //            2
+    "> text ![[in-callout.jpg]]", // 3
+    "> > [!tip|bare]", //            4
+    "> > inner", //                  5
+    "", //                           6
+    "Text ![](b.png) more", //       7
+    "```", //                        8
+    "![[code.jpg]]", //              9
+    "> [!warning] in code", //       10
+    "```", //                        11
+    "| ![[cell.jpg]] |", //          12
+    "> plain quote", //              13
+    "", //                           14
+    "> [!quote]", //                 15
+  ].join("\n");
+  const d = drawnBlocks(text, 0, 15);
+  assert.deepEqual(d.callouts.map((o) => blocksAt(text, o)[0].options.map((s) => s.option)), [["bare"], ["bare"], ["bare", "feature"]]);
+  assert.deepEqual(d.callouts.map((o) => text.slice(o, o + 6)), ["[!note", "[!tip|", "[!quot"]);
+  assert.deepEqual(d.images.map((o) => text.slice(o, o + 6)), ["![[a.j", "![](b."]);
+  assert.equal(blocksAt(text, d.images[1])[0].kind, "image");
+});
+
+test("drawn blocks of part of the text, and of a callout's own lines", () => {
+  const text = "Intro\n\n> [!tip]\n> > [!note]\n> > x\n\n> [!quote]\n> y";
+  assert.equal(drawnBlocks(text, 2).callouts.length, 2); // the run of quoted lines from line 2
+  assert.equal(drawnBlocks(text, 6).callouts.length, 1);
+  assert.deepEqual(drawnBlocks(text, 0, 1), { callouts: [], images: [] });
+  // A quoted line that is not the first of its quote is not a callout.
+  assert.equal(drawnBlocks("> text\n> [!tip]", 0).callouts.length, 0);
 });

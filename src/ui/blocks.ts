@@ -15,7 +15,7 @@ import { blocksAt, OPTION_LABEL, planOption, type BlockOption, type OptionState,
  */
 
 /** A note's text, a position in it, and a way to apply one edit as a single undoable change. */
-interface Target {
+export interface Target {
   text: string;
   offset: number;
   apply(edit: TextEdit): void;
@@ -30,7 +30,7 @@ function editorTarget(editor: Editor): Target {
   };
 }
 
-function viewTarget(view: EditorView, offset: number): Target {
+export function viewTarget(view: EditorView, offset: number): Target {
   return {
     text: view.state.doc.toString(),
     offset,
@@ -38,7 +38,11 @@ function viewTarget(view: EditorView, offset: number): Target {
   };
 }
 
-function applyTo(target: Target, option: BlockOption, on: boolean): boolean {
+export function editorTargetAt(editor: Editor, offset: number): Target {
+  return { ...editorTarget(editor), offset };
+}
+
+export function applyTo(target: Target, option: BlockOption, on: boolean): boolean {
   const edit = planOption(target.text, target.offset, option, on);
   if (!edit) return false;
   target.apply(edit);
@@ -61,7 +65,7 @@ const titleOf = (o: OptionState) => (o.enabled || !o.reason ? OPTION_LABEL[o.opt
 /** Options already in a menu: Source mode fires both the editor menu and the link menu for one right-click. */
 const shown = new WeakMap<Menu, Set<BlockOption>>();
 
-function addItems(menu: Menu, options: OptionState[], section: string, choose: (o: OptionState) => void): void {
+export function addItems(menu: Menu, options: OptionState[], section: string, choose: (o: OptionState) => void): void {
   const seen = shown.get(menu) ?? new Set<BlockOption>();
   shown.set(menu, seen);
   for (const o of options) {
