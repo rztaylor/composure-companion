@@ -2,6 +2,15 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-16: Block options write to the note's text (CCP-16)
+
+- Owner (2026-12-16): a second write path, for options typed into a note's text: `bare` and `feature` in a callout header, `hero` as an image's alt text. Only for the block under the cursor, only on an explicit choice, as one editor transaction (one undo step), and nothing when the block already has the chosen state. Properties still go only through `processFrontMatter`.
+- The edit is planned in `src/core/blocks.ts` from the text and the cursor offset and touches only the callout header's brackets or the image's alt text. Turning a word on appends it after the other option words; turning it off removes it (without regard to case, as the theme matches it) and the pipe when nothing is left, so on and off again gives back the original text.
+- Nested callouts: the innermost callout whose quoted lines contain the cursor. An image embed inside a callout offers both, the image first.
+- Hero and a size: Obsidian reads `![[img|hero|300]]` as alt "hero" with width 300, and the theme's hero rule excludes an image with a width, so both cannot be kept and work. Owner (2026-12-16): choosing Hero is choosing a new width, so it replaces the size; Undo brings it back. Turning Hero off removes only `hero` (a size typed beside it stays).
+- Hero and alt text: alt text is the person's words and the owner's answer covered the size only, so an image with alt text other than `hero` is not offered Hero (greyed, "Remove the alt text first").
+- In Live Preview a drawn callout's right-click menu is Obsidian's own and has no event for plugins; a drawn image's menu fires `file-menu` with source `link-context-menu`, and the plugin maps the right-clicked element to the text with CodeMirror's `EditorView.findFromDOM` and `posAtDOM`, as Patchwork does. In Source mode one right-click fires both events, so each option is added to a menu once.
+
 ## 2026-12-16: Several notes at once, after a confirmation (CCP-18)
 
 - Choosing a style or width for several selected notes is still an explicit choice, so it fits the rule that the plugin never edits notes on its own; it is not a migration tool. A confirmation with counts comes first, and each note is written separately through `src/ui/write.ts`, one after another, so a failure is counted and does not stop the rest.

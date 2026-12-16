@@ -2,7 +2,7 @@
 
 An optional Obsidian plugin for choosing a note's [Composure](https://github.com/rztaylor/Composure) note style (Technical, Editorial or Portfolio) and width (Standard, Wider or Full width) without typing class names, and for keeping a note's Properties out of the way. Not yet released or in the community directory. Its id is `composure-companion`.
 
-The theme never depends on it. Everything the plugin writes, a person can do by hand in the note's Properties: it only edits the native `cssclasses` property that the theme already reads. Its Properties display only changes what is shown and writes nothing.
+The theme never depends on it. Everything the plugin writes, a person can do by hand: it edits the native `cssclasses` property that the theme already reads, and, only for a block you choose an option for, one word the theme reads in that block's Markdown (`bare`, `feature`, `hero`). Its Properties display only changes what is shown and writes nothing.
 
 ## What it does
 
@@ -14,7 +14,11 @@ The theme never depends on it. Everything the plugin writes, a person can do by 
 - **Tables and embeds…**, the last item of the Style menu (or the command "Choose table styles and embeds…"), opens a small panel at the side of the note with a switch for each of the theme's table styles (row numbers, stripes, gridlines, aligned figures, small text, no wrapping, centred) and for seamless embeds. The note itself is the preview: a switch changes the note on screen at once, and nothing is written. **Done** saves every change to `cssclasses` in one write (nothing, if nothing changed). **Cancel**, Esc, a click outside the panel or moving to another note or tab puts the note back as it was and writes nothing.
 - **The file menu** (right-click a note in the file explorer, or the note's More options menu) has the same choices in a group at the end, under "Style" and "Width" labels.
 - **Several notes at once.** Select notes in the file explorer and right-click: the menu has the same Style and Width choices. A confirmation counts what will happen ("Set 12 notes to Technical? 3 already are.") and nothing is written until you confirm. Each note is changed exactly as a single-note choice would change it; notes already set and notes whose `cssclasses` can't be changed are left alone, and folders and other files are skipped. A closing notice counts the notes changed, already set, refused, failed and skipped.
-- **Commands** for the command palette, useful on phones: "Set note style: Technical", "Set note style: Editorial", "Set note style: Portfolio", "Use default note style", "Set width: Standard", "Set width: Wider", "Set width: Full width", "Use default width" and "Choose note style and width…" (opens both groups in one menu). "Use default note style" and "Use default width" remove the class so the note follows the vault default again. They are offered only while a Markdown note is active. No hotkeys are set; assign your own in Settings → Hotkeys.
+- **Block options**, typed into the note's text for the block under the cursor: **Printed manual** for a callout (`> [!tip|bare]`), **Featured quote** for a quote callout (`> [!quote|feature]`) and **Hero image** for an image embed (`![[harbour.jpg|hero]]`, `![hero](harbour.jpg)`). They are in the editor's right-click menu with the cursor in the block, in the menu of an image drawn in Live Preview, and in the command "Style this block…". Each is ticked when it is on; choosing it turns it on or off.
+  - Only that word is added or removed: other option words, the fold sign (`-` or `+`), the title and the body stay as they are, and turning an option on and off again gives back exactly the original text. In nested callouts the innermost one around the cursor changes.
+  - Each change is one undo step. Choosing the state the block already has writes nothing.
+  - A hero fills the width, so choosing Hero replaces an image's size (`![[harbour.jpg|300]]` becomes `![[harbour.jpg|hero]]`; Undo brings the size back). Alt text is your own words, so an image with alt text is not offered Hero: the item is greyed with the reason ("remove the alt text first"). Turning Hero off removes only the word `hero`.
+- **Commands** for the command palette, useful on phones: "Style this block…" (in a callout or on an image), "Set note style: Technical", "Set note style: Editorial", "Set note style: Portfolio", "Use default note style", "Set width: Standard", "Set width: Wider", "Set width: Full width", "Use default width" and "Choose note style and width…" (opens both groups in one menu). "Use default note style" and "Use default width" remove the class so the note follows the vault default again. They are offered only while a Markdown note is active. No hotkeys are set; assign your own in Settings → Hotkeys.
 - After a choice a short notice says what happened: "Style: Technical", "Width: Wider", "Already Technical; nothing changed", or why nothing was written.
 
 ## Properties display
@@ -34,6 +38,7 @@ How it works: a stylesheet generated from the rules (`<style id="composure-prope
 
 - **Only on an explicit choice.** Nothing is written when the plugin loads, when Obsidian starts or when a note is opened (checked by comparing every note's modification time across a reload and opening notes).
 - **The note the menu was opened for.** The file is captured when the menu opens (or the command runs); switching to another note before picking writes to the original note only. A renamed or moved note is followed (Obsidian keeps the same file object); a deleted note is never recreated: the notice says it is gone and nothing is written.
+- **Note text only for the block under the cursor.** The block options are the one place the plugin changes a note's text rather than its properties. Each is a single edit through the editor (one undo step), planned from the text at that moment, touching only the callout header's brackets or the image's alt text, and only when you choose an option. Nothing else in the note is read into the decision or changed.
 - **Several notes only after a confirmation.** Choosing for a selection of notes asks first, with counts, and then writes each note separately through the same path; one failing note does not stop the others, and the closing notice counts it.
 - **Fresh data.** The change is planned from the frontmatter Obsidian reads at the moment of writing, inside `processFrontMatter`, so classes added meanwhile by another pane, sync or an external editor are kept.
 - **No write when nothing changes.** `processFrontMatter` rewrites the file even when nothing is changed, so for a no-op or a refused value the plugin aborts the write from inside it: the file and its modification time stay untouched.
@@ -42,7 +47,7 @@ How it works: a stylesheet generated from the rules (`<style id="composure-prope
 
 ## What Obsidian's serializer may change
 
-The plugin changes only `cssclasses`, but Obsidian writes the whole frontmatter back through its own YAML serializer (the same one its Properties editor uses). Observed in 1.15.1 on the first write to a note:
+For properties the plugin changes only `cssclasses`, but Obsidian writes the whole frontmatter back through its own YAML serializer (the same one its Properties editor uses). Observed in 1.15.1 on the first write to a note:
 
 - Comments in the frontmatter are removed (`# reviewed weekly`, trailing `# comment`).
 - Quotes that YAML does not need are dropped (`"Release runbook"` → `Release runbook`, `"yes"` → `yes`, `'single quoted'` → `single quoted`). `yes` stays a string for Obsidian (YAML 1.2), but older YAML 1.1 tools read it as true.
@@ -63,7 +68,8 @@ Notes the plugin does not write are not touched. If a note's frontmatter formatt
   - **Use default** (the commands) removes only that family's classes. When no class is left, the `cssclasses` property is removed. An empty property with nothing to remove is left as it is.
   - Choosing the note style the note already has, alone, is no change: nothing is written.
   - Several classes of one family are a conflict. The theme shows Portfolio, then Technical, then Editorial, and Full width, then Wider, then Standard (CSS source order); the plugin reports the same. It repairs a conflict only when a note style or width (or Use default) is chosen.
-- Writing goes through Obsidian's `FileManager.processFrontMatter` only.
+- Three option words in a note's text, for one block at a time: `bare` and `feature` among the space-separated words after the pipe of a callout header (matched without regard to case, as the theme does), and `hero` as an image embed's alt text (`src/core/blocks.ts`).
+- Writing: properties go through Obsidian's `FileManager.processFrontMatter` only (`src/ui/write.ts`); the block options go through the editor as one transaction (`src/ui/blocks.ts`). Nothing else writes.
 
 ## What it does not own
 
@@ -97,8 +103,10 @@ A refused value is never overwritten: fix it in Properties or the source, then c
   - `bulk.ts`: the counts and texts for choosing for several notes at once.
   - `toggles.ts`: the table style and seamless embed classes, their labels and descriptions, and planning one write for the panel.
   - `properties.ts`: the Properties display settings, their defaults and normalisation, and the stylesheet generated from them.
+  - `blocks.ts`: finding the callout or image embed under the cursor in a note's text, its options and their state, and planning the one edit that turns an option on or off.
 - `src/ui/`: thin Obsidian wiring, not unit-tested (checked in the app).
-  - `write.ts`: the only place that writes: `processFrontMatter` for the captured file, aborting no-ops and refusals, mapping errors to notices.
+  - `write.ts`: the only place that writes properties: `processFrontMatter` for the captured file, aborting no-ops and refusals, mapping errors to notices.
+  - `blocks.ts`: the only place that writes note text: the block options in the editor menu, an image's menu in Live Preview and the "Style this block…" picker, each applied as one editor transaction.
   - `menu.ts`: fills an Obsidian `Menu` from the core menu state.
   - `bulk.ts`: the confirmation and sequential writes for several selected notes (`files-menu`).
   - `panel.ts`: the tables and embeds panel (a `Modal` docked at the side with no backdrop; a bottom sheet on phones).
@@ -110,7 +118,7 @@ A refused value is never overwritten: fix it in Properties or the source, then c
 - `src/main.ts`: the plugin class: commands, the file-menu event, the header buttons and their menus, the settings and the Properties display.
 - `scripts/install-to-vault.mjs`: copies the build into the Composure test vault.
 
-Depends on: the `obsidian` API (types only, at build time). The theme does not depend on this plugin, and the plugin does not read the theme's files.
+Depends on: the `obsidian` API and CodeMirror's `@codemirror/view` (types only at build time; both are supplied by Obsidian at run time and are not bundled). The theme does not depend on this plugin, and the plugin does not read the theme's files.
 
 ## Build, test, install for testing
 
@@ -132,7 +140,7 @@ Then enable **Composure Companion** under Settings → Community plugins in the 
 - Tested on macOS desktop, Obsidian 1.15.1 only; phones only in desktop mobile emulation (commands present, the header buttons and menus reachable). iOS, Android, Windows, Linux, real sync arrival and screen readers are untested.
 - Menus were driven and photographed with Obsidian's own menus (`nativeMenus` off). macOS uses native menus by default; Obsidian then draws the same items (ticks, disabled lines) with the system menu, which the test tools cannot capture.
 - Obsidian's file menu puts plugin groups after its own items, so "Style" comes after "Delete file". The public API has no submenus (`MenuItem.setSubmenu` is not in the typings), so the choices are listed flat.
-- The text context menu inside the editor has no entries: the More options menu and the header buttons already cover the note, and text menus are about text.
+- The editor's right-click menu has entries only in a callout or on an image: the block options. In Live Preview, right-clicking a callout as it is drawn opens Obsidian's own callout menu, which plugins cannot add to; click into the callout first (or use "Style this block…"). An image drawn in Live Preview has Hero in its own menu.
 - When a note's YAML cannot be parsed, Obsidian has no frontmatter for it, so the menus tick the vault default; choosing anything then shows the YAML notice and writes nothing.
 - Obsidian saves a note's fold itself when the note switches between Reading View and Live Preview while folded. A note folded by the plugin and then switched may therefore stay remembered as folded after the plugin is disabled; unfold it once to reset.
 - The empty-value rules follow how Obsidian 1.15.1 draws each property type; a later Obsidian may draw them differently, and a property type added by another plugin is treated as never empty.

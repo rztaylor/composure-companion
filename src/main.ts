@@ -3,6 +3,7 @@ import { tooltipIn } from "./core/menu.ts";
 import { normalizePropertySettings, type PropertySettings } from "./core/properties.ts";
 import { PRESENTATION, WIDTH, type Family } from "./core/presets.ts";
 import { readVaultDefault, readWidthDefault } from "./ui/env.ts";
+import { addBlockItems, addImageItems, BlockOptionsModal, optionsAt } from "./ui/blocks.ts";
 import { chooseForSeveral } from "./ui/bulk.ts";
 import { addFamilyItems, cachedCssClasses } from "./ui/menu.ts";
 import { PropertyDisplay } from "./ui/properties.ts";
@@ -54,6 +55,34 @@ export default class ComposureCompanionPlugin extends Plugin {
       },
     });
     this.setUpProperties();
+
+    // Options typed into the note's text, for the callout or image under the cursor.
+    this.addCommand({
+      id: "style-block",
+      name: "Style this block…",
+      editorCheckCallback: (checking, editor) => {
+        const options = optionsAt(editor);
+        if (options.length === 0) return false;
+        if (!checking) new BlockOptionsModal(this.app, editor, options).open();
+        return true;
+      },
+    });
+    this.registerEvent(this.app.workspace.on("editor-menu", (menu, editor) => addBlockItems(menu, editor, "composure-companion")));
+    // An image drawn in Live Preview opens Obsidian's link menu instead: remember what was right-clicked.
+    let lastContext: { el: Element; at: number } | null = null;
+    const remember = (evt: MouseEvent) => {
+      // Not `instanceof Element`: a pop-out window has its own Element class.
+      const el = evt.target as Element | null;
+      lastContext = el && typeof el.closest === "function" ? { el, at: Date.now() } : null;
+    };
+    this.registerDomEvent(document, "contextmenu", remember, { capture: true });
+    this.registerEvent(this.app.workspace.on("window-open", (win) => this.registerDomEvent(win.doc, "contextmenu", remember, { capture: true })));
+    this.registerEvent(
+      this.app.workspace.on("file-menu", (menu, _file, source) => {
+        if (source !== "link-context-menu" || !lastContext || Date.now() - lastContext.at > 1000) return;
+        addImageItems(menu, lastContext.el, "composure-companion");
+      }),
+    );
 
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, file) => {
