@@ -6,7 +6,7 @@ The theme never depends on it. Everything the plugin writes, a person can do by 
 
 ## What it does
 
-- **Two buttons in every Markdown note's header**, Style (palette icon) and Width (arrows icon), each a keyboard-focusable button with its own menu. **Style**: Technical, Editorial, Portfolio. **Width**: Standard, Wider, Full width. Style and width are set independently.
+- **Two buttons in every Markdown note's header**, Style (swatch-book icon, Composure's own) and Width (arrows icon), each a keyboard-focusable button with its own menu. **Style**: Technical, Editorial, Portfolio. **Width**: Standard, Wider, Full width. Style and width are set independently.
   - Each menu ticks the choice in effect: the note's own class, or for a note without one the vault default. With the Composure theme active that is its Style Settings default; otherwise Editorial and Standard.
   - Choosing writes that class, even when it equals the vault default, so the note keeps it if the default changes later. Choosing the class the note already has writes nothing. There is no "Use default" item: the commands below remove a class.
   - Each button's tooltip names what is in effect, with "(default)" when it comes from the vault default: "Style: Technical", "Width: Standard (default)".

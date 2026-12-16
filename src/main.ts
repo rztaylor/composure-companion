@@ -17,7 +17,7 @@ type ButtonId = "style" | "width";
 
 /** The two header buttons, left to right. */
 const BUTTONS: readonly ActionSpec<ButtonId>[] = [
-  { id: "style", icon: "palette", title: "Style" },
+  { id: "style", icon: "swatch-book", title: "Style" },
   { id: "width", icon: "unfold-horizontal", title: "Width" },
 ];
 

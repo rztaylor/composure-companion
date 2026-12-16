@@ -2,6 +2,10 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-16: The Style button uses the swatch-book icon (CCP-22)
+
+- Owner (2026-12-16): the Style button uses Lucide's `swatch-book`, the icon of Composure and of this plugin, in place of `palette`, which reads as a colour picker.
+
 ## 2026-12-16: Several notes at once, after a confirmation (CCP-18)
 
 - Choosing a style or width for several selected notes is still an explicit choice, so it fits the rule that the plugin never edits notes on its own; it is not a migration tool. A confirmation with counts comes first, and each note is written separately through `src/ui/write.ts`, one after another, so a failure is counted and does not stop the rest.
