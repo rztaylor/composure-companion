@@ -1,0 +1,451 @@
+{
+  "$comment": "Composure settings contract. See docs/dev/guides/Settings-contract.md.",
+  "theme": "Composure",
+  "version": 1,
+  "sections": [
+    {
+      "id": "composure-section-presentation",
+      "title": "Note style",
+      "settings": [
+        {
+          "id": "composure-default",
+          "title": "Default note style",
+          "kind": "choice",
+          "description": "For notes without a Composure class in cssclasses. A note with composure-technical, composure-editorial or composure-portfolio always keeps its own style.",
+          "default": "composure-default-editorial",
+          "options": [
+            {
+              "label": "Editorial",
+              "value": "composure-default-editorial"
+            },
+            {
+              "label": "Technical",
+              "value": "composure-default-technical"
+            },
+            {
+              "label": "Portfolio",
+              "value": "composure-default-portfolio"
+            }
+          ]
+        },
+        {
+          "id": "composure-default-width",
+          "title": "Default width",
+          "kind": "choice",
+          "description": "For notes without a width class in cssclasses (composure-standard, composure-wide, composure-full). Applies while Readable line length is on.",
+          "default": "composure-default-width-standard",
+          "options": [
+            {
+              "label": "Standard",
+              "value": "composure-default-width-standard"
+            },
+            {
+              "label": "Wider",
+              "value": "composure-default-width-wide"
+            },
+            {
+              "label": "Full width",
+              "value": "composure-default-width-full"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composure-section-text",
+      "title": "Text",
+      "settings": [
+        {
+          "id": "composure-font",
+          "title": "Font",
+          "kind": "choice",
+          "description": "The font of note text. A text font chosen in Settings, Appearance takes precedence over this.",
+          "default": "composure-font-inter",
+          "options": [
+            {
+              "label": "Inter",
+              "value": "composure-font-inter"
+            },
+            {
+              "label": "Public Sans (built in)",
+              "value": "composure-font-public-sans"
+            },
+            {
+              "label": "System font",
+              "value": "composure-font-system"
+            }
+          ]
+        },
+        {
+          "id": "composure-heading-font",
+          "title": "Heading font",
+          "kind": "choice",
+          "description": "The font of headings and the page title. A text font chosen in Settings, Appearance takes precedence over this.",
+          "default": "composure-heading-font-public-sans",
+          "options": [
+            {
+              "label": "Public Sans (built in)",
+              "value": "composure-heading-font-public-sans"
+            },
+            {
+              "label": "Same as text",
+              "value": "composure-heading-font-text"
+            }
+          ]
+        },
+        {
+          "id": "composure-body-size-info",
+          "title": "Text size",
+          "kind": "info",
+          "description": "Set the size of note text with Font size in Settings, Appearance. Headings, spacing and widths in every note style follow it."
+        },
+        {
+          "id": "composure-user-line-spacing",
+          "title": "Line spacing",
+          "kind": "variable-choice",
+          "description": "Added to each note style's own line height (Technical 1.5, Editorial 1.65, Portfolio 1.7).",
+          "variable": "--composure-user-line-spacing",
+          "default": "0",
+          "options": [
+            {
+              "label": "Tighter (-0.1)",
+              "value": "-0.1"
+            },
+            {
+              "label": "Note style default",
+              "value": "0"
+            },
+            {
+              "label": "Looser (+0.1)",
+              "value": "0.1"
+            },
+            {
+              "label": "Loosest (+0.2)",
+              "value": "0.2"
+            }
+          ]
+        },
+        {
+          "id": "composure-user-width-scale",
+          "title": "Text width",
+          "kind": "variable-choice",
+          "description": "Scales the Standard (at most 760px) and Wider (1050px) widths. Full width always fills the pane. Applies while Readable line length is on.",
+          "variable": "--composure-user-width-scale",
+          "default": "1",
+          "options": [
+            {
+              "label": "Narrower (90%)",
+              "value": "0.9"
+            },
+            {
+              "label": "Note style default",
+              "value": "1"
+            },
+            {
+              "label": "Wider (115%)",
+              "value": "1.15"
+            },
+            {
+              "label": "Widest (130%)",
+              "value": "1.3"
+            }
+          ]
+        },
+        {
+          "id": "composure-user-link",
+          "title": "Link colour",
+          "kind": "themed-colour",
+          "description": "Links in notes. Keep at least 4.5:1 contrast with the page. The accent colour in Settings, Appearance still colours the interface.",
+          "variable": "--composure-user-link",
+          "default": {
+            "light": "#0066BC",
+            "dark": "#82B6E8"
+          }
+        }
+      ]
+    },
+    {
+      "id": "composure-section-headings",
+      "title": "Headings",
+      "settings": [
+        {
+          "id": "composure-title",
+          "title": "Page title",
+          "kind": "choice",
+          "description": "The file name shown above the note (and printed with \"Include file name as title\"). Quiet steps back so a note's own first heading reads as its title. To hide it, turn off Show inline title in Settings, Appearance.",
+          "default": "composure-title-full",
+          "options": [
+            {
+              "label": "Title",
+              "value": "composure-title-full"
+            },
+            {
+              "label": "Ruled title",
+              "value": "composure-title-ruled"
+            },
+            {
+              "label": "Quiet",
+              "value": "composure-title-quiet"
+            }
+          ]
+        },
+        {
+          "id": "composure-headings-info",
+          "title": "Heading treatments",
+          "kind": "info",
+          "description": "Each choice applies to every note style. Note style default keeps the look of the note's style."
+        },
+        {
+          "id": "composure-h1-treatment",
+          "title": "Heading 1",
+          "kind": "choice",
+          "default": "composure-h1-preset",
+          "options": [
+            {
+              "label": "Note style default",
+              "value": "composure-h1-preset"
+            },
+            {
+              "label": "Plain",
+              "value": "composure-h1-plain"
+            },
+            {
+              "label": "Rule below",
+              "value": "composure-h1-bottom-rule"
+            },
+            {
+              "label": "Shaded band",
+              "value": "composure-h1-band"
+            },
+            {
+              "label": "Left border",
+              "value": "composure-h1-left-border"
+            }
+          ]
+        },
+        {
+          "id": "composure-h2-treatment",
+          "title": "Heading 2",
+          "kind": "choice",
+          "default": "composure-h2-preset",
+          "options": [
+            {
+              "label": "Note style default",
+              "value": "composure-h2-preset"
+            },
+            {
+              "label": "Plain",
+              "value": "composure-h2-plain"
+            },
+            {
+              "label": "Rule below",
+              "value": "composure-h2-bottom-rule"
+            },
+            {
+              "label": "Shaded band",
+              "value": "composure-h2-band"
+            },
+            {
+              "label": "Left border",
+              "value": "composure-h2-left-border"
+            }
+          ]
+        },
+        {
+          "id": "composure-h3-treatment",
+          "title": "Heading 3",
+          "kind": "choice",
+          "default": "composure-h3-preset",
+          "options": [
+            {
+              "label": "Note style default",
+              "value": "composure-h3-preset"
+            },
+            {
+              "label": "Plain",
+              "value": "composure-h3-plain"
+            },
+            {
+              "label": "Rule below",
+              "value": "composure-h3-bottom-rule"
+            },
+            {
+              "label": "Shaded band",
+              "value": "composure-h3-band"
+            },
+            {
+              "label": "Left border",
+              "value": "composure-h3-left-border"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composure-section-colours",
+      "title": "Colours",
+      "settings": [
+        {
+          "id": "composure-palette-light",
+          "title": "Light palette",
+          "kind": "choice",
+          "description": "The colours used in light mode. Slate is blue-grey ink on soft paper; Graphite is neutral grey with near-black ink; Flexoki is warm paper with ink-like text.",
+          "default": "composure-palette-light-slate",
+          "options": [
+            {
+              "label": "Slate",
+              "value": "composure-palette-light-slate"
+            },
+            {
+              "label": "Graphite",
+              "value": "composure-palette-light-graphite"
+            },
+            {
+              "label": "Flexoki",
+              "value": "composure-palette-light-flexoki"
+            }
+          ]
+        },
+        {
+          "id": "composure-palette-dark",
+          "title": "Dark palette",
+          "kind": "choice",
+          "description": "The colours used in dark mode, chosen separately from the light palette.",
+          "default": "composure-palette-dark-slate",
+          "options": [
+            {
+              "label": "Slate",
+              "value": "composure-palette-dark-slate"
+            },
+            {
+              "label": "Graphite",
+              "value": "composure-palette-dark-graphite"
+            },
+            {
+              "label": "Flexoki",
+              "value": "composure-palette-dark-flexoki"
+            }
+          ]
+        },
+        {
+          "id": "composure-chrome-light",
+          "title": "Light background contrast",
+          "kind": "choice",
+          "description": "How the sidebars, tabs and status bar sit against the note in light mode. Low contrast puts everything on one surface; Raised sets the panels a step darker. Works with any palette.",
+          "default": "composure-chrome-light-default",
+          "options": [
+            {
+              "label": "Default",
+              "value": "composure-chrome-light-default"
+            },
+            {
+              "label": "Low contrast",
+              "value": "composure-chrome-light-low"
+            },
+            {
+              "label": "Raised",
+              "value": "composure-chrome-light-raised"
+            }
+          ]
+        },
+        {
+          "id": "composure-chrome-dark",
+          "title": "Dark background contrast",
+          "kind": "choice",
+          "description": "The same choice for dark mode. True black makes the note and the panels pure black, for OLED screens. Works with any palette.",
+          "default": "composure-chrome-dark-default",
+          "options": [
+            {
+              "label": "Default",
+              "value": "composure-chrome-dark-default"
+            },
+            {
+              "label": "Low contrast",
+              "value": "composure-chrome-dark-low"
+            },
+            {
+              "label": "True black",
+              "value": "composure-chrome-dark-black"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composure-section-callouts",
+      "title": "Callouts",
+      "settings": [
+        {
+          "id": "composure-callouts-monochrome",
+          "title": "Monochrome callouts",
+          "kind": "toggle",
+          "description": "Every callout type in the muted ink. Types still differ by icon and title.",
+          "class": "composure-callouts-monochrome",
+          "default": false
+        },
+        {
+          "id": "composure-callouts-manual",
+          "title": "Printed-manual callouts",
+          "kind": "toggle",
+          "description": "Every callout as icon, thin rule, then text, with its title in bold beside the icon. Add |bare to a callout (> [!tip|bare]) to drop its title.",
+          "class": "composure-callouts-manual",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "composure-section-embeds",
+      "title": "Embedded notes",
+      "settings": [
+        {
+          "id": "composure-embed-seamless",
+          "title": "Seamless embedded notes",
+          "kind": "toggle",
+          "description": "Embedded notes, sections and blocks read as part of the page, with no rule, indent or title. Point at one to see its outline and the open-link button. For one note only, add composure-embed-seamless to its cssclasses.",
+          "class": "composure-embed-seamless",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "composure-section-figures",
+      "title": "Diagrams and tables",
+      "settings": [
+        {
+          "id": "composure-diagram-align",
+          "title": "Diagram alignment",
+          "kind": "choice",
+          "description": "Where a Mermaid diagram narrower than the text sits. Wide diagrams always fit the text.",
+          "default": "composure-diagrams-center",
+          "options": [
+            {
+              "label": "Centred",
+              "value": "composure-diagrams-center"
+            },
+            {
+              "label": "Left",
+              "value": "composure-diagrams-start"
+            }
+          ]
+        },
+        {
+          "id": "composure-table-align",
+          "title": "Table alignment",
+          "kind": "choice",
+          "description": "Where a table narrower than the text sits. A note with composure-table-center in its cssclasses keeps its tables centred.",
+          "default": "composure-tables-center",
+          "options": [
+            {
+              "label": "Centred",
+              "value": "composure-tables-center"
+            },
+            {
+              "label": "Left",
+              "value": "composure-tables-start"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
