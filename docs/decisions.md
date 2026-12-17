@@ -2,6 +2,12 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-17: Actions v7 in CI and release, one change for both Dependabot PRs (CCP-24)
+
+- Dependabot's PRs #2 (setup-node) and #3 (checkout) bump only `ci.yml` and edit adjacent lines, so they conflict once one is merged; one change moves both actions to v7 in `ci.yml` and `release.yml`, so the release build runs the same actions as CI.
+- Reviewed v4 to v7: Node 24 runtime (runner 2.327.1 or later; GitHub-hosted is), setup-node's automatic caching (we set `cache: npm` and have no `packageManager`), checkout's separate credentials file (`release.yml` keeps `persist-credentials: false`) and its block on fork checkouts in `pull_request_target`/`workflow_run` (not used). No input changes needed.
+- Based on `main`, not stacked on CCP-23: it touches only workflows and does not depend on unmerged work.
+
 ## 2026-12-17: Nested callouts keep their styling, but options belong to top-level callouts (CCP-23)
 
 - Owner (2026-12-17): a callout inside another keeps the theme's ordinary nested styling (a little room, colours that do not double up).
