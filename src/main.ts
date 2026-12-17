@@ -2,13 +2,15 @@ import { MarkdownView, Menu, Plugin, TFile } from "obsidian";
 import { tooltipIn } from "./core/menu.ts";
 import { normalizePropertySettings, type PropertySettings } from "./core/properties.ts";
 import { PRESENTATION, WIDTH, type Family } from "./core/presets.ts";
+import { normalizeThemeValues, withValue, type ThemeValues } from "./core/themeSettings.ts";
 import { readVaultDefault, readWidthDefault } from "./ui/env.ts";
 import { addBlockItems, addImageItems, BlockOptionsModal, optionsAt } from "./ui/blocks.ts";
 import { BUTTON_CSS, BUTTONS_OFF_CLASS, livePreviewButtons } from "./ui/blockButtons.ts";
 import { chooseForSeveral } from "./ui/bulk.ts";
 import { addFamilyItems, cachedCssClasses } from "./ui/menu.ts";
 import { PropertyDisplay } from "./ui/properties.ts";
-import { PropertiesSettingTab } from "./ui/settings.ts";
+import { CompanionSettingTab } from "./ui/settings.ts";
+import { composureActive, ThemeBody } from "./ui/themeBody.ts";
 import { TogglePanel } from "./ui/panel.ts";
 import { ACTION_CLASS, ViewActions, type ActionSpec } from "./ui/viewActions.ts";
 import { chooseAndNotify, togglesAndNotify } from "./ui/write.ts";
@@ -35,11 +37,16 @@ export default class ComposureCompanionPlugin extends Plugin {
   /** Show a button on callouts and images (CCP-23); on unless turned off in settings. */
   private blockButtons = true;
   private propertyDisplay?: PropertyDisplay;
+  /** The Composure theme's settings (CCP-25): only values changed from the theme's defaults. */
+  private themeValues: ThemeValues = {};
+  private themeBody?: ThemeBody;
 
   async onload(): Promise<void> {
-    const data = (await this.loadData()) as { properties?: unknown; blockButtons?: unknown } | null;
+    const data = (await this.loadData()) as { properties?: unknown; blockButtons?: unknown; theme?: unknown } | null;
     this.propertySettings = normalizePropertySettings(data?.properties);
     this.blockButtons = data?.blockButtons !== false;
+    this.themeValues = normalizeThemeValues(data?.theme);
+    this.setUpThemeSettings();
     this.addChoiceCommands(PRESENTATION, "", readVaultDefault, (label, choice) =>
       choice === "default" ? "Use default note style" : `Set note style: ${label}`,
     );
@@ -143,7 +150,21 @@ export default class ComposureCompanionPlugin extends Plugin {
   }
 
   private async save(): Promise<void> {
-    await this.saveData({ properties: this.propertySettings, blockButtons: this.blockButtons });
+    await this.saveData({ properties: this.propertySettings, blockButtons: this.blockButtons, theme: this.themeValues });
+  }
+
+  /**
+   * The theme's settings on body, in every window, while Composure is the active theme. A change of theme or of
+   * light and dark mode fires `css-change`; everything is taken off body again when the plugin unloads.
+   */
+  private setUpThemeSettings(): void {
+    const body = new ThemeBody(this.app, () => this.themeValues);
+    this.themeBody = body;
+    this.register(() => body.clear());
+    body.addDocument(document);
+    this.registerEvent(this.app.workspace.on("css-change", () => body.apply()));
+    this.registerEvent(this.app.workspace.on("window-open", (win) => body.addDocument(win.doc)));
+    this.registerEvent(this.app.workspace.on("window-close", (win) => body.removeDocument(win.doc)));
   }
 
   /** The button on each callout and image in Live Preview; hidden by a body class when off. */
@@ -176,9 +197,20 @@ export default class ComposureCompanionPlugin extends Plugin {
       callback: () => display.setShowAll(!display.showAll),
     });
     this.addSettingTab(
-      new PropertiesSettingTab(
+      new CompanionSettingTab(
         this.app,
         this,
+        {
+          get: () => this.themeValues,
+          set: async (setting, value) => {
+            this.themeValues = withValue(this.themeValues, setting, value);
+            this.themeBody?.apply();
+            await this.save();
+          },
+          active: () => composureActive(this.app),
+          addDocument: (doc) => this.themeBody?.addDocument(doc),
+          removeDocument: (doc) => this.themeBody?.removeDocument(doc),
+        },
         () => this.propertySettings,
         async (next) => {
           this.propertySettings = next;

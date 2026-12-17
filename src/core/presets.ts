@@ -46,7 +46,7 @@ export interface Family<K extends string> {
   readonly owned: ReadonlySet<string>;
   /** When a note carries several of the family's classes, the theme applies the first of these. */
   readonly priority: readonly K[];
-  /** The theme's default when no Style Settings default is known. */
+  /** The theme's default when no vault default is set. */
   readonly themeDefault: K;
   /** "Several … classes" in a conflict line. */
   readonly conflictNoun: string;
