@@ -32,6 +32,15 @@ npm run vault
 
 That builds and copies `main.js` and `manifest.json` into `../Composure/composure-test-vault/.obsidian/plugins/composure-companion/`. Set `COMPOSURE_VAULT` to use another test vault. Enable the plugin under Settings → Community plugins. Screenshots of Obsidian are the evidence of a manual check: say which app version, platform, mode and view each one shows.
 
+## The theme's settings contract
+
+The theme settings page is built from `src/core/settings-contract.json`, a copy of `settings-contract.json` in the [Composure](https://github.com/rztaylor/Composure) repository; `src/core/settings-contract.pin.json` names the theme commit it was copied from. The plugin never fetches the contract. When the theme changes it:
+
+1. Copy the theme's `settings-contract.json` at the new commit over `src/core/settings-contract.json`, unchanged.
+2. Put that full commit id in `settings-contract.pin.json`. The commit must be on GitHub (CI checks out the theme there).
+3. Run `npm test`. `test/contract-pin.test.ts` compares the copy with the theme at the pinned commit, using `COMPOSURE_THEME_DIR` or `../Composure` (skipped locally without a checkout; required in CI). `test/themeSettings.test.ts` and the check when the plugin loads refuse a contract version or setting kind the plugin does not know.
+4. A new contract `version` means a plugin built for the old one would be wrong: update `src/core/themeSettings.ts` (and `CONTRACT_VERSION`) before the copy.
+
 ## Branches and pull requests
 
 - Never push to `main`. Work on a branch named for the ticket (`CCP-12-short-name`) and open a pull request whose title starts with the ticket id.

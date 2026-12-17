@@ -18,5 +18,17 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Read the theme commit the settings contract is pinned to
+        id: pin
+        run: echo "commit=$(node -p "require('./src/core/settings-contract.pin.json').commit")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: rztaylor/Composure
+          ref: ${{ steps.pin.outputs.commit }}
+          path: composure-theme
+          persist-credentials: false
       - run: npm test
+        env:
+          COMPOSURE_THEME_DIR: composure-theme
+          CONTRACT_PIN_REQUIRED: "1"
       - run: npm run build
