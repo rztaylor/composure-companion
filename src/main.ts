@@ -4,6 +4,7 @@ import { normalizePropertySettings, type PropertySettings } from "./core/propert
 import { PRESENTATION, WIDTH, type Family } from "./core/presets.ts";
 import { readVaultDefault, readWidthDefault } from "./ui/env.ts";
 import { addBlockItems, addImageItems, BlockOptionsModal, optionsAt } from "./ui/blocks.ts";
+import { BUTTON_CSS, BUTTONS_OFF_CLASS, livePreviewButtons } from "./ui/blockButtons.ts";
 import { chooseForSeveral } from "./ui/bulk.ts";
 import { addFamilyItems, cachedCssClasses } from "./ui/menu.ts";
 import { PropertyDisplay } from "./ui/properties.ts";
@@ -31,11 +32,14 @@ const BUTTONS: readonly ActionSpec<ButtonId>[] = [
 export default class ComposureCompanionPlugin extends Plugin {
   private viewActions?: ViewActions<ButtonId>;
   private propertySettings: PropertySettings = normalizePropertySettings(undefined);
+  /** Show a button on callouts and images (CCP-23); on unless turned off in settings. */
+  private blockButtons = true;
   private propertyDisplay?: PropertyDisplay;
 
   async onload(): Promise<void> {
-    const data = (await this.loadData()) as { properties?: unknown } | null;
+    const data = (await this.loadData()) as { properties?: unknown; blockButtons?: unknown } | null;
     this.propertySettings = normalizePropertySettings(data?.properties);
+    this.blockButtons = data?.blockButtons !== false;
     this.addChoiceCommands(PRESENTATION, "", readVaultDefault, (label, choice) =>
       choice === "default" ? "Use default note style" : `Set note style: ${label}`,
     );
@@ -68,6 +72,7 @@ export default class ComposureCompanionPlugin extends Plugin {
       },
     });
     this.registerEvent(this.app.workspace.on("editor-menu", (menu, editor) => addBlockItems(menu, editor, "composure-companion")));
+    this.setUpBlockButtons();
     // An image drawn in Live Preview opens Obsidian's link menu instead: remember what was right-clicked.
     let lastContext: { el: Element; at: number } | null = null;
     const remember = (evt: MouseEvent) => {
@@ -137,6 +142,21 @@ export default class ComposureCompanionPlugin extends Plugin {
     return id === "style" ? tooltipIn(PRESENTATION, raw, readVaultDefault()) : tooltipIn(WIDTH, raw, readWidthDefault());
   }
 
+  private async save(): Promise<void> {
+    await this.saveData({ properties: this.propertySettings, blockButtons: this.blockButtons });
+  }
+
+  /** The button on each callout and image in Live Preview; hidden by a body class when off. */
+  private setUpBlockButtons(): void {
+    const style = document.head.createEl("style", { attr: { id: "composure-companion-block-buttons" }, text: BUTTON_CSS });
+    document.body.toggleClass(BUTTONS_OFF_CLASS, !this.blockButtons);
+    this.registerEditorExtension(livePreviewButtons());
+    this.register(() => {
+      style.remove();
+      document.body.removeClass(BUTTONS_OFF_CLASS);
+    });
+  }
+
   private setUpProperties(): void {
     const display = new PropertyDisplay(this.app.workspace, this.propertySettings);
     this.propertyDisplay = display;
@@ -162,8 +182,16 @@ export default class ComposureCompanionPlugin extends Plugin {
         () => this.propertySettings,
         async (next) => {
           this.propertySettings = next;
-          await this.saveData({ properties: next });
+          await this.save();
           display.update(next);
+        },
+        {
+          get: () => this.blockButtons,
+          set: async (on) => {
+            this.blockButtons = on;
+            document.body.toggleClass(BUTTONS_OFF_CLASS, !on);
+            await this.save();
+          },
         },
       ),
     );

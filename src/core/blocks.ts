@@ -81,6 +81,20 @@ interface Callout {
   to: number;
   /** The option text after the pipe; null when there is no pipe. */
   meta: string | null;
+  /** True when the callout is inside another callout. */
+  nested: boolean;
+}
+
+/** Whether the callout whose header is on line `index` (at quote depth `depth`) is inside another callout. */
+function insideCallout(lines: Line[], index: number, depth: number): boolean {
+  let minDepth = depth;
+  for (let i = index - 1; i >= 0; i--) {
+    const q = quoteDepth(lines[i].text);
+    if (q.depth === 0) return false;
+    minDepth = Math.min(minDepth, q.depth);
+    if (q.depth < depth && q.depth <= minDepth && CALLOUT_HEADER.test(lines[i].text.slice(q.prefix))) return true;
+  }
+  return false;
 }
 
 /** The innermost callout whose quoted lines contain the cursor's line. */
@@ -94,7 +108,8 @@ function calloutAt(lines: Line[], index: number): Callout | null {
     const m = CALLOUT_HEADER.exec(lines[i].text.slice(prefix));
     if (m && depth <= minDepth) {
       const from = lines[i].start + prefix;
-      return { type: m[1], from, to: from + m[0].length, meta: m[2] === undefined ? null : m[2].slice(1) };
+      const meta = m[2] === undefined ? null : m[2].slice(1);
+      return { type: m[1], from, to: from + m[0].length, meta, nested: insideCallout(lines, i, depth) };
     }
   }
   return null;
@@ -105,7 +120,14 @@ const wordIn = (meta: string | null, word: string) =>
 
 function calloutBlock(c: Callout): Block {
   const options: OptionState[] = [{ option: "bare", on: wordIn(c.meta, "bare"), enabled: true }];
-  if (QUOTE_TYPES.has(c.type.toLowerCase())) options.push({ option: "feature", on: wordIn(c.meta, "feature"), enabled: true });
+  if (QUOTE_TYPES.has(c.type.toLowerCase())) {
+    // A featured quote is a display piece, like a hero image: only on a callout that is not inside
+    // another. One already featured can still be turned off.
+    const on = wordIn(c.meta, "feature");
+    options.push(c.nested && !on
+      ? { option: "feature", on, enabled: false, reason: "Only on a callout that is not inside another" }
+      : { option: "feature", on, enabled: true });
+  }
   return { kind: "callout", options };
 }
 
@@ -228,4 +250,49 @@ export function planOption(text: string, offset: number, option: BlockOption, on
     return l.edit(option, on);
   }
   return null;
+}
+
+// ---- Blocks as Obsidian draws them ------------------------------------------------------------------
+
+const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+const TABLE_ROW = /^\s*\|/;
+
+/**
+ * The blocks Obsidian draws from lines `fromLine` to `toLine` (0-based, inclusive), in the order it
+ * draws them, so drawn elements can be matched to the text one by one: every callout, outer before
+ * inner, by the offset of its header; and every image embed outside callouts and tables. Fenced code is
+ * skipped. Without `toLine`, the run of quoted lines that starts at `fromLine` (a callout's own lines).
+ * Each offset can be passed to `blocksAt` and `planOption`.
+ */
+export function drawnBlocks(text: string, fromLine: number, toLine?: number): { callouts: number[]; images: number[] } {
+  const lines = linesOf(text);
+  let last = Math.min(toLine ?? lines.length - 1, lines.length - 1);
+  if (toLine === undefined) {
+    last = fromLine;
+    while (last + 1 < lines.length && quoteDepth(lines[last + 1].text).depth > 0) last++;
+  }
+  const callouts: number[] = [];
+  const images: number[] = [];
+  let fence: string | null = null;
+  let prevDepth = 0;
+  for (let i = fromLine; i <= last; i++) {
+    const line = lines[i];
+    const { depth, prefix } = quoteDepth(line.text);
+    const body = line.text.slice(prefix);
+    const f = FENCE.exec(body);
+    if (fence) {
+      if (f && f[1][0] === fence[0] && f[1].length >= fence.length) fence = null;
+      prevDepth = depth;
+      continue;
+    }
+    if (f) {
+      fence = f[1];
+      prevDepth = depth;
+      continue;
+    }
+    if (depth > prevDepth && CALLOUT_HEADER.test(body)) callouts.push(line.start + prefix);
+    if (depth === 0 && !TABLE_ROW.test(line.text)) for (const img of imagesOn(line)) images.push(img.start);
+    prevDepth = depth;
+  }
+  return { callouts, images };
 }
