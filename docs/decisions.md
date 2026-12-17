@@ -2,11 +2,19 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-17: Nested callouts keep their styling, but options belong to top-level callouts (CCP-23)
+
+- Owner (2026-12-17): a callout inside another keeps the theme's ordinary nested styling (a little room, colours that do not double up).
+- Featured quote is a display piece, like a hero image, so it is offered only on a callout that is not inside another. On a nested quote callout the item is greyed with the reason; one already featured can still be turned off. The theme is to ignore `feature` on a nested callout (Composure COM-80).
+- Printed manual stays offered on a nested callout (from the editor menu and the command): a printed-manual note inside a box is plausible, and the vault-wide "all callouts as printed manual" setting already styles nested ones that way.
+- Hover buttons only on top-level callouts. That drops the button inside a callout, which sat just under the outer one, and the bar the plugin had to make for it.
+- A quote callout inside a plain blockquote (no callout around it) counts as top level.
+
 ## 2026-12-16: A style button on callouts and images, in Live Preview only (CCP-23)
 
 - Owner (2026-12-16): a swatch-book button on each callout and image opens the block's options, so they are visible and need no right-click; drawn callouts in Live Preview cannot be right-clicked into (Obsidian's own menu).
 - Owner (2026-12-16): Live Preview only. Reading View is for reading, not changing the note; a trial there also showed that edits through the view's editor are neither saved nor redrawn in Reading View, so it would have needed a third write path.
-- The button goes in Obsidian's hover bar on the block (`div.embed-actions`), where its "Edit this block" button and Patchwork's buttons are, so it shows and hides with them; the bar is not public API, so it is guarded and made with the same classes where missing (nested callouts), as Patchwork does. Choosing uses the CCP-16 write path: one editor transaction, re-planned from the text when pressed.
+- The button goes in Obsidian's hover bar on the block (`div.embed-actions`), where its "Edit this block" button and Patchwork's buttons are, so it shows and hides with them; the bar is not public API, so it is guarded and made with the same classes where missing, as Patchwork does. Choosing uses the CCP-16 write path: one editor transaction, re-planned from the text when pressed.
 - A setting turns the buttons off (a body class hides them). On phones they are always shown, as Obsidian shows its own.
 
 ## 2026-12-16: The Style button uses the swatch-book icon (CCP-22)

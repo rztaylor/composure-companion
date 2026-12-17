@@ -81,6 +81,20 @@ interface Callout {
   to: number;
   /** The option text after the pipe; null when there is no pipe. */
   meta: string | null;
+  /** True when the callout is inside another callout. */
+  nested: boolean;
+}
+
+/** Whether the callout whose header is on line `index` (at quote depth `depth`) is inside another callout. */
+function insideCallout(lines: Line[], index: number, depth: number): boolean {
+  let minDepth = depth;
+  for (let i = index - 1; i >= 0; i--) {
+    const q = quoteDepth(lines[i].text);
+    if (q.depth === 0) return false;
+    minDepth = Math.min(minDepth, q.depth);
+    if (q.depth < depth && q.depth <= minDepth && CALLOUT_HEADER.test(lines[i].text.slice(q.prefix))) return true;
+  }
+  return false;
 }
 
 /** The innermost callout whose quoted lines contain the cursor's line. */
@@ -94,7 +108,8 @@ function calloutAt(lines: Line[], index: number): Callout | null {
     const m = CALLOUT_HEADER.exec(lines[i].text.slice(prefix));
     if (m && depth <= minDepth) {
       const from = lines[i].start + prefix;
-      return { type: m[1], from, to: from + m[0].length, meta: m[2] === undefined ? null : m[2].slice(1) };
+      const meta = m[2] === undefined ? null : m[2].slice(1);
+      return { type: m[1], from, to: from + m[0].length, meta, nested: insideCallout(lines, i, depth) };
     }
   }
   return null;
@@ -105,7 +120,14 @@ const wordIn = (meta: string | null, word: string) =>
 
 function calloutBlock(c: Callout): Block {
   const options: OptionState[] = [{ option: "bare", on: wordIn(c.meta, "bare"), enabled: true }];
-  if (QUOTE_TYPES.has(c.type.toLowerCase())) options.push({ option: "feature", on: wordIn(c.meta, "feature"), enabled: true });
+  if (QUOTE_TYPES.has(c.type.toLowerCase())) {
+    // A featured quote is a display piece, like a hero image: only on a callout that is not inside
+    // another. One already featured can still be turned off.
+    const on = wordIn(c.meta, "feature");
+    options.push(c.nested && !on
+      ? { option: "feature", on, enabled: false, reason: "Only on a callout that is not inside another" }
+      : { option: "feature", on, enabled: true });
+  }
   return { kind: "callout", options };
 }
 

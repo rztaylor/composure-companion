@@ -93,6 +93,23 @@ test("nested callouts: the innermost one around the cursor changes", () => {
   assert.deepEqual(states(">> [!quote]\n>> ¦x"), { kind: "callout", options: ["bare:off", "feature:off"] });
 });
 
+test("a quote callout inside another callout keeps Printed manual but greys Featured quote", () => {
+  const nested = "> [!note]\n> outer\n> > [!quote]\n> > inner¦";
+  assert.deepEqual(states(nested), { kind: "callout", options: ["bare:off", "feature:off (disabled)"] });
+  const { text, offset } = at(nested);
+  assert.equal(blocksAt(text, offset)[0].options[1].reason, "Only on a callout that is not inside another");
+  assert.equal(toggle(nested, "feature", true), null);
+  assert.equal(toggle(nested, "bare", true), "> [!note]\n> outer\n> > [!quote|bare]\n> > inner");
+  // Already featured: it can still be turned off.
+  const on = "> [!note]\n> > [!quote|feature]\n> > ¦x";
+  assert.deepEqual(states(on), { kind: "callout", options: ["bare:off", "feature:on"] });
+  assert.equal(toggle(on, "feature", false), "> [!note]\n> > [!quote]\n> > x");
+  // After the inner callout ends, a later quote callout at the top level is not nested.
+  assert.deepEqual(states("> [!note]\n> > [!tip]\n\n> [!quote]\n> ¦x")?.options, ["bare:off", "feature:off"]);
+  // A quote callout in a plain blockquote is not inside a callout.
+  assert.deepEqual(states("> plain\n> > [!quote]\n> > ¦x")?.options, ["bare:off", "feature:off"]);
+});
+
 test("the edit touches only the callout header's brackets", () => {
   const { text, offset } = at("Before\n\n> [!tip] Title\n> body¦\n\nAfter");
   const edit = planOption(text, offset, "bare", true);

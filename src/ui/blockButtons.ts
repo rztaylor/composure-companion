@@ -10,12 +10,13 @@ import { addItems, applyTo, viewTarget, type Target } from "./blocks.ts";
  *
  * Live Preview only: Reading View is for reading, so it has no buttons (owner, 2026-12-16). The button goes
  * in Obsidian's own hover bar on the drawn block (`div.embed-actions`, where its "Edit this block" button and
- * Patchwork's button are). That bar is not public API: where it is missing (a callout nested in another),
- * a bar with the same classes is made. A nested callout is matched to the text by its place among the
- * callouts drawn from the same lines (`drawnBlocks`); where the counts differ, no button is added.
+ * Patchwork's button are). That bar is not public API: where it is missing, a bar with the same classes is
+ * made. Only top-level callouts get a button (owner, 2026-12-17): a callout inside another is styled from
+ * the editor menu or the command.
  */
 
 export const BUTTON_CLASS = "composure-companion-block-button";
+/** Marks a bar the plugin made because Obsidian's was missing, so it is removed with the button. */
 const OWN_BAR = "composure-companion-own-actions";
 /** Body class set when the setting turns the buttons off. */
 export const BUTTONS_OFF_CLASS = "composure-companion-no-block-buttons";
@@ -24,19 +25,12 @@ const SECTION = "composure-companion";
 export const BUTTON_CSS = `
 body.${BUTTONS_OFF_CLASS} .embed-actions > .${BUTTON_CLASS}.embed-action { display: none; }
 .embed-actions .${BUTTON_CLASS}:not(:last-child) { margin-inline-end: var(--size-2-2, 4px); }
-/* A callout nested in another has no bar of its own: the plugin's bar, shown while the pointer is over it. */
-.cm-embed-block .callout:has(> .${OWN_BAR}) { position: relative; }
-.cm-embed-block .callout > .${OWN_BAR} { opacity: 0; }
-.cm-embed-block .callout > .${OWN_BAR}:focus-within { opacity: 1; }
-@media (hover: hover) {
-  .cm-embed-block .callout:hover > .${OWN_BAR} { opacity: 1; }
-}
 /* On phones and touch screens there is no hover: the button is always shown. */
 body.is-mobile .cm-content .embed-actions:has(> .${BUTTON_CLASS}) { opacity: 1; pointer-events: auto; }
 @media (hover: none) {
   .cm-content .embed-actions:has(> .${BUTTON_CLASS}) { opacity: 1; pointer-events: auto; }
 }
-@media print { .${BUTTON_CLASS}, .${OWN_BAR} { display: none; } }
+@media print { .${BUTTON_CLASS} { display: none; } }
 `;
 
 /** What a button acts on, worked out again when it is pressed, from the text at that moment. */
@@ -121,17 +115,11 @@ export function livePreviewButtons() {
         try {
           const text = view.state.doc.toString();
           for (const widget of Array.from(view.contentDOM.querySelectorAll<HTMLElement>(".cm-embed-block.cm-callout"))) {
-            const callouts = Array.from(widget.querySelectorAll<HTMLElement>(".callout"));
-            const anchors = calloutAnchors(view, widget, text);
-            if (!anchors || anchors.length !== callouts.length) continue;
-            // The outer callout's button goes in Obsidian's bar on the widget; inner callouts get their own.
-            callouts.forEach((c, i) => {
-              const host = i === 0 ? widget : c;
-              setButton(host, "callout", () => {
-                const now = view.state.doc.toString();
-                const a = calloutAnchors(view, widget, now);
-                return a && a.length === callouts.length ? { target: viewTarget(view, a[i]), kind: "callout" } : null;
-              });
+            // The widget draws one top-level callout; callouts inside it get no button.
+            if (calloutAnchor(view, widget, text) === null) continue;
+            setButton(widget, "callout", () => {
+              const at = calloutAnchor(view, widget, view.state.doc.toString());
+              return at === null ? null : { target: viewTarget(view, at), kind: "callout" };
             });
           }
           for (const img of Array.from(view.contentDOM.querySelectorAll<HTMLElement>(".cm-line > .image-embed"))) {
@@ -164,9 +152,9 @@ function posAt(view: EditorView, el: HTMLElement): number | null {
   }
 }
 
-/** The header offsets of the callouts a Live Preview callout widget draws, outer first. */
-function calloutAnchors(view: EditorView, widget: HTMLElement, text: string): number[] | null {
+/** The header offset of the top-level callout a Live Preview callout widget draws. */
+function calloutAnchor(view: EditorView, widget: HTMLElement, text: string): number | null {
   const pos = posAt(view, widget);
   if (pos === null) return null;
-  return drawnBlocks(text, view.state.doc.lineAt(pos).number - 1).callouts;
+  return drawnBlocks(text, view.state.doc.lineAt(pos).number - 1).callouts[0] ?? null;
 }
