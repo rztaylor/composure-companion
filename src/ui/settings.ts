@@ -1,4 +1,4 @@
-import { PluginSettingTab, requireApiVersion, Setting, SettingGroup, type App, type DropdownComponent, type Plugin } from "obsidian";
+import { PluginSettingTab, Setting, type App, type DropdownComponent, type Plugin } from "obsidian";
 import { PROPERTY_RULES, RULE_LABEL, type PropertyRule, type PropertySettings } from "../core/properties.ts";
 import { CONTRACT, shownValue, type ContractSetting, type ThemeValues } from "../core/themeSettings.ts";
 
@@ -6,14 +6,10 @@ import { CONTRACT, shownValue, type ContractSetting, type ThemeValues } from "..
 type AddSetting = (cb: (setting: Setting) => void) => void;
 
 /**
- * A group of settings under a heading, drawn as Obsidian's own setting groups (`SettingGroup`, Obsidian 1.11);
- * on older versions, a heading row followed by the settings.
+ * A group of settings: a heading row, then its settings. Plain `Setting.setHeading()` rows, not `SettingGroup`
+ * (Obsidian 1.11), so the plugin keeps its `minAppVersion` of 1.4.4 (owner, 2026-12-17).
  */
 function group(containerEl: HTMLElement, heading: string): AddSetting {
-  if (requireApiVersion("1.11.0") && typeof SettingGroup === "function") {
-    const g = new SettingGroup(containerEl).setHeading(heading);
-    return (cb) => void g.addSetting(cb);
-  }
   new Setting(containerEl).setName(heading).setHeading();
   return (cb) => cb(new Setting(containerEl));
 }

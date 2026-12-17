@@ -23,7 +23,7 @@ The theme never depends on it. Everything the plugin writes, a person can do by 
 
 ## Theme settings
 
-Settings → Composure Companion holds every Composure theme setting, in Obsidian's own setting groups: Note style (default note style and width), Text (fonts, line spacing, text width, link colour), Headings (page title, heading 1 to 3), Colours (light and dark palettes and background contrast), Callouts, Embedded notes, and Diagrams and tables. They replace the theme's Style Settings options.
+Settings → Composure Companion holds every Composure theme setting, under Obsidian's own section headings: Note style (default note style and width), Text (fonts, line spacing, text width, link colour), Headings (page title, heading 1 to 3), Colours (light and dark palettes and background contrast), Callouts, Embedded notes, and Diagrams and tables. They replace the theme's Style Settings options.
 
 - A change applies at once and is saved with the plugin's settings. Nothing is written to notes.
 - A setting at its default adds nothing to the page, so an untouched install looks exactly like the theme alone.
@@ -132,7 +132,7 @@ A refused value is never overwritten: fix it in Properties or the source, then c
   - `env.ts`: whether the Composure theme is active and its vault default (read from `body`).
   - `properties.ts`: applies the Properties display: the stylesheet, Show all, the button on each Properties heading and folding when a note opens.
   - `themeBody.ts`: whether Composure is the active theme, and putting the theme settings on `body` in each window, taking them off again.
-  - `settings.ts`: the settings tab: the theme's settings from the contract, in setting groups, then the style buttons and the Properties rules.
+  - `settings.ts`: the settings tab: the theme's settings from the contract, under section headings, then the style buttons and the Properties rules.
 - `src/main.ts`: the plugin class: commands, the file-menu event, the header buttons and their menus, the settings and the Properties display.
 - `scripts/install-to-vault.mjs`: copies the build into the Composure test vault.
 
