@@ -1,13 +1,13 @@
 # Composure Companion
 
-An optional Obsidian plugin for choosing a note's [Composure](https://github.com/rztaylor/Composure) note style (Technical, Editorial or Portfolio) and width (Standard, Wider or Full width) without typing class names, and for keeping a note's Properties out of the way. Not yet released or in the community directory. Its id is `composure-companion`.
+An optional Obsidian plugin for choosing a note's [Composure](https://github.com/rztaylor/Composure) note style (Technical, Editorial or Portfolio) and width (Standard, Wider or Full width) without typing class names, for changing the theme's settings on its own settings page, and for keeping a note's Properties out of the way. Not yet released or in the community directory. Its id is `composure-companion`.
 
-The theme never depends on it. Everything the plugin writes, a person can do by hand: it edits the native `cssclasses` property that the theme already reads, and, only for a block you choose an option for, one word the theme reads in that block's Markdown (`bare`, `feature`, `hero`). Its Properties display only changes what is shown and writes nothing.
+The theme never depends on it. Everything the plugin writes, a person can do by hand: it edits the native `cssclasses` property that the theme already reads, and, only for a block you choose an option for, one word the theme reads in that block's Markdown (`bare`, `feature`, `hero`). Its Properties display only changes what is shown and writes nothing. Its theme settings put classes and variables on `body`, as the theme expects, and write nothing to notes.
 
 ## What it does
 
 - **Two buttons in every Markdown note's header**, Style (swatch-book icon, Composure's own) and Width (arrows icon), each a keyboard-focusable button with its own menu. **Style**: Technical, Editorial, Portfolio. **Width**: Standard, Wider, Full width. Style and width are set independently.
-  - Each menu ticks the choice in effect: the note's own class, or for a note without one the vault default. With the Composure theme active that is its Style Settings default; otherwise Editorial and Standard.
+  - Each menu ticks the choice in effect: the note's own class, or for a note without one the vault default. With the Composure theme active that is the Default note style and Default width in the plugin's settings (see Theme settings); otherwise Editorial and Standard.
   - Choosing writes that class, even when it equals the vault default, so the note keeps it if the default changes later. Choosing the class the note already has writes nothing. There is no "Use default" item: the commands below remove a class.
   - Each button's tooltip names what is in effect, with "(default)" when it comes from the vault default: "Style: Technical", "Width: Standard (default)".
   - A conflict is shown as a greyed line at the top of that menu, for example "Several style classes: Portfolio is in effect" or "Several width classes: Full width is in effect"; it is repaired only when you choose.
@@ -20,6 +20,16 @@ The theme never depends on it. Everything the plugin writes, a person can do by 
   - A hero fills the width, so choosing Hero replaces an image's size (`![[harbour.jpg|300]]` becomes `![[harbour.jpg|hero]]`; Undo brings the size back). Alt text is your own words, so an image with alt text is not offered Hero: the item is greyed with the reason ("remove the alt text first"). Turning Hero off removes only the word `hero`.
 - **Commands** for the command palette, useful on phones: "Style this block…" (in a callout or on an image), "Set note style: Technical", "Set note style: Editorial", "Set note style: Portfolio", "Use default note style", "Set width: Standard", "Set width: Wider", "Set width: Full width", "Use default width" and "Choose note style and width…" (opens both groups in one menu). "Use default note style" and "Use default width" remove the class so the note follows the vault default again. They are offered only while a Markdown note is active. No hotkeys are set; assign your own in Settings → Hotkeys.
 - After a choice a short notice says what happened: "Style: Technical", "Width: Wider", "Already Technical; nothing changed", or why nothing was written.
+
+## Theme settings
+
+Settings → Composure Companion holds every Composure theme setting, under Obsidian's own section headings: Note style (default note style and width), Text (fonts, line spacing, text width, link colour), Headings (page title, heading 1 to 3), Colours (light and dark palettes and background contrast), Callouts, Embedded notes, and Diagrams and tables. They replace the theme's Style Settings options.
+
+- A change applies at once and is saved with the plugin's settings. Nothing is written to notes.
+- A setting at its default adds nothing to the page, so an untouched install looks exactly like the theme alone.
+- The settings apply only while Composure is the active theme. Choosing another theme, or turning the plugin off, removes every class and variable the plugin added.
+- Link colour has a light and a dark colour; the one for the current mode is used. The reset button restores both defaults.
+- The page lists exactly the settings in the theme's settings contract (`settings-contract.json` in the theme repository), which the plugin carries a copy of; see "Relationship to the theme".
 
 ## Callouts and images
 
@@ -73,12 +83,13 @@ Notes the plugin does not write are not touched. If a note's frontmatter formatt
   - Choosing the note style the note already has, alone, is no change: nothing is written.
   - Several classes of one family are a conflict. The theme shows Portfolio, then Technical, then Editorial, and Full width, then Wider, then Standard (CSS source order); the plugin reports the same. It repairs a conflict only when a note style or width (or Use default) is chosen.
 - Three option words in a note's text, for one block at a time: `bare` and `feature` among the space-separated words after the pipe of a callout header (matched without regard to case, as the theme does), and `hero` as an image embed's alt text (`src/core/blocks.ts`).
+- The Composure theme settings on `body` (`src/core/themeSettings.ts`, `src/ui/themeBody.ts`): the classes and `--composure-user-*` variables named in the theme's settings contract, only for settings changed from their default, only while Composure is the active theme, and in every window (pop-out notes and the Settings window included). It changes only the names it added itself and removes them all when the plugin unloads or another theme is chosen. Values are stored in the plugin's `data.json` under `theme`, by setting id, and only when not the default.
 - Writing: properties go through Obsidian's `FileManager.processFrontMatter` only (`src/ui/write.ts`); the block options go through the editor as one transaction (`src/ui/blocks.ts`). Nothing else writes.
 
 ## What it does not own
 
 - The look of the note styles, table styles and seamless embeds: that is the theme ([`src/35-presets.css`](https://github.com/rztaylor/Composure/blob/main/src/35-presets.css) in the Composure repository). The plugin's only CSS is the Properties display (which rows are shown, and its Show all button) and the panel's placement; the folded line's count and hairline are the theme's.
-- The vault-wide default note style and width: those are the theme's optional Style Settings choices (`body.composure-default-*`, `body.composure-default-width-*`). The plugin reads them to tick the menus and name the tooltips, never sets them.
+- What each theme setting looks like, its names and its defaults: the theme's settings contract and CSS. The plugin applies the contract and never fetches it; a new contract reaches the plugin only in a new plugin version.
 - Any other property, including the legacy `cssclass` (singular) property, which it never reads into its decisions and never removes.
 - Migration or mass edits: it never changes a note the person did not explicitly choose a note style or width for, and writes nothing at startup or when a note is opened.
 
@@ -107,6 +118,7 @@ A refused value is never overwritten: fix it in Properties or the source, then c
   - `bulk.ts`: the counts and texts for choosing for several notes at once.
   - `toggles.ts`: the table style and seamless embed classes, their labels and descriptions, and planning one write for the panel.
   - `properties.ts`: the Properties display settings, their defaults and normalisation, and the stylesheet generated from them.
+  - `themeSettings.ts`: the theme's settings contract (`settings-contract.json`, a copy of the theme's file; where it was copied from is in `settings-contract.pin.json`), checked when the plugin loads, the stored values and their normalisation, the classes and variables for them in light or dark mode, and the changes from what was applied before.
   - `blocks.ts`: finding the callout or image embed under the cursor in a note's text, its options and their state, planning the one edit that turns an option on or off, and listing the callouts and images drawn from some lines, in drawing order.
 - `src/ui/`: thin Obsidian wiring, not unit-tested (checked in the app).
   - `write.ts`: the only place that writes properties: `processFrontMatter` for the captured file, aborting no-ops and refusals, mapping errors to notices.
@@ -119,11 +131,12 @@ A refused value is never overwritten: fix it in Properties or the source, then c
   - `viewActions.ts`: the Style and Width buttons on each Markdown view (`ItemView.addAction`), added on layout ready, layout changes and leaf changes, their tooltips kept current, removed on unload.
   - `env.ts`: whether the Composure theme is active and its vault default (read from `body`).
   - `properties.ts`: applies the Properties display: the stylesheet, Show all, the button on each Properties heading and folding when a note opens.
-  - `settings.ts`: the settings tab.
+  - `themeBody.ts`: whether Composure is the active theme, and putting the theme settings on `body` in each window, taking them off again.
+  - `settings.ts`: the settings tab: the theme's settings from the contract, under section headings, then the style buttons and the Properties rules.
 - `src/main.ts`: the plugin class: commands, the file-menu event, the header buttons and their menus, the settings and the Properties display.
 - `scripts/install-to-vault.mjs`: copies the build into the Composure test vault.
 
-Depends on: the `obsidian` API and CodeMirror's `@codemirror/view` (types only at build time; both are supplied by Obsidian at run time and are not bundled). The theme does not depend on this plugin, and the plugin does not read the theme's files.
+Depends on: the `obsidian` API and CodeMirror's `@codemirror/view` (types only at build time; both are supplied by Obsidian at run time and are not bundled). The theme does not depend on this plugin. The plugin reads none of the theme's files at run time: its copy of the settings contract is bundled into `main.js`, and `test/contract-pin.test.ts` checks the copy against the theme at the pinned commit.
 
 ## Build, test, install for testing
 
@@ -150,6 +163,7 @@ Then enable **Composure Companion** under Settings → Community plugins in the 
 - When a note's YAML cannot be parsed, Obsidian has no frontmatter for it, so the menus tick the vault default; choosing anything then shows the YAML notice and writes nothing.
 - Obsidian saves a note's fold itself when the note switches between Reading View and Live Preview while folded. A note folded by the plugin and then switched may therefore stay remembered as folded after the plugin is disabled; unfold it once to reset.
 - The empty-value rules follow how Obsidian 1.15.1 draws each property type; a later Obsidian may draw them differently, and a property type added by another plugin is treated as never empty.
+- If the archived Style Settings plugin is still enabled with Composure's options, it puts its own classes on `body` beside the plugin's, and the two can disagree. Turn Style Settings off for Composure; the theme no longer offers its options there.
 - When a write fails, the notice repeats the system's message as it comes (for example `EACCES: permission denied` with the file's path).
 
 ## Relationship to the theme

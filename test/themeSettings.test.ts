@@ -1,0 +1,158 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  allSettings,
+  bodyChanges,
+  bodyState,
+  CONTRACT,
+  contractNames,
+  EMPTY_STATE,
+  normalizeThemeValues,
+  parseContract,
+  settingById,
+  shownValue,
+  withValue,
+  type ChoiceSetting,
+  type ThemedColourSetting,
+  type ThemeValues,
+  type VariableChoiceSetting,
+} from "../src/core/themeSettings.ts";
+import { PRESENTATION, PRESETS, WIDTH, WIDTHS } from "../src/core/presets.ts";
+
+const clone = () => structuredClone(CONTRACT) as unknown as Record<string, any>;
+
+test("the pinned contract parses and is version 1", () => {
+  assert.equal(CONTRACT.version, 1);
+  assert.ok(allSettings(CONTRACT).length > 0);
+});
+
+test("a contract the plugin would apply wrongly is refused", () => {
+  const bad = (edit: (c: Record<string, any>) => void, why: RegExp) => {
+    const c = clone();
+    edit(c);
+    assert.throws(() => parseContract(c), why);
+  };
+  bad((c) => (c.version = 2), /version 2/);
+  bad((c) => (c.sections[0].settings[0].kind = "slider"), /unknown kind/);
+  bad((c) => (c.sections[0].settings[0].default = "composure-nope"), /not an option/);
+  bad((c) => c.sections[0].settings.push({ ...c.sections[0].settings[0] }), /duplicate id/);
+  bad((c) => (c.sections[1].settings.find((s: any) => s.kind === "variable-choice").variable = "--x"), /variable --x/);
+});
+
+test("nothing stored means nothing on body", () => {
+  assert.deepEqual(bodyState({}, "light"), EMPTY_STATE);
+  assert.deepEqual(bodyState({}, "dark"), EMPTY_STATE);
+});
+
+test("every setting at its default adds no class or variable", () => {
+  let values: ThemeValues = {};
+  for (const s of allSettings(CONTRACT)) {
+    if (s.kind === "choice" || s.kind === "variable-choice") values = withValue(values, s, s.default);
+    if (s.kind === "toggle") values = withValue(values, s, false);
+    if (s.kind === "themed-colour") values = withValue(values, s, { light: s.default.light.toUpperCase(), dark: s.default.dark });
+  }
+  assert.deepEqual(values, {});
+  assert.deepEqual(bodyState(values, "light"), EMPTY_STATE);
+});
+
+test("each choice option adds exactly its class, and the default none", () => {
+  for (const s of allSettings(CONTRACT)) {
+    if (s.kind !== "choice") continue;
+    for (const o of s.options) {
+      const state = bodyState(withValue({}, s, o.value), "light");
+      assert.deepEqual(state, { classes: o.value === s.default ? [] : [o.value], variables: {} }, `${s.id} = ${o.value}`);
+    }
+  }
+});
+
+test("a toggle adds its class while on", () => {
+  for (const s of allSettings(CONTRACT)) {
+    if (s.kind !== "toggle") continue;
+    assert.deepEqual(bodyState(withValue({}, s, true), "dark").classes, [s.class]);
+    assert.deepEqual(withValue({ [s.id]: true }, s, false), {});
+  }
+});
+
+test("a variable choice writes its variable, except at the default", () => {
+  for (const s of allSettings(CONTRACT)) {
+    if (s.kind !== "variable-choice") continue;
+    for (const o of s.options) {
+      const vars: Record<string, string> = bodyState(withValue({}, s, o.value), "light").variables;
+      assert.deepEqual(vars, o.value === s.default ? {} : { [s.variable]: o.value });
+    }
+  }
+});
+
+test("a themed colour writes the current mode's colour only", () => {
+  const link = settingById("composure-user-link") as ThemedColourSetting;
+  const v = withValue({}, link, { light: "#AA0000", dark: link.default.dark });
+  assert.deepEqual(v, { "composure-user-link": { light: "#aa0000" } });
+  assert.deepEqual(bodyState(v, "light").variables, { [link.variable]: "#aa0000" });
+  assert.deepEqual(bodyState(v, "dark").variables, {});
+  const both = withValue({}, link, { light: "#aa0000", dark: "#00bb00" });
+  assert.deepEqual(bodyState(both, "dark").variables, { [link.variable]: "#00bb00" });
+  assert.deepEqual(shownValue(v, link), { light: "#aa0000", dark: link.default.dark });
+  // Not a hex colour: ignored.
+  assert.deepEqual(withValue({}, link, { light: "red" }), {});
+});
+
+test("stored values are cleaned: unknown ids, bad values and defaults dropped", () => {
+  const font = settingById("composure-font") as ChoiceSetting;
+  const spacing = settingById("composure-user-line-spacing") as VariableChoiceSetting;
+  const raw = {
+    "composure-font": "composure-font-system",
+    "composure-default": "composure-default-editorial",
+    "composure-user-line-spacing": "0.7",
+    "composure-callouts-monochrome": "yes",
+    "composure-embed-seamless": true,
+    "not-a-setting": "x",
+    "composure-body-size-info": "x",
+  };
+  assert.deepEqual(normalizeThemeValues(raw), { "composure-font": "composure-font-system", "composure-embed-seamless": true });
+  assert.deepEqual(normalizeThemeValues(null), {});
+  assert.equal(shownValue({}, font), font.default);
+  assert.equal(shownValue({}, spacing), "0");
+});
+
+test("body changes touch only what the plugin applied", () => {
+  const a = { classes: ["composure-font-system", "composure-embed-seamless"], variables: { "--composure-user-link": "#aa0000" } };
+  const b = { classes: ["composure-embed-seamless", "composure-title-quiet"], variables: { "--composure-user-link": "#bb0000", "--composure-user-width-scale": "1.3" } };
+  assert.deepEqual(bodyChanges(a, b), {
+    addClasses: ["composure-title-quiet"],
+    removeClasses: ["composure-font-system"],
+    setVariables: { "--composure-user-link": "#bb0000", "--composure-user-width-scale": "1.3" },
+    removeVariables: [],
+  });
+  assert.deepEqual(bodyChanges(b, EMPTY_STATE), {
+    addClasses: [],
+    removeClasses: b.classes,
+    setVariables: {},
+    removeVariables: ["--composure-user-link", "--composure-user-width-scale"],
+  });
+  assert.deepEqual(bodyChanges(b, b), { addClasses: [], removeClasses: [], setVariables: {}, removeVariables: [] });
+});
+
+test("every name the plugin can apply is in the contract", () => {
+  const names = contractNames();
+  const values: ThemeValues = {};
+  for (const s of allSettings(CONTRACT)) {
+    if (s.kind === "choice") values[s.id] = s.options.find((o) => o.value !== s.default)!.value;
+    if (s.kind === "variable-choice") values[s.id] = s.options.find((o) => o.value !== s.default)!.value;
+    if (s.kind === "toggle") values[s.id] = true;
+    if (s.kind === "themed-colour") values[s.id] = { light: "#111111", dark: "#222222" };
+  }
+  for (const mode of ["light", "dark"] as const) {
+    const state = bodyState(values, mode);
+    for (const c of state.classes) assert.ok(names.classes.has(c), c);
+    for (const v of Object.keys(state.variables)) assert.ok(names.variables.has(v), v);
+  }
+});
+
+test("the plugin's default style and width menus read the contract's classes", () => {
+  const style = settingById("composure-default") as ChoiceSetting;
+  const width = settingById("composure-default-width") as ChoiceSetting;
+  assert.deepEqual(style.options.map((o) => o.value).sort(), PRESETS.map((p) => `composure-default-${p}`).sort());
+  assert.deepEqual(width.options.map((o) => o.value).sort(), WIDTHS.map((w) => `composure-default-width-${w}`).sort());
+  assert.equal(style.default, `composure-default-${PRESENTATION.themeDefault}`);
+  assert.equal(width.default, `composure-default-width-${WIDTH.themeDefault}`);
+});

@@ -6,7 +6,7 @@ import { describeIn, parseCssClasses, PRESENTATION, PRESETS, WIDTH, WIDTHS, type
 export const PRESET_LABEL: Readonly<Record<Preset, string>> = PRESENTATION.label;
 
 /**
- * The vault-wide default note style, from the classes the theme's optional Style Settings choice puts on
+ * The vault-wide default note style, from the class the Default note style theme setting puts on
  * `body` (`composure-default-technical` and so on). Editorial when no class says otherwise, and always
  * Editorial when the Composure theme is not active (its classes may be left on body).
  */
