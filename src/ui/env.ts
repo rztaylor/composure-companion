@@ -1,4 +1,4 @@
-import { vaultDefaultFrom, widthDefaultFrom } from "../core/menu.ts";
+import { noteWidthDefault, vaultDefaultFrom } from "../core/menu.ts";
 import type { Preset, Width } from "../core/presets.ts";
 
 /**
@@ -12,7 +12,10 @@ export function readVaultDefault(doc: Document = activeDocument): Preset {
   return vaultDefaultFrom(Array.from(doc.body.classList), themeActive(doc.body));
 }
 
-/** The vault default width (the Default width theme setting, `composure-default-width-*` on body), otherwise Standard. */
-export function readWidthDefault(doc: Document = activeDocument): Width {
-  return widthDefaultFrom(Array.from(doc.body.classList), themeActive(doc.body));
+/**
+ * The width a note without a width class follows, from its `cssclasses`: the default width of its note style
+ * (the theme's per-style width setting, `composure-width-<style>-*` on body), otherwise that style's own default.
+ */
+export function readWidthDefault(raw: unknown, doc: Document = activeDocument): Width {
+  return noteWidthDefault(Array.from(doc.body.classList), themeActive(doc.body), raw);
 }

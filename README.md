@@ -7,7 +7,7 @@ The theme never depends on it. Everything the plugin writes, a person can do by 
 ## What it does
 
 - **Two buttons in every Markdown note's header**, Style (swatch-book icon, Composure's own) and Width (arrows icon), each a keyboard-focusable button with its own menu. **Style**: Technical, Editorial, Portfolio. **Width**: Standard, Wider, Full width. Style and width are set independently.
-  - Each menu ticks the choice in effect: the note's own class, or for a note without one the vault default. With the Composure theme active that is the Default note style and Default width in the plugin's settings (see Theme settings); otherwise Editorial and Standard.
+  - Each menu ticks the choice in effect: the note's own class, or for a note without one the default. A note without a style class follows the Default note style. A note without a width class follows the default width of its note style (its own style class, or the Default note style): Technical width, Editorial width or Portfolio width in the plugin's settings (see Theme settings). Without settings changed, and whenever the Composure theme is not active, Technical notes open Wider and Editorial and Portfolio notes Standard; the default note style is then Editorial.
   - Choosing writes that class, even when it equals the vault default, so the note keeps it if the default changes later. Choosing the class the note already has writes nothing. There is no "Use default" item: the commands below remove a class.
   - Each button's tooltip names what is in effect, with "(default)" when it comes from the vault default: "Style: Technical", "Width: Standard (default)".
   - A conflict is shown as a greyed line at the top of that menu, for example "Several style classes: Portfolio is in effect" or "Several width classes: Full width is in effect"; it is repaired only when you choose.
@@ -23,7 +23,7 @@ The theme never depends on it. Everything the plugin writes, a person can do by 
 
 ## Theme settings
 
-Settings → Composure Companion holds every Composure theme setting, under Obsidian's own section headings: Note style (default note style and width), Text (fonts, line spacing, text width, link colour), Headings (page title, heading 1 to 3), Colours (light and dark palettes and background contrast), Callouts, Embedded notes, and Diagrams and tables. They replace the theme's Style Settings options.
+Settings → Composure Companion holds every Composure theme setting, under Obsidian's own section headings: Note style (default note style, and a default width for each note style), Text (fonts, line spacing, text width, link colour), Headings (page title, heading 1 to 3), Colours (light and dark palettes and background contrast), Callouts, Embedded notes, and Diagrams and tables. They replace the theme's Style Settings options.
 
 - A change applies at once and is saved with the plugin's settings. Nothing is written to notes.
 - A setting at its default adds nothing to the page, so an untouched install looks exactly like the theme alone.
@@ -114,7 +114,7 @@ A refused value is never overwritten: fix it in Properties or the source, then c
 
 - `src/core/`: pure logic, no Obsidian imports, tested with `node --test` in `test/`.
   - `presets.ts`: the two families (note style and width; the style family is `PRESENTATION` in code) with their classes, labels and priority, parsing a `cssclasses` value, describing a note's state, planning a change and applying it to a frontmatter object.
-  - `menu.ts`: what each menu shows (the choice in effect ticked, conflict and unsupported-value lines), the buttons' tooltips, the vault defaults read from body classes, and the notice texts.
+  - `menu.ts`: what each menu shows (the choice in effect ticked, conflict and unsupported-value lines), the buttons' tooltips, the defaults read from body classes (the default note style, and each note style's default width), and the notice texts.
   - `bulk.ts`: the counts and texts for choosing for several notes at once.
   - `toggles.ts`: the table style and seamless embed classes, their labels and descriptions, and planning one write for the panel.
   - `properties.ts`: the Properties display settings, their defaults and normalisation, and the stylesheet generated from them.
@@ -129,7 +129,7 @@ A refused value is never overwritten: fix it in Properties or the source, then c
   - `panel.ts`: the tables and embeds panel (a `Modal` docked at the side with no backdrop; a bottom sheet on phones).
   - `preview.ts`: shows the panel's classes on the note's own view without writing, and restores it exactly.
   - `viewActions.ts`: the Style and Width buttons on each Markdown view (`ItemView.addAction`), added on layout ready, layout changes and leaf changes, their tooltips kept current, removed on unload.
-  - `env.ts`: whether the Composure theme is active and its vault default (read from `body`).
+  - `env.ts`: whether the Composure theme is active, its default note style, and the default width a note follows (read from `body` and the note's `cssclasses`).
   - `properties.ts`: applies the Properties display: the stylesheet, Show all, the button on each Properties heading and folding when a note opens.
   - `themeBody.ts`: whether Composure is the active theme, and putting the theme settings on `body` in each window, taking them off again.
   - `settings.ts`: the settings tab: the theme's settings from the contract, under section headings, then the style buttons and the Properties rules.
