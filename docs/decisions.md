@@ -2,6 +2,15 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-19: The width a note follows comes from its note style (CCP-27)
+
+- Composure COM-88 replaced the vault-wide Default width with one setting per note style (Technical width, default Wider; Editorial and Portfolio width, default Standard). The contract copy is re-pinned to the COM-88 merge, `6eba6e2` (Composure PR #77); the contract version is unchanged, so the settings page needed no code change.
+- For a note without a width class the width menu, the Width button's tooltip, the commands' notices and "(default)" name the default width of the note's effective style: its own style class (the theme's priority when there are several), otherwise the Default note style; when its `cssclasses` can't be read, the Default note style. This matches what the theme draws, checked against the editor's measured width in the test vault.
+- The defaults readers now take the note, since the default width differs per note. Writes still never depend on them.
+- When Composure is not the active theme the theme's own per-style defaults are used (Technical Wider), as the default note style already falls back to Editorial.
+- A stored value for the old `composure-default-width` id is dropped when settings load (unknown ids always were) and disappears at the next save; nothing was released, so there is no migration.
+- Button tooltips are refreshed after a theme setting changes and on `css-change`, since a changed default can change "(default)" wording.
+
 ## 2026-12-17: The theme's settings move to the plugin's settings page; the contract is a pinned copy (CCP-25)
 
 - Owner (2026-12-17, Composure COM-82): every Composure theme setting moves from the archived Style Settings plugin to this plugin's settings page, under Obsidian's section headings, beside the plugin's settings. The mechanism is unchanged, so the theme needs no change: a class setting puts its class on `body`; a variable setting writes its `--composure-user-*` variable on `body`; link colour has a light and a dark value. Nothing was released, so nothing is migrated.
