@@ -17,7 +17,7 @@ import {
   type ThemeValues,
   type VariableChoiceSetting,
 } from "../src/core/themeSettings.ts";
-import { PRESENTATION, PRESETS, WIDTH, WIDTHS } from "../src/core/presets.ts";
+import { PRESENTATION, PRESETS, WIDTH_DEFAULT, WIDTHS } from "../src/core/presets.ts";
 
 const clone = () => structuredClone(CONTRACT) as unknown as Record<string, any>;
 
@@ -150,9 +150,19 @@ test("every name the plugin can apply is in the contract", () => {
 
 test("the plugin's default style and width menus read the contract's classes", () => {
   const style = settingById("composure-default") as ChoiceSetting;
-  const width = settingById("composure-default-width") as ChoiceSetting;
   assert.deepEqual(style.options.map((o) => o.value).sort(), PRESETS.map((p) => `composure-default-${p}`).sort());
-  assert.deepEqual(width.options.map((o) => o.value).sort(), WIDTHS.map((w) => `composure-default-width-${w}`).sort());
   assert.equal(style.default, `composure-default-${PRESENTATION.themeDefault}`);
-  assert.equal(width.default, `composure-default-width-${WIDTH.themeDefault}`);
+  for (const p of PRESETS) {
+    const width = settingById(`composure-width-${p}`) as ChoiceSetting;
+    assert.equal(width.kind, "choice");
+    assert.deepEqual(width.options.map((o) => o.value).sort(), WIDTHS.map((w) => `composure-width-${p}-${w}`).sort());
+    assert.equal(width.default, `composure-width-${p}-${WIDTH_DEFAULT[p]}`);
+  }
+  assert.throws(() => settingById("composure-default-width"));
+});
+
+test("a stored value for the old vault-wide Default width is dropped", () => {
+  const values = normalizeThemeValues({ "composure-default-width": "composure-default-width-wide", "composure-width-technical": "composure-width-technical-standard" });
+  assert.deepEqual(values, { "composure-width-technical": "composure-width-technical-standard" });
+  assert.deepEqual(bodyState(values, "light").classes, ["composure-width-technical-standard"]);
 });

@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  PRESENTATION, WIDTH, WIDTHS, WIDTH_CLASS, applyPlan, describeIn, planChange, planChangeIn,
+  PRESENTATION, WIDTH, WIDTH_DEFAULT, WIDTHS, WIDTH_CLASS, applyPlan, describeIn, planChange, planChangeIn,
 } from "../src/core/presets.ts";
-import { menuStateIn, outcomeMessageIn, tooltipIn, widthDefaultFrom } from "../src/core/menu.ts";
+import { menuStateIn, noteWidthDefault, outcomeMessageIn, tooltipIn, widthDefaultFrom } from "../src/core/menu.ts";
 
 const S = "composure-standard";
 const W = "composure-wide";
@@ -57,11 +57,59 @@ test("unsupported values are refused for widths too", () => {
   assert.equal(planChangeIn(WIDTH, "a, b", "wide").kind, "refuse");
 });
 
-test("the vault default width from the theme's body classes", () => {
-  assert.equal(widthDefaultFrom([], true), "standard");
-  assert.equal(widthDefaultFrom(["composure-default-width-wide"], true), "wide");
-  assert.equal(widthDefaultFrom(["composure-default-width-full", "composure-default-technical"], true), "full");
-  assert.equal(widthDefaultFrom(["composure-default-width-full"], false), "standard");
+test("each note style's own default width: Technical Wider, Editorial and Portfolio Standard", () => {
+  assert.deepEqual(WIDTH_DEFAULT, { technical: "wide", editorial: "standard", portfolio: "standard" });
+  assert.equal(WIDTH.themeDefault, WIDTH_DEFAULT[PRESENTATION.themeDefault]);
+  assert.equal(widthDefaultFrom([], true, "technical"), "wide");
+  assert.equal(widthDefaultFrom([], true, "editorial"), "standard");
+  assert.equal(widthDefaultFrom([], true, "portfolio"), "standard");
+});
+
+test("a note style's width setting on body overrides its default, and only for that style", () => {
+  const body = ["composure-width-technical-standard", "composure-width-portfolio-full"];
+  assert.equal(widthDefaultFrom(body, true, "technical"), "standard");
+  assert.equal(widthDefaultFrom(body, true, "portfolio"), "full");
+  assert.equal(widthDefaultFrom(body, true, "editorial"), "standard");
+  assert.equal(widthDefaultFrom(["composure-width-editorial-wide"], true, "editorial"), "wide");
+  assert.equal(widthDefaultFrom(["composure-width-technical-wide"], true, "technical"), "wide");
+  // Not active: the theme's defaults, whatever is left on body.
+  assert.equal(widthDefaultFrom(body, false, "technical"), "wide");
+  assert.equal(widthDefaultFrom(body, false, "portfolio"), "standard");
+});
+
+test("the old vault-wide width classes are no longer read", () => {
+  assert.equal(widthDefaultFrom(["composure-default-width-full"], true, "editorial"), "standard");
+  assert.equal(widthDefaultFrom(["composure-default-width-standard"], true, "technical"), "wide");
+});
+
+test("a note's default width follows its effective note style", () => {
+  assert.equal(noteWidthDefault([], true, [T]), "wide");
+  assert.equal(noteWidthDefault([], true, ["composure-editorial"]), "standard");
+  assert.equal(noteWidthDefault([], true, "composure-portfolio"), "standard");
+  // No style class: the vault's default note style.
+  assert.equal(noteWidthDefault([], true, undefined), "standard");
+  assert.equal(noteWidthDefault(["composure-default-technical"], true, []), "wide");
+  assert.equal(noteWidthDefault(["composure-default-technical"], true, ["x", W]), "wide");
+  assert.equal(noteWidthDefault(["composure-default-technical", "composure-width-technical-full"], true, null), "full");
+  // Its own class wins over the default note style; several follow the theme's priority (Portfolio first).
+  assert.equal(noteWidthDefault(["composure-default-technical"], true, ["composure-editorial"]), "standard");
+  assert.equal(noteWidthDefault([], true, [T, "composure-portfolio"]), "standard");
+  // Unreadable cssclasses: the default note style's width.
+  assert.equal(noteWidthDefault(["composure-default-technical"], true, 3), "wide");
+  // Not active: Editorial is the default style, Technical still opens Wider.
+  assert.equal(noteWidthDefault(["composure-default-technical"], false, []), "standard");
+  assert.equal(noteWidthDefault([], false, [T]), "wide");
+});
+
+test("the width menu ticks the note style's default width for a note without a width class", () => {
+  const ticked = (raw: unknown, body: string[] = []) =>
+    menuStateIn(WIDTH, raw, noteWidthDefault(body, true, raw)).entries.filter((e) => e.checked).map((e) => e.choice);
+  assert.deepEqual(ticked([T]), ["wide"]);
+  assert.deepEqual(ticked(["composure-editorial"]), ["standard"]);
+  assert.deepEqual(ticked(["composure-portfolio"]), ["standard"]);
+  assert.deepEqual(ticked([T], ["composure-width-technical-standard"]), ["standard"]);
+  assert.deepEqual(ticked([T, S]), ["standard"]);
+  assert.equal(tooltipIn(WIDTH, [T], noteWidthDefault([], true, [T])), "Width: Wider (default)");
 });
 
 test("the width menu lists three widths and ticks the one in effect", () => {

@@ -79,6 +79,13 @@ export const WIDTH: Family<Width> = family({
 });
 
 /**
+ * The width each note style opens at when neither the note nor the theme's per-style width setting says
+ * otherwise (Composure COM-88): Technical Wider, Editorial and Portfolio Standard. `WIDTH.themeDefault` is
+ * Editorial's, the theme's default note style.
+ */
+export const WIDTH_DEFAULT: Readonly<Record<Preset, Width>> = { technical: "wide", editorial: "standard", portfolio: "standard" };
+
+/**
  * How the `cssclasses` value was written:
  * - `missing`: no property;
  * - `empty`: the property with no classes (`cssclasses:`, `""`, `[]`, or only whitespace);

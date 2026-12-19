@@ -1,7 +1,7 @@
 // What the note style and width menus and buttons show and what the plugin says after a choice.
 // Pure logic: the Obsidian side passes in the note's `cssclasses` value and the body classes.
 
-import { describeIn, parseCssClasses, PRESENTATION, PRESETS, WIDTH, WIDTHS, type Choice, type Family, type Plan, type Preset, type Width } from "./presets.ts";
+import { describeIn, parseCssClasses, PRESENTATION, PRESETS, WIDTH_DEFAULT, WIDTHS, type Choice, type Family, type Plan, type Preset, type Width } from "./presets.ts";
 
 export const PRESET_LABEL: Readonly<Record<Preset, string>> = PRESENTATION.label;
 
@@ -16,11 +16,28 @@ export function vaultDefaultFrom(bodyClasses: Iterable<string>, themeActive: boo
   return PRESETS.find((p) => p !== "editorial" && classes.has(`composure-default-${p}`)) ?? PRESENTATION.themeDefault;
 }
 
-/** The vault-wide default width (`composure-default-width-*` on `body`): Standard unless it says otherwise. */
-export function widthDefaultFrom(bodyClasses: Iterable<string>, themeActive: boolean): Width {
-  if (!themeActive) return WIDTH.themeDefault;
+/**
+ * The default width of a note style: the theme's per-style width setting (`composure-width-<style>-<width>` on
+ * `body`), otherwise that style's own default (Technical Wider, the others Standard). The theme's default when
+ * Composure is not active.
+ */
+export function widthDefaultFrom(bodyClasses: Iterable<string>, themeActive: boolean, preset: Preset): Width {
+  const fallback = WIDTH_DEFAULT[preset];
+  if (!themeActive) return fallback;
   const classes = new Set(bodyClasses);
-  return WIDTHS.find((w) => w !== "standard" && classes.has(`composure-default-width-${w}`)) ?? WIDTH.themeDefault;
+  return WIDTHS.find((w) => classes.has(`composure-width-${preset}-${w}`)) ?? fallback;
+}
+
+/**
+ * The width a note without a width class follows: the default width of its note style, which is its own style
+ * class or, without one (or when its `cssclasses` can't be read), the vault's default note style.
+ */
+export function noteWidthDefault(bodyClasses: Iterable<string>, themeActive: boolean, raw: unknown): Width {
+  const classes = [...bodyClasses];
+  const vaultDefault = vaultDefaultFrom(classes, themeActive);
+  const parsed = parseCssClasses(raw);
+  const preset = parsed.ok ? describeIn(PRESENTATION, parsed.classes, vaultDefault).effective : vaultDefault;
+  return widthDefaultFrom(classes, themeActive, preset);
 }
 
 export interface MenuEntry<K extends string = Preset> {

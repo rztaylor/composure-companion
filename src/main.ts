@@ -1,7 +1,7 @@
 import { MarkdownView, Menu, Plugin, TFile } from "obsidian";
 import { tooltipIn } from "./core/menu.ts";
 import { normalizePropertySettings, type PropertySettings } from "./core/properties.ts";
-import { PRESENTATION, WIDTH, type Family } from "./core/presets.ts";
+import { PRESENTATION, WIDTH, type Family, type Preset, type Width } from "./core/presets.ts";
 import { normalizeThemeValues, withValue, type ThemeValues } from "./core/themeSettings.ts";
 import { readVaultDefault, readWidthDefault } from "./ui/env.ts";
 import { addBlockItems, addImageItems, BlockOptionsModal, optionsAt } from "./ui/blocks.ts";
@@ -47,10 +47,10 @@ export default class ComposureCompanionPlugin extends Plugin {
     this.blockButtons = data?.blockButtons !== false;
     this.themeValues = normalizeThemeValues(data?.theme);
     this.setUpThemeSettings();
-    this.addChoiceCommands(PRESENTATION, "", readVaultDefault, (label, choice) =>
+    this.addChoiceCommands(PRESENTATION, "", this.styleDefault, (label, choice) =>
       choice === "default" ? "Use default note style" : `Set note style: ${label}`,
     );
-    this.addChoiceCommands(WIDTH, "width-", readWidthDefault, (label, choice) =>
+    this.addChoiceCommands(WIDTH, "width-", this.widthDefault, (label, choice) =>
       choice === "default" ? "Use default width" : `Set width: ${label}`,
     );
     this.addChooseCommand();
@@ -146,7 +146,7 @@ export default class ComposureCompanionPlugin extends Plugin {
     const fam = id === "style" ? PRESENTATION : WIDTH;
     if (!isMarkdown(file)) return fam.name;
     const raw = cachedCssClasses(this.app, file);
-    return id === "style" ? tooltipIn(PRESENTATION, raw, readVaultDefault()) : tooltipIn(WIDTH, raw, readWidthDefault());
+    return id === "style" ? tooltipIn(PRESENTATION, raw, readVaultDefault()) : tooltipIn(WIDTH, raw, readWidthDefault(raw));
   }
 
   private async save(): Promise<void> {
@@ -162,7 +162,12 @@ export default class ComposureCompanionPlugin extends Plugin {
     this.themeBody = body;
     this.register(() => body.clear());
     body.addDocument(document);
-    this.registerEvent(this.app.workspace.on("css-change", () => body.apply()));
+    this.registerEvent(
+      this.app.workspace.on("css-change", () => {
+        body.apply();
+        this.viewActions?.refreshLabels();
+      }),
+    );
     this.registerEvent(this.app.workspace.on("window-open", (win) => body.addDocument(win.doc)));
     this.registerEvent(this.app.workspace.on("window-close", (win) => body.removeDocument(win.doc)));
   }
@@ -205,6 +210,8 @@ export default class ComposureCompanionPlugin extends Plugin {
           set: async (setting, value) => {
             this.themeValues = withValue(this.themeValues, setting, value);
             this.themeBody?.apply();
+            // The default style and width the buttons name may have changed.
+            this.viewActions?.refreshLabels();
             await this.save();
           },
           active: () => composureActive(this.app),
@@ -237,7 +244,7 @@ export default class ComposureCompanionPlugin extends Plugin {
   private addChoiceCommands<K extends string>(
     fam: Family<K>,
     idPrefix: string,
-    readDefault: () => K,
+    readDefault: (file: TFile) => K,
     nameOf: (label: string, choice: K | "default") => string,
   ): void {
     const choices: Array<K | "default"> = ["default", ...fam.keys];
@@ -249,7 +256,7 @@ export default class ComposureCompanionPlugin extends Plugin {
         checkCallback: (checking) => {
           const file = this.activeMarkdownFile();
           if (!file) return false;
-          if (!checking) void chooseAndNotify(this.app, fam, file, choice, readDefault());
+          if (!checking) void chooseAndNotify(this.app, fam, file, choice, readDefault(file));
           return true;
         },
       });
@@ -270,6 +277,11 @@ export default class ComposureCompanionPlugin extends Plugin {
     });
   }
 
+  /** The vault's default note style; the same for every note. */
+  private readonly styleDefault = (_file: TFile): Preset => readVaultDefault();
+  /** The width `file` follows without a width class: its note style's default width (CCP-27). */
+  private readonly widthDefault = (file: TFile): Width => readWidthDefault(cachedCssClasses(this.app, file));
+
   private activeMarkdownFile(): TFile | null {
     const file = this.app.workspace.getActiveViewOfType(MarkdownView)?.file;
     return isMarkdown(file) ? file : null;
@@ -279,10 +291,10 @@ export default class ComposureCompanionPlugin extends Plugin {
   private openButtonMenu(id: ButtonId, view: MarkdownView, file: TFile, anchor: HTMLElement): void {
     const menu = new Menu();
     if (id === "style") {
-      this.addFamily(menu, PRESENTATION, readVaultDefault, file, undefined, new Set(), false);
+      this.addFamily(menu, PRESENTATION, this.styleDefault, file, undefined, new Set(), false);
       menu.addSeparator();
       menu.addItem((item) => item.setTitle("Tables and embeds…").setIcon("table").onClick(() => this.openPanel(view, file)));
-    } else this.addFamily(menu, WIDTH, readWidthDefault, file, undefined, new Set(), false);
+    } else this.addFamily(menu, WIDTH, this.widthDefault, file, undefined, new Set(), false);
     this.showUnder(menu, anchor);
   }
 
@@ -310,21 +322,21 @@ export default class ComposureCompanionPlugin extends Plugin {
   private addFamily<K extends string>(
     menu: Menu,
     fam: Family<K>,
-    readDefault: () => K,
+    readDefault: (file: TFile) => K,
     file: TFile,
     section: string | undefined,
     shown: Set<string>,
     label = true,
   ): void {
-    const choose = (f: TFile, c: K) => void chooseAndNotify(this.app, fam, f, c, readDefault());
-    addFamilyItems(this.app, menu, fam, file, readDefault(), choose, section, shown, label);
+    const choose = (f: TFile, c: K) => void chooseAndNotify(this.app, fam, f, c, readDefault(f));
+    addFamilyItems(this.app, menu, fam, file, readDefault(file), choose, section, shown, label);
   }
 
   /** The note style choices, then the width choices, for `file`, each under its label. */
   private addAllItems(menu: Menu, file: TFile, section?: string): void {
     const shown = new Set<string>();
-    this.addFamily(menu, PRESENTATION, readVaultDefault, file, section, shown);
+    this.addFamily(menu, PRESENTATION, this.styleDefault, file, section, shown);
     if (!section) menu.addSeparator();
-    this.addFamily(menu, WIDTH, readWidthDefault, file, section, shown);
+    this.addFamily(menu, WIDTH, this.widthDefault, file, section, shown);
   }
 }
