@@ -84,8 +84,8 @@ export const WIDTH: Family<Width> = family({
 
 /**
  * The width each note style opens at when neither the note nor the theme's per-style width setting says
- * otherwise (Composure COM-88, COM-92): Technical Wider, the others Standard. Standard is a different measure in
- * each style; the theme owns the measures. `WIDTH.themeDefault` is Everyday's.
+ * otherwise (Composure COM-88, COM-92): Technical Wider, the others Standard. Standard is narrower in
+ * Editorial and Portfolio; the theme owns the measures. `WIDTH.themeDefault` is Everyday's.
  */
 export const WIDTH_DEFAULT: Readonly<Record<Preset, Width>> = { everyday: "standard", technical: "wide", editorial: "standard", portfolio: "standard" };
 
