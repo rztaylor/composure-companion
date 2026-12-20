@@ -17,7 +17,7 @@ import {
   type ThemeValues,
   type VariableChoiceSetting,
 } from "../src/core/themeSettings.ts";
-import { PRESENTATION, PRESETS, WIDTH_DEFAULT, WIDTHS } from "../src/core/presets.ts";
+import { PRESETS, WIDTH_DEFAULT, WIDTHS } from "../src/core/presets.ts";
 
 const clone = () => structuredClone(CONTRACT) as unknown as Record<string, any>;
 
@@ -148,10 +148,8 @@ test("every name the plugin can apply is in the contract", () => {
   }
 });
 
-test("the plugin's default style and width menus read the contract's classes", () => {
-  const style = settingById("composure-default") as ChoiceSetting;
-  assert.deepEqual(style.options.map((o) => o.value).sort(), PRESETS.map((p) => `composure-default-${p}`).sort());
-  assert.equal(style.default, `composure-default-${PRESENTATION.themeDefault}`);
+test("the plugin's default width reading follows the contract's per-style width classes", () => {
+  assert.throws(() => settingById("composure-default"));
   for (const p of PRESETS) {
     const width = settingById(`composure-width-${p}`) as ChoiceSetting;
     assert.equal(width.kind, "choice");
@@ -159,6 +157,16 @@ test("the plugin's default style and width menus read the contract's classes", (
     assert.equal(width.default, `composure-width-${p}-${WIDTH_DEFAULT[p]}`);
   }
   assert.throws(() => settingById("composure-default-width"));
+});
+
+test("a stored value for the removed Default note style is dropped, so nothing adds composure-default-* to body", () => {
+  const values = normalizeThemeValues({ "composure-default": "composure-default-technical", "composure-serif-font": "composure-serif-font-system" });
+  assert.deepEqual(values, { "composure-serif-font": "composure-serif-font-system" });
+  for (const mode of ["light", "dark"] as const) {
+    assert.deepEqual(bodyState(values, mode).classes, ["composure-serif-font-system"]);
+    assert.ok(!bodyState(normalizeThemeValues({ "composure-default": "composure-default-portfolio" }), mode).classes.some((c) => c.startsWith("composure-default")));
+  }
+  assert.ok(![...contractNames().classes].some((c) => c.startsWith("composure-default")));
 });
 
 test("a stored value for the old vault-wide Default width is dropped", () => {

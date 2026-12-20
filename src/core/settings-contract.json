@@ -8,23 +8,23 @@
       "title": "Note style",
       "settings": [
         {
-          "id": "composure-default",
-          "title": "Default note style",
+          "id": "composure-width-everyday",
+          "title": "Everyday width",
           "kind": "choice",
-          "description": "For notes without a style class in cssclasses.",
-          "default": "composure-default-editorial",
+          "description": "For Everyday notes without a width class, while Readable line length is on.",
+          "default": "composure-width-everyday-standard",
           "options": [
             {
-              "label": "Editorial",
-              "value": "composure-default-editorial"
+              "label": "Standard",
+              "value": "composure-width-everyday-standard"
             },
             {
-              "label": "Technical",
-              "value": "composure-default-technical"
+              "label": "Wider",
+              "value": "composure-width-everyday-wide"
             },
             {
-              "label": "Portfolio",
-              "value": "composure-default-portfolio"
+              "label": "Full width",
+              "value": "composure-width-everyday-full"
             }
           ]
         },
@@ -122,7 +122,7 @@
           "id": "composure-heading-font",
           "title": "Heading font",
           "kind": "choice",
-          "description": "Headings and the page title. A text font set in Appearance takes precedence.",
+          "description": "Technical headings and title. A text font set in Appearance wins.",
           "default": "composure-heading-font-public-sans",
           "options": [
             {
@@ -132,6 +132,23 @@
             {
               "label": "Same as text",
               "value": "composure-heading-font-text"
+            }
+          ]
+        },
+        {
+          "id": "composure-serif-font",
+          "title": "Serif font",
+          "kind": "choice",
+          "description": "Serif titles and text in the styles that use one. A text font set in Appearance wins.",
+          "default": "composure-serif-font-source-serif",
+          "options": [
+            {
+              "label": "Source Serif 4 (built in)",
+              "value": "composure-serif-font-source-serif"
+            },
+            {
+              "label": "System serif",
+              "value": "composure-serif-font-system"
             }
           ]
         },
@@ -252,6 +269,10 @@
               "value": "composure-h1-plain"
             },
             {
+              "label": "Rule above",
+              "value": "composure-h1-rule-above"
+            },
+            {
               "label": "Rule below",
               "value": "composure-h1-bottom-rule"
             },
@@ -280,6 +301,10 @@
               "value": "composure-h2-plain"
             },
             {
+              "label": "Rule above",
+              "value": "composure-h2-rule-above"
+            },
+            {
               "label": "Rule below",
               "value": "composure-h2-bottom-rule"
             },
@@ -306,6 +331,10 @@
             {
               "label": "Plain",
               "value": "composure-h3-plain"
+            },
+            {
+              "label": "Rule above",
+              "value": "composure-h3-rule-above"
             },
             {
               "label": "Rule below",
@@ -450,6 +479,29 @@
       ]
     },
     {
+      "id": "composure-section-properties",
+      "title": "Properties",
+      "settings": [
+        {
+          "id": "composure-properties-display",
+          "title": "Properties display",
+          "kind": "choice",
+          "description": "Unfolded Properties as rows or as one wrapping line. A note's cssclasses can override it.",
+          "default": "composure-properties-display-list",
+          "options": [
+            {
+              "label": "List",
+              "value": "composure-properties-display-list"
+            },
+            {
+              "label": "Strip",
+              "value": "composure-properties-display-strip"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "composure-section-figures",
       "title": "Diagrams and tables",
       "settings": [
@@ -474,12 +526,12 @@
           "id": "composure-table-align",
           "title": "Table alignment",
           "kind": "choice",
-          "description": "Where a table narrower than the text sits. composure-table-center keeps a note's centred.",
-          "default": "composure-tables-center",
+          "description": "Where a table narrower than the text sits: centred by default, at the left in Technical.",
+          "default": "composure-tables-preset",
           "options": [
             {
-              "label": "Centred",
-              "value": "composure-tables-center"
+              "label": "Note style default",
+              "value": "composure-tables-preset"
             },
             {
               "label": "Left",
