@@ -158,18 +158,22 @@ export interface Description<K extends string = Preset> {
   owned: string[];
 }
 
-export function describeIn<K extends string>(fam: Family<K>, classes: readonly string[], vaultDefault: K = fam.themeDefault): Description<K> {
+/**
+ * A note's state in one family. `fallback` is what a note without a class of the family follows: the family's
+ * own default (Everyday, Vault setting), or for the width the note style's default width.
+ */
+export function describeIn<K extends string>(fam: Family<K>, classes: readonly string[], fallback: K = fam.themeDefault): Description<K> {
   const owned = [...new Set(classes.filter((c) => fam.owned.has(c)))];
   const present = new Set(owned);
   const explicit = fam.priority.find((k) => {
     const cls = fam.classOf[k];
     return cls !== null && present.has(cls);
   }) ?? null;
-  return { explicit, effective: explicit ?? vaultDefault, conflict: owned.length > 1, owned };
+  return { explicit, effective: explicit ?? fallback, conflict: owned.length > 1, owned };
 }
 
-export const describe = (classes: readonly string[], vaultDefault: Preset = THEME_DEFAULT): Description =>
-  describeIn(PRESENTATION, classes, vaultDefault);
+export const describe = (classes: readonly string[], fallback: Preset = THEME_DEFAULT): Description =>
+  describeIn(PRESENTATION, classes, fallback);
 
 export type Plan =
   | { kind: "noop" }

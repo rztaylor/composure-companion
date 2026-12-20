@@ -51,16 +51,16 @@ export interface InEffect<K extends string> {
 }
 
 /** What the note shows for one family, or null when its `cssclasses` can't be read. */
-export function effectiveIn<K extends string>(fam: Family<K>, raw: unknown, vaultDefault: K): InEffect<K> | null {
+export function effectiveIn<K extends string>(fam: Family<K>, raw: unknown, fallback: K): InEffect<K> | null {
   const parsed = parseCssClasses(raw);
   if (!parsed.ok) return null;
-  const d = describeIn(fam, parsed.classes, vaultDefault);
+  const d = describeIn(fam, parsed.classes, fallback);
   return { choice: d.effective, fromDefault: d.explicit === null && fam.classOf[d.effective] !== null };
 }
 
 /** A header button's tooltip: "Style: Everyday", "Width: Standard (default)", or just the family's name. */
-export function tooltipIn<K extends string>(fam: Family<K>, raw: unknown, vaultDefault: K): string {
-  const e = effectiveIn(fam, raw, vaultDefault);
+export function tooltipIn<K extends string>(fam: Family<K>, raw: unknown, fallback: K): string {
+  const e = effectiveIn(fam, raw, fallback);
   if (!e) return fam.name;
   return `${fam.name}: ${fam.label[e.choice]}${e.fromDefault ? " (default)" : ""}`;
 }
@@ -70,14 +70,14 @@ export function tooltipIn<K extends string>(fam: Family<K>, raw: unknown, vaultD
  * value. A choice with no class (Everyday, the vault's Properties setting) removes the family's classes; the
  * width menu has no such entry, and its command removes the class.
  */
-export function menuStateIn<K extends string>(fam: Family<K>, raw: unknown, vaultDefault: K): MenuState<K> {
+export function menuStateIn<K extends string>(fam: Family<K>, raw: unknown, fallback: K): MenuState<K> {
   const parsed = parseCssClasses(raw);
   const notes: string[] = [];
   let current: K | null = null;
   if (!parsed.ok) {
     notes.push("This note's cssclasses can't be changed here");
   } else {
-    const d = describeIn(fam, parsed.classes, vaultDefault);
+    const d = describeIn(fam, parsed.classes, fallback);
     current = d.effective;
     if (d.conflict && d.explicit) notes.push(`Several ${fam.conflictNoun} classes: ${fam.label[d.explicit]} is in effect`);
     if (parsed.form === "scalar" && parsed.classes.length > 1) {
@@ -93,18 +93,18 @@ export function menuStateIn<K extends string>(fam: Family<K>, raw: unknown, vaul
   return { entries, notes };
 }
 
-export const menuState = (raw: unknown, vaultDefault: Preset): MenuState => menuStateIn(PRESENTATION, raw, vaultDefault);
+export const menuState = (raw: unknown, fallback: Preset): MenuState => menuStateIn(PRESENTATION, raw, fallback);
 
 /**
  * The short notice after a choice: what is in place now, that nothing changed, or why nothing was written.
  * "default" is offered only for the width, where it is the note style's default width.
  */
-export function outcomeMessageIn<K extends string>(fam: Family<K>, plan: Plan, choice: K | "default", vaultDefault: K): string {
+export function outcomeMessageIn<K extends string>(fam: Family<K>, plan: Plan, choice: K | "default", fallback: K): string {
   if (plan.kind === "refuse") return plan.reason;
-  const named = choice === "default" ? `the note style's default (${fam.label[vaultDefault]})` : fam.label[choice];
+  const named = choice === "default" ? `the note style's default (${fam.label[fallback]})` : fam.label[choice];
   if (plan.kind === "noop") return `${fam.name} already ${named}; nothing changed`;
   return `${fam.name}: ${named}`;
 }
 
-export const outcomeMessage = (plan: Plan, choice: Preset, vaultDefault: Preset): string =>
-  outcomeMessageIn(PRESENTATION, plan, choice, vaultDefault);
+export const outcomeMessage = (plan: Plan, choice: Preset, fallback: Preset): string =>
+  outcomeMessageIn(PRESENTATION, plan, choice, fallback);

@@ -7,23 +7,23 @@ export const cachedCssClasses = (app: App, file: TFile): unknown =>
   app.metadataCache.getFileCache(file)?.frontmatter?.cssclasses as unknown;
 
 /**
- * Add one family's choices (note style or width) for `file` to a menu, under a label with the family's
+ * Add one family's choices (note style, width or Properties layout) for `file` to a menu, under a label with the family's
  * name (left out in a button's own menu). `file` is captured now: the choice writes to this note even if another note is active by the time
  * it is picked. `shownNotes` collects the notes already shown, so a note about the whole `cssclasses`
- * value appears once in a menu that holds both families.
+ * value appears once in a menu that holds several families.
  */
 export function addFamilyItems<K extends string>(
   app: App,
   menu: Menu,
   fam: Family<K>,
   file: TFile,
-  vaultDefault: K,
+  fallback: K,
   choose: (file: TFile, choice: K) => void,
   section?: string,
   shownNotes: Set<string> = new Set(),
   label = true,
 ): void {
-  const state = menuStateIn(fam, cachedCssClasses(app, file), vaultDefault);
+  const state = menuStateIn(fam, cachedCssClasses(app, file), fallback);
   if (label) {
     menu.addItem((item) => {
       item.setTitle(fam.name).setIsLabel(true);

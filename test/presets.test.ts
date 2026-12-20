@@ -89,8 +89,8 @@ const describeCases: Array<[string, string[], Preset | undefined, ReturnType<typ
   ["Technical and Portfolio, order irrelevant", [P, T], "editorial", { explicit: "portfolio", effective: "portfolio", conflict: true, owned: [P, T] }],
 ];
 
-for (const [name, classes, vaultDefault, expected] of describeCases) {
-  test(`describe: ${name}`, () => assert.deepEqual(describe(classes, vaultDefault), expected));
+for (const [name, classes, fallback, expected] of describeCases) {
+  test(`describe: ${name}`, () => assert.deepEqual(describe(classes, fallback), expected));
 }
 
 // ---------- planChange ----------
