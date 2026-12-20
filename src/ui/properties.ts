@@ -42,9 +42,11 @@ const SWITCH_CSS = `
  * body class, a switch on each Properties heading line, and folding when a note opens. Display only: it
  * never writes to a note. `detach` removes everything it added.
  */
+type SetViewData = (this: MarkdownView, data: string, clear: boolean) => void;
+
 export class PropertyDisplay {
-  private readonly lastFile = new WeakMap<MarkdownView, string>();
   private style: HTMLStyleElement | null = null;
+  private unhook: (() => void) | null = null;
 
   constructor(
     private readonly workspace: Workspace,
@@ -80,17 +82,47 @@ export class PropertyDisplay {
       .filter((view): view is MarkdownView => view instanceof MarkdownView);
   }
 
-  /** Fold Properties in views whose note changed since we last looked; add the switch where it is missing. */
+  /**
+   * Fold Properties each time a note is loaded into a view, and fold the notes open now.
+   *
+   * Obsidian loads a note after its `file-open` event and, in `setViewData(data, clear = true)`, sets the
+   * fold back to the note's saved state, so folding on the event loses that race. Folding straight after
+   * `setViewData` always comes last. `setViewData` is public API; `clear` is true only when a note is
+   * loaded, not when its text changes (1.15.1).
+   */
+  hookNoteLoads(): void {
+    if (this.unhook) return;
+    const proto = MarkdownView.prototype as unknown as { setViewData: SetViewData };
+    const original = proto.setViewData;
+    if (typeof original !== "function") return;
+    const foldOnLoad = (view: MarkdownView) => this.foldOnLoad(view);
+    let active = true;
+    const wrapper: SetViewData = function (data, clear) {
+      original.call(this, data, clear);
+      if (active && clear) foldOnLoad(this);
+    };
+    proto.setViewData = wrapper;
+    this.unhook = () => {
+      active = false;
+      // Put the original back unless another plugin wrapped ours since; then ours stays a pass-through.
+      if (proto.setViewData === wrapper) proto.setViewData = original;
+    };
+    if (this.settings.foldOnOpen) for (const view of this.markdownViews()) this.fold(view);
+  }
+
+  private foldOnLoad(view: MarkdownView): void {
+    if (this.settings.foldOnOpen) this.fold(view);
+  }
+
+  /** Without saving: Obsidian remembers the person's own folds, not ours. */
+  private fold(view: MarkdownView): void {
+    for (const editor of propertyEditors(view)) editor.setCollapse(true, false);
+  }
+
+  /** Add the switch where it is missing. */
   refresh(): void {
     if (!this.style) this.applyStyle();
     for (const view of this.markdownViews()) {
-      const path = view.file?.path;
-      if (path && this.lastFile.get(view) !== path) {
-        this.lastFile.set(view, path);
-        // Without saving: Obsidian remembers the person's own folds, not ours. (It saves the fold state
-        // itself when the note changes view while folded.)
-        if (this.settings.foldOnOpen) for (const editor of propertyEditors(view)) editor.setCollapse(true, false);
-      }
       for (const container of Array.from(view.containerEl.querySelectorAll<HTMLElement>(".metadata-container"))) {
         this.decorate(container);
       }
@@ -119,6 +151,8 @@ export class PropertyDisplay {
   }
 
   detach(): void {
+    this.unhook?.();
+    this.unhook = null;
     this.style?.remove();
     this.style = null;
     document.body.removeClass(SHOW_ALL_CLASS);

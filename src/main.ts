@@ -191,6 +191,7 @@ export default class ComposureCompanionPlugin extends Plugin {
     const refreshSoon = () => window.setTimeout(() => display.refresh(), 0);
     this.app.workspace.onLayoutReady(() => {
       display.update(this.propertySettings);
+      display.hookNoteLoads();
       this.registerEvent(this.app.workspace.on("file-open", refreshSoon));
       this.registerEvent(this.app.workspace.on("layout-change", refreshSoon));
       this.registerEvent(this.app.workspace.on("active-leaf-change", refreshSoon));
