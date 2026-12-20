@@ -4,8 +4,6 @@
 /** Everyday is the note style of a note with no style class (Composure COM-92); it has no class of its own. */
 export const PRESETS = ["everyday", "technical", "editorial", "portfolio"] as const;
 export type Preset = (typeof PRESETS)[number];
-/** A note style, or "default" (remove the style class), which is the same as Everyday. */
-export type Choice = Preset | "default";
 
 /** Each note style's class; Everyday's is none: choosing it removes the style class. */
 export const PRESET_CLASS: Readonly<Record<Preset, string | null>> = {
@@ -227,7 +225,7 @@ export function planChangeIn<K extends string>(fam: Family<K>, raw: unknown, cho
 }
 
 /** `planChangeIn` for the note style. */
-export const planChange = (raw: unknown, choice: Choice): Plan => planChangeIn(PRESENTATION, raw, choice);
+export const planChange = (raw: unknown, choice: Preset): Plan => planChangeIn(PRESENTATION, raw, choice);
 
 /**
  * Carry out a plan on a frontmatter object, as `FileManager.processFrontMatter`'s callback receives it.

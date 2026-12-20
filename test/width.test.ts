@@ -37,15 +37,15 @@ test("choosing a width changes only width classes", () => {
   assert.deepEqual(planChangeIn(WIDTH, undefined, "standard"), { kind: "write", next: [S], removed: [], added: S });
 });
 
-test("Use default width removes only width classes", () => {
+test("the note style's default width (\"default\") removes only width classes", () => {
   assert.deepEqual(planChangeIn(WIDTH, [T, W], "default"), { kind: "write", next: [T], removed: [W], added: null });
   assert.deepEqual(planChangeIn(WIDTH, [W], "default"), { kind: "write", next: undefined, removed: [W], added: null });
   assert.deepEqual(planChangeIn(WIDTH, [T], "default"), { kind: "noop" });
 });
 
-test("presentation and width are independent", () => {
+test("note style and width are independent", () => {
   assert.deepEqual(planChange([W, "composure-editorial"], "technical"), { kind: "write", next: [W, T], removed: ["composure-editorial"], added: T });
-  assert.deepEqual(planChange([W], "default"), { kind: "noop" });
+  assert.deepEqual(planChange([W], "everyday"), { kind: "noop" });
   const fm: Record<string, unknown> = { cssclasses: [T] };
   const plan = planChangeIn(WIDTH, fm.cssclasses, "full");
   applyPlan(fm, plan);

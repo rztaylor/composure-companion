@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { effectiveIn, menuState, outcomeMessage, PRESET_LABEL, tooltipIn, type MenuState } from "../src/core/menu.ts";
-import { PRESENTATION, type Choice, type Preset } from "../src/core/presets.ts";
+import { PRESENTATION, type Preset } from "../src/core/presets.ts";
 
 const T = "composure-technical";
 const E = "composure-editorial";
@@ -71,7 +71,7 @@ test("tooltips name the style in effect; Everyday is shown without (default)", (
 // ---------- outcome messages ----------
 
 test("messages after a write, a no-op and a refusal", () => {
-  const cases: Array<[Parameters<typeof outcomeMessage>[0], Choice, string]> = [
+  const cases: Array<[Parameters<typeof outcomeMessage>[0], Preset, string]> = [
     [{ kind: "write", next: [T], removed: [], added: T }, "technical", "Style: Technical"],
     [{ kind: "write", next: [E], removed: [], added: E }, "editorial", "Style: Editorial"],
     [{ kind: "write", next: undefined, removed: [T], added: null }, "everyday", "Style: Everyday"],

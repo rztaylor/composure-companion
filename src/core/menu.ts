@@ -1,7 +1,7 @@
 // What the note style, width and Properties layout menus and buttons show and what the plugin says after a choice.
 // Pure logic: the Obsidian side passes in the note's `cssclasses` value and the body classes.
 
-import { describeIn, parseCssClasses, PRESENTATION, WIDTH_DEFAULT, WIDTHS, type Choice, type Family, type Plan, type Preset, type Width } from "./presets.ts";
+import { describeIn, parseCssClasses, PRESENTATION, WIDTH_DEFAULT, WIDTHS, type Family, type Plan, type Preset, type Width } from "./presets.ts";
 
 export const PRESET_LABEL: Readonly<Record<Preset, string>> = PRESENTATION.label;
 
@@ -106,5 +106,5 @@ export function outcomeMessageIn<K extends string>(fam: Family<K>, plan: Plan, c
   return `${fam.name}: ${named}`;
 }
 
-export const outcomeMessage = (plan: Plan, choice: Choice, vaultDefault: Preset): string =>
+export const outcomeMessage = (plan: Plan, choice: Preset, vaultDefault: Preset): string =>
   outcomeMessageIn(PRESENTATION, plan, choice, vaultDefault);
