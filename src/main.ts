@@ -1,9 +1,9 @@
 import { MarkdownView, Menu, Plugin, TFile } from "obsidian";
 import { tooltipIn } from "./core/menu.ts";
 import { normalizePropertySettings, type PropertySettings } from "./core/properties.ts";
-import { PRESENTATION, WIDTH, type Family, type Preset, type Width } from "./core/presets.ts";
+import { PRESENTATION, PROPERTIES, WIDTH, type Family, type Preset, type PropertiesLayout, type Width } from "./core/presets.ts";
 import { normalizeThemeValues, withValue, type ThemeValues } from "./core/themeSettings.ts";
-import { readVaultDefault, readWidthDefault } from "./ui/env.ts";
+import { readWidthDefault } from "./ui/env.ts";
 import { addBlockItems, addImageItems, BlockOptionsModal, optionsAt } from "./ui/blocks.ts";
 import { BUTTON_CSS, BUTTONS_OFF_CLASS, livePreviewButtons } from "./ui/blockButtons.ts";
 import { chooseForSeveral } from "./ui/bulk.ts";
@@ -47,12 +47,15 @@ export default class ComposureCompanionPlugin extends Plugin {
     this.blockButtons = data?.blockButtons !== false;
     this.themeValues = normalizeThemeValues(data?.theme);
     this.setUpThemeSettings();
-    this.addChoiceCommands(PRESENTATION, "", this.styleDefault, (label, choice) =>
-      choice === "default" ? "Use default note style" : `Set note style: ${label}`,
+    this.addChoiceCommands(PRESENTATION, "", this.styleDefault, (label) => `Set note style: ${label}`);
+    this.addChoiceCommands(
+      WIDTH,
+      "width-",
+      this.widthDefault,
+      (label, choice) => (choice === "default" ? "Use the note style's default width" : `Set width: ${label}`),
+      true,
     );
-    this.addChoiceCommands(WIDTH, "width-", this.widthDefault, (label, choice) =>
-      choice === "default" ? "Use default width" : `Set width: ${label}`,
-    );
+    this.addChoiceCommands(PROPERTIES, "properties-", this.propertiesDefault, (label) => `Set Properties layout: ${label}`);
     this.addChooseCommand();
     this.addCommand({
       id: "choose-tables-embeds",
@@ -140,13 +143,13 @@ export default class ComposureCompanionPlugin extends Plugin {
     });
   }
 
-  /** "Style: Technical", "Width: Standard (default)", or the plain name when the view has no note. */
+  /** "Style: Everyday", "Width: Standard (default)", or the plain name when the view has no note. */
   private buttonLabel(view: MarkdownView, id: ButtonId): string {
     const file = view.file;
     const fam = id === "style" ? PRESENTATION : WIDTH;
     if (!isMarkdown(file)) return fam.name;
     const raw = cachedCssClasses(this.app, file);
-    return id === "style" ? tooltipIn(PRESENTATION, raw, readVaultDefault()) : tooltipIn(WIDTH, raw, readWidthDefault(raw));
+    return id === "style" ? tooltipIn(PRESENTATION, raw, PRESENTATION.themeDefault) : tooltipIn(WIDTH, raw, readWidthDefault(raw));
   }
 
   private async save(): Promise<void> {
@@ -238,17 +241,19 @@ export default class ComposureCompanionPlugin extends Plugin {
   }
 
   /**
-   * "Use default note style", "Set note style: Technical", …, and "Use default width", "Set width:
-   * Standard", … The "Use default" commands are the way to remove a class; the menus have no such item.
-   * Command ids are unchanged: `use-default`, `use-technical`, …; `use-width-default`, `use-width-standard`, …
+   * "Set note style: Everyday", "Set note style: Technical", …; "Use the note style's default width", "Set width:
+   * Standard", …; "Set Properties layout: Vault setting", … Everyday and Vault setting remove their family's class;
+   * the width has a separate "default" command (`withDefault`), as its menu has no such item.
+   * Ids: `use-everyday`, `use-technical`, …; `use-width-default`, `use-width-standard`, …; `use-properties-vault`, …
    */
   private addChoiceCommands<K extends string>(
     fam: Family<K>,
     idPrefix: string,
     readDefault: (file: TFile) => K,
     nameOf: (label: string, choice: K | "default") => string,
+    withDefault = false,
   ): void {
-    const choices: Array<K | "default"> = ["default", ...fam.keys];
+    const choices: Array<K | "default"> = withDefault ? ["default", ...fam.keys] : [...fam.keys];
     for (const choice of choices) {
       const label = choice === "default" ? "default" : fam.label[choice];
       this.addCommand({
@@ -278,8 +283,10 @@ export default class ComposureCompanionPlugin extends Plugin {
     });
   }
 
-  /** The vault's default note style; the same for every note. */
-  private readonly styleDefault = (_file: TFile): Preset => readVaultDefault();
+  /** A note without a style class is Everyday. */
+  private readonly styleDefault = (_file: TFile): Preset => PRESENTATION.themeDefault;
+  /** A note without a Properties class follows the vault's Properties display setting. */
+  private readonly propertiesDefault = (_file: TFile): PropertiesLayout => PROPERTIES.themeDefault;
   /** The width `file` follows without a width class: its note style's default width (CCP-27). */
   private readonly widthDefault = (file: TFile): Width => readWidthDefault(cachedCssClasses(this.app, file));
 
@@ -288,11 +295,14 @@ export default class ComposureCompanionPlugin extends Plugin {
     return isMarkdown(file) ? file : null;
   }
 
-  /** One button's menu: that family's choices only, under the button. */
+  /** One button's menu, under the button: the note styles, the Properties layout and Tables and embeds; or the widths. */
   private openButtonMenu(id: ButtonId, view: MarkdownView, file: TFile, anchor: HTMLElement): void {
     const menu = new Menu();
     if (id === "style") {
-      this.addFamily(menu, PRESENTATION, this.styleDefault, file, undefined, new Set(), false);
+      const shown = new Set<string>();
+      this.addFamily(menu, PRESENTATION, this.styleDefault, file, undefined, shown, false);
+      menu.addSeparator();
+      this.addFamily(menu, PROPERTIES, this.propertiesDefault, file, undefined, shown);
       menu.addSeparator();
       menu.addItem((item) => item.setTitle("Tables and embeds…").setIcon("table").onClick(() => this.openPanel(view, file)));
     } else this.addFamily(menu, WIDTH, this.widthDefault, file, undefined, new Set(), false);
