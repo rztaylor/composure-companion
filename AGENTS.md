@@ -32,3 +32,11 @@ Work is tracked on the user's Flashheart board, project key `CCP`. Use the `flas
 - Set the ticket's `pr` when a pull request is opened. Pull requests are stacked: each ticket's branch is based on the previous ticket's branch until that merges.
 - Ask questions that need the user's decision with `ask_human`, not only in chat.
 - Never move a ticket to done.
+
+### From a Composure session
+
+Plugin work usually runs from the Composure Claude environment, where this repository is an added folder beside the theme (owner, 2026-12-20). There, Claude loads only Composure's instructions, which send it here first. Read this file and `.agents/facts/*.md` before changing anything here. The rules above still apply to this repository's files, with these differences:
+
+- Flashheart takes the project from the session's main folder, Composure. Give `project: "CCP"` to `create_ticket` and `list_tickets`, and use the `CCP-` id with every other tool. After `claim`, set the ticket's `branch` to this repository's branch. Edits here do not appear in the board's activity.
+- Branches, commits and pull requests are made in this repository (`git -C ../composure-companion …`, or `cd` here first). A change to the theme and the plugin is two pull requests, one per repository, that link each other.
+- A worktree session does not isolate this folder, so only one session at a time changes it.
