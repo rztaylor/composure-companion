@@ -1,9 +1,9 @@
 import { MarkdownView, Menu, Plugin, TFile } from "obsidian";
 import { tooltipIn } from "./core/menu.ts";
 import { normalizePropertySettings, type PropertySettings } from "./core/properties.ts";
-import { PRESENTATION, WIDTH, type Family, type Preset, type Width } from "./core/presets.ts";
+import { PRESENTATION, PROPERTIES, WIDTH, type Family, type Preset, type PropertiesLayout, type Width } from "./core/presets.ts";
 import { normalizeThemeValues, withValue, type ThemeValues } from "./core/themeSettings.ts";
-import { readVaultDefault, readWidthDefault } from "./ui/env.ts";
+import { readWidthDefault } from "./ui/env.ts";
 import { addBlockItems, addImageItems, BlockOptionsModal, optionsAt } from "./ui/blocks.ts";
 import { BUTTON_CSS, BUTTONS_OFF_CLASS, livePreviewButtons } from "./ui/blockButtons.ts";
 import { chooseForSeveral } from "./ui/bulk.ts";
@@ -19,6 +19,18 @@ const isMarkdown = (file: unknown): file is TFile => file instanceof TFile && fi
 
 type ButtonId = "style" | "width";
 
+/**
+ * A family as the menus and commands use it: its classes, and the choice a note without one of them follows
+ * (`fallback`, read only to tick the menus and name tooltips and notices; writes never depend on it).
+ */
+interface Picker<K extends string> {
+  readonly fam: Family<K>;
+  readonly fallback: (file: TFile) => K;
+}
+
+/** A family whose notes without a class follow the family's own default, the same for every note. */
+const fixedPicker = <K extends string>(fam: Family<K>): Picker<K> => ({ fam, fallback: () => fam.themeDefault });
+
 /** The two header buttons, left to right. */
 const BUTTONS: readonly ActionSpec<ButtonId>[] = [
   { id: "style", icon: "swatch-book", title: "Style" },
@@ -26,7 +38,7 @@ const BUTTONS: readonly ActionSpec<ButtonId>[] = [
 ];
 
 /**
- * Composure Companion: picks a note's Composure note style and width by editing its `cssclasses`.
+ * Composure Companion: picks a note's Composure note style, width and Properties layout by editing its `cssclasses`.
  * The rules are in `core/`; this class only wires them into Obsidian. It writes nothing on load or when a
  * note is opened: every write starts from an explicit choice, for the note captured when the menu opened.
  * The Properties display rules only change what is shown; they never write to a note.
@@ -47,12 +59,14 @@ export default class ComposureCompanionPlugin extends Plugin {
     this.blockButtons = data?.blockButtons !== false;
     this.themeValues = normalizeThemeValues(data?.theme);
     this.setUpThemeSettings();
-    this.addChoiceCommands(PRESENTATION, "", this.styleDefault, (label, choice) =>
-      choice === "default" ? "Use default note style" : `Set note style: ${label}`,
+    this.addChoiceCommands(this.style, "", (label) => `Set note style: ${label}`);
+    this.addChoiceCommands(
+      this.width,
+      "width-",
+      (label, choice) => (choice === "default" ? "Use the note style's default width" : `Set width: ${label}`),
+      true,
     );
-    this.addChoiceCommands(WIDTH, "width-", this.widthDefault, (label, choice) =>
-      choice === "default" ? "Use default width" : `Set width: ${label}`,
-    );
+    this.addChoiceCommands(this.properties, "properties-", (label) => `Set Properties layout: ${label}`);
     this.addChooseCommand();
     this.addCommand({
       id: "choose-tables-embeds",
@@ -140,13 +154,12 @@ export default class ComposureCompanionPlugin extends Plugin {
     });
   }
 
-  /** "Style: Technical", "Width: Standard (default)", or the plain name when the view has no note. */
+  /** "Style: Everyday", "Width: Standard (default)", or the plain name when the view has no note. */
   private buttonLabel(view: MarkdownView, id: ButtonId): string {
     const file = view.file;
-    const fam = id === "style" ? PRESENTATION : WIDTH;
-    if (!isMarkdown(file)) return fam.name;
-    const raw = cachedCssClasses(this.app, file);
-    return id === "style" ? tooltipIn(PRESENTATION, raw, readVaultDefault()) : tooltipIn(WIDTH, raw, readWidthDefault(raw));
+    const label = <K extends string>({ fam, fallback }: Picker<K>) =>
+      isMarkdown(file) ? tooltipIn(fam, cachedCssClasses(this.app, file), fallback(file)) : fam.name;
+    return id === "style" ? label(this.style) : label(this.width);
   }
 
   private async save(): Promise<void> {
@@ -238,17 +251,19 @@ export default class ComposureCompanionPlugin extends Plugin {
   }
 
   /**
-   * "Use default note style", "Set note style: Technical", …, and "Use default width", "Set width:
-   * Standard", … The "Use default" commands are the way to remove a class; the menus have no such item.
-   * Command ids are unchanged: `use-default`, `use-technical`, …; `use-width-default`, `use-width-standard`, …
+   * "Set note style: Everyday", "Set note style: Technical", …; "Use the note style's default width", "Set width:
+   * Standard", …; "Set Properties layout: Vault setting", … Everyday and Vault setting remove their family's class;
+   * the width has a separate "default" command (`withDefault`), as its menu has no such item.
+   * Ids: `use-everyday`, `use-technical`, …; `use-width-default`, `use-width-standard`, …; `use-properties-vault`, …
    */
   private addChoiceCommands<K extends string>(
-    fam: Family<K>,
+    picker: Picker<K>,
     idPrefix: string,
-    readDefault: (file: TFile) => K,
     nameOf: (label: string, choice: K | "default") => string,
+    withDefault = false,
   ): void {
-    const choices: Array<K | "default"> = ["default", ...fam.keys];
+    const { fam } = picker;
+    const choices: Array<K | "default"> = withDefault ? ["default", ...fam.keys] : [...fam.keys];
     for (const choice of choices) {
       const label = choice === "default" ? "default" : fam.label[choice];
       this.addCommand({
@@ -257,7 +272,7 @@ export default class ComposureCompanionPlugin extends Plugin {
         checkCallback: (checking) => {
           const file = this.activeMarkdownFile();
           if (!file) return false;
-          if (!checking) void chooseAndNotify(this.app, fam, file, choice, readDefault(file));
+          if (!checking) this.choose(picker, file, choice);
           return true;
         },
       });
@@ -278,24 +293,34 @@ export default class ComposureCompanionPlugin extends Plugin {
     });
   }
 
-  /** The vault's default note style; the same for every note. */
-  private readonly styleDefault = (_file: TFile): Preset => readVaultDefault();
+  /** A note without a style class is Everyday. */
+  private readonly style: Picker<Preset> = fixedPicker(PRESENTATION);
+  /** A note without a Properties class follows the vault's Properties display setting. */
+  private readonly properties: Picker<PropertiesLayout> = fixedPicker(PROPERTIES);
   /** The width `file` follows without a width class: its note style's default width (CCP-27). */
-  private readonly widthDefault = (file: TFile): Width => readWidthDefault(cachedCssClasses(this.app, file));
+  private readonly width: Picker<Width> = { fam: WIDTH, fallback: (file) => readWidthDefault(cachedCssClasses(this.app, file)) };
+
+  /** Write `choice` to exactly `file`, then say what happened. */
+  private choose<K extends string>({ fam, fallback }: Picker<K>, file: TFile, choice: K | "default"): void {
+    void chooseAndNotify(this.app, fam, file, choice, fallback(file));
+  }
 
   private activeMarkdownFile(): TFile | null {
     const file = this.app.workspace.getActiveViewOfType(MarkdownView)?.file;
     return isMarkdown(file) ? file : null;
   }
 
-  /** One button's menu: that family's choices only, under the button. */
+  /** One button's menu, under the button: the note styles, the Properties layout and Tables and embeds; or the widths. */
   private openButtonMenu(id: ButtonId, view: MarkdownView, file: TFile, anchor: HTMLElement): void {
     const menu = new Menu();
     if (id === "style") {
-      this.addFamily(menu, PRESENTATION, this.styleDefault, file, undefined, new Set(), false);
+      const shown = new Set<string>();
+      this.addFamily(menu, this.style, file, undefined, shown, false);
+      menu.addSeparator();
+      this.addFamily(menu, this.properties, file, undefined, shown);
       menu.addSeparator();
       menu.addItem((item) => item.setTitle("Tables and embeds…").setIcon("table").onClick(() => this.openPanel(view, file)));
-    } else this.addFamily(menu, WIDTH, this.widthDefault, file, undefined, new Set(), false);
+    } else this.addFamily(menu, this.width, file, undefined, new Set(), false);
     this.showUnder(menu, anchor);
   }
 
@@ -322,22 +347,21 @@ export default class ComposureCompanionPlugin extends Plugin {
 
   private addFamily<K extends string>(
     menu: Menu,
-    fam: Family<K>,
-    readDefault: (file: TFile) => K,
+    picker: Picker<K>,
     file: TFile,
     section: string | undefined,
     shown: Set<string>,
     label = true,
   ): void {
-    const choose = (f: TFile, c: K) => void chooseAndNotify(this.app, fam, f, c, readDefault(f));
-    addFamilyItems(this.app, menu, fam, file, readDefault(file), choose, section, shown, label);
+    const choose = (f: TFile, c: K) => this.choose(picker, f, c);
+    addFamilyItems(this.app, menu, picker.fam, file, picker.fallback(file), choose, section, shown, label);
   }
 
   /** The note style choices, then the width choices, for `file`, each under its label. */
   private addAllItems(menu: Menu, file: TFile, section?: string): void {
     const shown = new Set<string>();
-    this.addFamily(menu, PRESENTATION, this.styleDefault, file, section, shown);
+    this.addFamily(menu, this.style, file, section, shown);
     if (!section) menu.addSeparator();
-    this.addFamily(menu, WIDTH, this.widthDefault, file, section, shown);
+    this.addFamily(menu, this.width, file, section, shown);
   }
 }

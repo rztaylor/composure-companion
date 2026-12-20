@@ -37,15 +37,15 @@ test("choosing a width changes only width classes", () => {
   assert.deepEqual(planChangeIn(WIDTH, undefined, "standard"), { kind: "write", next: [S], removed: [], added: S });
 });
 
-test("Use default width removes only width classes", () => {
+test("the note style's default width (\"default\") removes only width classes", () => {
   assert.deepEqual(planChangeIn(WIDTH, [T, W], "default"), { kind: "write", next: [T], removed: [W], added: null });
   assert.deepEqual(planChangeIn(WIDTH, [W], "default"), { kind: "write", next: undefined, removed: [W], added: null });
   assert.deepEqual(planChangeIn(WIDTH, [T], "default"), { kind: "noop" });
 });
 
-test("presentation and width are independent", () => {
+test("note style and width are independent", () => {
   assert.deepEqual(planChange([W, "composure-editorial"], "technical"), { kind: "write", next: [W, T], removed: ["composure-editorial"], added: T });
-  assert.deepEqual(planChange([W], "default"), { kind: "noop" });
+  assert.deepEqual(planChange([W], "everyday"), { kind: "noop" });
   const fm: Record<string, unknown> = { cssclasses: [T] };
   const plan = planChangeIn(WIDTH, fm.cssclasses, "full");
   applyPlan(fm, plan);
@@ -57,8 +57,11 @@ test("unsupported values are refused for widths too", () => {
   assert.equal(planChangeIn(WIDTH, "a, b", "wide").kind, "refuse");
 });
 
-test("each note style's own default width: Technical Wider, Editorial and Portfolio Standard", () => {
-  assert.deepEqual(WIDTH_DEFAULT, { technical: "wide", editorial: "standard", portfolio: "standard" });
+test("each note style's own default width: Technical Wider, Everyday, Editorial and Portfolio Standard", () => {
+  assert.deepEqual(WIDTH_DEFAULT, { everyday: "standard", technical: "wide", editorial: "standard", portfolio: "standard" });
+  assert.equal(widthDefaultFrom([], true, "everyday"), "standard");
+  assert.equal(widthDefaultFrom(["composure-width-everyday-full"], true, "everyday"), "full");
+  assert.equal(widthDefaultFrom(["composure-width-everyday-full"], true, "editorial"), "standard");
   assert.equal(WIDTH.themeDefault, WIDTH_DEFAULT[PRESENTATION.themeDefault]);
   assert.equal(widthDefaultFrom([], true, "technical"), "wide");
   assert.equal(widthDefaultFrom([], true, "editorial"), "standard");
@@ -86,18 +89,18 @@ test("a note's default width follows its effective note style", () => {
   assert.equal(noteWidthDefault([], true, [T]), "wide");
   assert.equal(noteWidthDefault([], true, ["composure-editorial"]), "standard");
   assert.equal(noteWidthDefault([], true, "composure-portfolio"), "standard");
-  // No style class: the vault's default note style.
+  // No style class: Everyday's width. The removed Default note style's classes are no longer read.
   assert.equal(noteWidthDefault([], true, undefined), "standard");
-  assert.equal(noteWidthDefault(["composure-default-technical"], true, []), "wide");
-  assert.equal(noteWidthDefault(["composure-default-technical"], true, ["x", W]), "wide");
-  assert.equal(noteWidthDefault(["composure-default-technical", "composure-width-technical-full"], true, null), "full");
-  // Its own class wins over the default note style; several follow the theme's priority (Portfolio first).
-  assert.equal(noteWidthDefault(["composure-default-technical"], true, ["composure-editorial"]), "standard");
+  assert.equal(noteWidthDefault(["composure-default-technical"], true, []), "standard");
+  assert.equal(noteWidthDefault(["composure-width-everyday-wide"], true, ["x", W]), "wide");
+  assert.equal(noteWidthDefault(["composure-width-technical-full"], true, null), "standard");
+  assert.equal(noteWidthDefault(["composure-width-everyday-full"], true, null), "full");
+  // Several style classes follow the theme's priority (Portfolio first).
   assert.equal(noteWidthDefault([], true, [T, "composure-portfolio"]), "standard");
-  // Unreadable cssclasses: the default note style's width.
-  assert.equal(noteWidthDefault(["composure-default-technical"], true, 3), "wide");
-  // Not active: Editorial is the default style, Technical still opens Wider.
-  assert.equal(noteWidthDefault(["composure-default-technical"], false, []), "standard");
+  // Unreadable cssclasses: Everyday's width.
+  assert.equal(noteWidthDefault(["composure-width-everyday-full"], true, 3), "full");
+  // Not active: the theme's own defaults, Technical still opens Wider.
+  assert.equal(noteWidthDefault(["composure-width-everyday-full"], false, []), "standard");
   assert.equal(noteWidthDefault([], false, [T]), "wide");
 });
 
@@ -137,7 +140,7 @@ test("several width classes are a conflict, shown and not repaired", () => {
 
 test("width notices", () => {
   assert.equal(outcomeMessageIn(WIDTH, { kind: "write", next: [W], removed: [], added: W }, "wide", "standard"), "Width: Wider");
-  assert.equal(outcomeMessageIn(WIDTH, { kind: "noop" }, "full", "standard"), "Already Full width; nothing changed");
-  assert.equal(outcomeMessageIn(WIDTH, { kind: "write", next: undefined, removed: [W], added: null }, "default", "standard"), "Width: default (Standard)");
-  assert.equal(outcomeMessageIn(WIDTH, { kind: "noop" }, "default", "wide"), "Already the default (Wider); nothing changed");
+  assert.equal(outcomeMessageIn(WIDTH, { kind: "noop" }, "full", "standard"), "Width already Full width; nothing changed");
+  assert.equal(outcomeMessageIn(WIDTH, { kind: "write", next: undefined, removed: [W], added: null }, "default", "standard"), "Width: the note style's default (Standard)");
+  assert.equal(outcomeMessageIn(WIDTH, { kind: "noop" }, "default", "wide"), "Width already the note style's default (Wider); nothing changed");
 });

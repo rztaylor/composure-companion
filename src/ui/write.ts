@@ -46,10 +46,10 @@ export async function writeChoice<K extends string>(app: App, fam: Family<K>, fi
 
 const NOT_CHANGED = "The note was not changed.";
 
-export function messageFor<K extends string>(fam: Family<K>, result: WriteResult, choice: K | "default", vaultDefault: K): string {
+export function messageFor<K extends string>(fam: Family<K>, result: WriteResult, choice: K | "default", fallback: K): string {
   switch (result.kind) {
     case "done":
-      return outcomeMessageIn(fam, result.plan, choice, vaultDefault);
+      return outcomeMessageIn(fam, result.plan, choice, fallback);
     case "gone":
       return `The note was deleted or is no longer in the vault. ${NOT_CHANGED}`;
     case "yaml":
@@ -65,11 +65,11 @@ export async function chooseAndNotify<K extends string>(
   fam: Family<K>,
   file: TFile,
   choice: K | "default",
-  vaultDefault: K,
+  fallback: K,
 ): Promise<WriteResult> {
   const result = await writeChoice(app, fam, file, choice);
   const ok = result.kind === "done" && result.plan.kind !== "refuse";
-  new Notice(messageFor(fam, result, choice, vaultDefault), ok ? 2500 : 8000);
+  new Notice(messageFor(fam, result, choice, fallback), ok ? 2500 : 8000);
   return result;
 }
 

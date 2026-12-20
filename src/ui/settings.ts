@@ -136,7 +136,8 @@ export class CompanionSettingTab extends PluginSettingTab {
       d.setValue(value).onChange((v) => onChange(v as PropertyRule));
     };
 
-    const properties = group(containerEl, "Properties");
+    // Not "Properties": the theme's Properties section (Properties display) is above, from the contract.
+    const properties = group(containerEl, "Folding and hiding properties");
     properties((row) =>
       row
         .setName("Fold properties when a note opens")

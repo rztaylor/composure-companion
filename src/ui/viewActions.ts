@@ -17,7 +17,7 @@ export const ACTION_CLASS = "composure-companion-action";
  *
  * `addAction` puts each new button first, so the specs are added in reverse to show them in the given
  * order. `labelOf` gives each button's tooltip and accessible label; it is asked again on `refreshLabels`
- * and when the pointer or keyboard focus reaches the button, so it follows the note and the vault default.
+ * and when the pointer or keyboard focus reaches the button, so it follows the note and its default.
  */
 export class ViewActions<Id extends string> {
   private readonly actions = new WeakMap<MarkdownView, Map<Id, HTMLElement>>();

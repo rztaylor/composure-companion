@@ -1,18 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  OWNED_CLASSES, PRESETS, PRESET_CLASS, applyPlan, describe, isOwned, parseCssClasses, planChange,
-  type Choice, type Plan, type Preset,
+  OWNED_CLASSES, PRESENTATION, PRESETS, PRESET_CLASS, PROPERTIES, WIDTH, applyPlan, describe, isOwned, parseCssClasses,
+  planChange, planChangeIn, type Family, type Plan, type Preset,
 } from "../src/core/presets.ts";
 
 const T = "composure-technical";
 const E = "composure-editorial";
 const P = "composure-portfolio";
 
-test("the plugin owns exactly the three Composure classes", () => {
-  assert.deepEqual([...PRESETS], ["technical", "editorial", "portfolio"]);
+test("four note styles; the plugin owns exactly the three style classes, and Everyday has none", () => {
+  assert.deepEqual([...PRESETS], ["everyday", "technical", "editorial", "portfolio"]);
   assert.deepEqual([...OWNED_CLASSES].sort(), [E, P, T]);
   assert.equal(PRESET_CLASS.technical, T);
+  assert.equal(PRESET_CLASS.everyday, null);
+  // The removed Default note style's classes, and a would-be Everyday class, are not the plugin's.
+  assert.equal(isOwned("composure-everyday"), false);
   for (const c of [T, E, P]) assert.equal(isOwned(c), true, c);
   // Class names are case-sensitive, as in CSS: these are unrelated classes.
   for (const c of ["Composure-Technical", "COMPOSURE-PORTFOLIO", "composure-technical ", "composure-default-technical", "composure", ""]) {
@@ -73,10 +76,10 @@ test("parse does not mutate the value it reads", () => {
 // ---------- describe ----------
 
 const describeCases: Array<[string, string[], Preset | undefined, ReturnType<typeof describe>]> = [
-  ["nothing", [], undefined, { explicit: null, effective: "editorial", conflict: false, owned: [] }],
-  ["unrelated only", ["wide"], undefined, { explicit: null, effective: "editorial", conflict: false, owned: [] }],
-  ["nothing under a Technical vault default", [], "technical", { explicit: null, effective: "technical", conflict: false, owned: [] }],
-  ["explicit Editorial beats a Technical default", [E], "technical", { explicit: "editorial", effective: "editorial", conflict: false, owned: [E] }],
+  ["nothing: Everyday", [], undefined, { explicit: null, effective: "everyday", conflict: false, owned: [] }],
+  ["unrelated only: Everyday", ["wide"], undefined, { explicit: null, effective: "everyday", conflict: false, owned: [] }],
+  ["nothing, following a Technical fallback", [], "technical", { explicit: null, effective: "technical", conflict: false, owned: [] }],
+  ["explicit Editorial beats a Technical fallback", [E], "technical", { explicit: "editorial", effective: "editorial", conflict: false, owned: [E] }],
   ["Technical", ["a", T], undefined, { explicit: "technical", effective: "technical", conflict: false, owned: [T] }],
   ["same class twice is not a conflict", [T, T], undefined, { explicit: "technical", effective: "technical", conflict: false, owned: [T] }],
   ["wrong case is not owned", ["Composure-Portfolio", E], undefined, { explicit: "editorial", effective: "editorial", conflict: false, owned: [E] }],
@@ -86,8 +89,8 @@ const describeCases: Array<[string, string[], Preset | undefined, ReturnType<typ
   ["Technical and Portfolio, order irrelevant", [P, T], "editorial", { explicit: "portfolio", effective: "portfolio", conflict: true, owned: [P, T] }],
 ];
 
-for (const [name, classes, vaultDefault, expected] of describeCases) {
-  test(`describe: ${name}`, () => assert.deepEqual(describe(classes, vaultDefault), expected));
+for (const [name, classes, fallback, expected] of describeCases) {
+  test(`describe: ${name}`, () => assert.deepEqual(describe(classes, fallback), expected));
 }
 
 // ---------- planChange ----------
@@ -95,8 +98,22 @@ for (const [name, classes, vaultDefault, expected] of describeCases) {
 const write = (next: string[] | undefined, removed: string[], added: string | null): Plan => ({ kind: "write", next, removed, added });
 const NOOP: Plan = { kind: "noop" };
 
-const planCases: Array<[string, unknown, Choice, Plan]> = [
-  // Choosing a presentation
+const planCases: Array<[string, unknown, Preset, Plan]> = [
+  // Choosing Everyday removes the style class; with none to remove it writes nothing
+  ["Everyday on missing", undefined, "everyday", NOOP],
+  ["Everyday on empty value", null, "everyday", NOOP],
+  ["Everyday on empty list", [], "everyday", NOOP],
+  ["Everyday on empty string", "", "everyday", NOOP],
+  ["Everyday on unrelated only", ["a", "composure-wide"], "everyday", NOOP],
+  ["Everyday on an unrelated one-class scalar", "wide", "everyday", NOOP],
+  ["Everyday on an unrelated multi-token scalar is a no-op (nothing owned)", "a b", "everyday", NOOP],
+  ["Everyday removes the last class: property removed", [T], "everyday", write(undefined, [T], null)],
+  ["Everyday removes the only scalar class", T, "everyday", write(undefined, [T], null)],
+  ["Everyday removes duplicates of owned classes", [T, T], "everyday", write(undefined, [T], null)],
+  ["Everyday keeps unrelated and other families in order", ["a", E, "composure-wide"], "everyday", write(["a", "composure-wide"], [E], null)],
+  ["Everyday clears a conflict", [P, "a", T], "everyday", write(["a"], [P, T], null)],
+  ["Everyday on a scalar with several classes", `a ${P} b`, "everyday", write(["a", "b"], [P], null)],
+  // Choosing a note style with a class
   ["missing + Technical", undefined, "technical", write([T], [], T)],
   ["empty + Technical", null, "technical", write([T], [], T)],
   ["empty list + Portfolio", [], "portfolio", write([P], [], P)],
@@ -106,7 +123,7 @@ const planCases: Array<[string, unknown, Choice, Plan]> = [
   ["replace at the start", [E, "a", "b"], "portfolio", write([P, "a", "b"], [E], P)],
   ["replace at the end", ["a", "b", P], "editorial", write(["a", "b", E], [P], E)],
   ["unrelated duplicates and case survive", ["x", "Composure-Technical", E, "x"], "technical", write(["x", "Composure-Technical", T, "x"], [E], T)],
-  ["explicit Editorial is written, not treated as default", ["a"], "editorial", write(["a", E], [], E)],
+  ["explicit Editorial is written", ["a"], "editorial", write(["a", E], [], E)],
   // Re-selecting
   ["reselect sole list class", ["a", T], "technical", NOOP],
   ["reselect sole class in a one-token scalar", T, "technical", NOOP],
@@ -121,20 +138,6 @@ const planCases: Array<[string, unknown, Choice, Plan]> = [
   ["scalar with several classes becomes a list", `wide ${E}`, "technical", write(["wide", T], [E], T)],
   ["scalar reselect with several classes is written as a list (Obsidian ignores that scalar)", `${T} wide`, "technical", write([T, "wide"], [], null)],
   ["one-token unrelated scalar + preset", "wide", "portfolio", write(["wide", P], [], P)],
-  // Use default
-  ["default on missing", undefined, "default", NOOP],
-  ["default on empty value", null, "default", NOOP],
-  ["default on empty list", [], "default", NOOP],
-  ["default on empty string", "", "default", NOOP],
-  ["default on unrelated only", ["a", "b"], "default", NOOP],
-  ["default on unrelated scalar with one class", "wide", "default", NOOP],
-  ["default removes the last class: property removed", [T], "default", write(undefined, [T], null)],
-  ["default removes the only scalar class", T, "default", write(undefined, [T], null)],
-  ["default keeps unrelated in order", ["a", T, "b"], "default", write(["a", "b"], [T], null)],
-  ["default clears a conflict", [P, "a", E], "default", write(["a"], [P, E], null)],
-  ["default removes duplicates of owned classes", [T, T], "default", write(undefined, [T], null)],
-  ["default on scalar with several classes", `a ${P} b`, "default", write(["a", "b"], [P], null)],
-  ["default on unrelated multi-token scalar is a no-op (nothing owned)", "a b", "default", NOOP],
 ];
 
 for (const [name, raw, choice, expected] of planCases) {
@@ -142,7 +145,7 @@ for (const [name, raw, choice, expected] of planCases) {
 }
 
 for (const [name, raw] of unsupported) {
-  for (const choice of ["default", "technical"] as Choice[]) {
+  for (const choice of ["everyday", "technical"] as Preset[]) {
     test(`plan refuses ${name} (${choice})`, () => {
       const plan = planChange(raw, choice);
       assert.equal(plan.kind, "refuse");
@@ -151,21 +154,50 @@ for (const [name, raw] of unsupported) {
   }
 }
 
-test("every write leaves exactly one owned class (or none for Use default)", () => {
-  const inputs: unknown[] = [undefined, null, [], "", "a", [T], [E, P], ["a", T, "b", E, P], `${P} ${T}`, [T, T, "x"]];
-  for (const raw of inputs) {
-    for (const choice of ["default", ...PRESETS] as Choice[]) {
-      const plan = planChange(raw, choice);
-      const before = parseCssClasses(raw);
-      assert.ok(before.ok);
-      const after = plan.kind === "write" ? (plan.next ?? []) : before.classes;
-      const owned = after.filter(isOwned);
-      if (choice === "default") assert.deepEqual(owned, [], `${JSON.stringify(raw)} ${choice}`);
-      else assert.deepEqual(owned, [PRESET_CLASS[choice]], `${JSON.stringify(raw)} ${choice}`);
-      // Unrelated classes keep their order.
-      assert.deepEqual(after.filter((c) => !isOwned(c)), before.classes.filter((c) => !isOwned(c)));
-      // Applying the same choice again changes nothing.
-      if (plan.kind === "write") assert.deepEqual(planChange(plan.next, choice), NOOP, `${JSON.stringify(raw)} ${choice} twice`);
+// ---------- every family: note style, width, Properties layout ----------
+
+const FAMILIES: ReadonlyArray<Family<string>> = [PRESENTATION, WIDTH, PROPERTIES];
+const classesOf = (fam: Family<string>) => fam.keys.map((k) => fam.classOf[k]).filter((c): c is string => c !== null);
+
+test("each family owns exactly its classed choices, and no class belongs to two families", () => {
+  const seen = new Set<string>();
+  for (const fam of FAMILIES) {
+    assert.deepEqual([...fam.owned].sort(), classesOf(fam).sort(), fam.name);
+    // The priority lists every classed choice once; a choice with no class can't be "in effect" by its class.
+    assert.deepEqual([...fam.priority].sort(), fam.keys.filter((k) => fam.classOf[k] !== null).sort(), fam.name);
+    // At most one choice has no class, and it is what a note without the family's class shows.
+    const bare = fam.keys.filter((k) => fam.classOf[k] === null);
+    assert.ok(bare.length <= 1, fam.name);
+    if (bare.length) assert.equal(fam.themeDefault, bare[0], fam.name);
+    for (const c of fam.owned) {
+      assert.ok(!seen.has(c), c);
+      seen.add(c);
+    }
+  }
+});
+
+test("every choice in every family leaves exactly its own class (none for a choice without one), and nothing else changes", () => {
+  const [st, wd, pr] = FAMILIES.map(classesOf);
+  const inputs: unknown[] = [
+    undefined, null, [], "", "a", `${st[0]} ${wd[0]}`, [st[1], st[2]], [wd[0], wd[1], pr[0], pr[1]],
+    ["a", st[0], "b", wd[2], pr[1], st[1], "a"], [pr[0], pr[0], "x"], ["Composure-Technical", st[2]],
+  ];
+  for (const fam of FAMILIES) {
+    for (const choice of [...fam.keys, "default"]) {
+      for (const raw of inputs) {
+        const at = `${fam.name} ${choice} ${JSON.stringify(raw)}`;
+        const plan = planChangeIn(fam, raw, choice);
+        const before = parseCssClasses(raw);
+        assert.ok(before.ok);
+        const after = plan.kind === "write" ? (plan.next ?? []) : before.classes;
+        const cls = choice === "default" ? null : fam.classOf[choice];
+        assert.deepEqual(after.filter((c) => fam.owned.has(c)), cls === null ? [] : [cls], at);
+        // Every other class, the other families' included, keeps its order, case and duplicates.
+        const others = (list: readonly string[]) => list.filter((c) => !fam.owned.has(c));
+        assert.deepEqual(others(after), others(before.classes), at);
+        // Applying the same choice again changes nothing.
+        if (plan.kind === "write") assert.deepEqual(planChangeIn(fam, plan.next, choice), NOOP, `${at} twice`);
+      }
     }
   }
 });
@@ -215,11 +247,12 @@ test("applyPlan writes a fresh array, not the plan's own", () => {
 });
 
 test("plan + apply on a frontmatter object, end to end, for every choice", () => {
-  for (const choice of ["default", ...PRESETS] as Choice[]) {
+  for (const choice of PRESETS) {
     const fm: Record<string, unknown> = { title: "t", cssclasses: `wide ${E}`, cssclass: "old", date: "2026-01-01" };
     applyPlan(fm, planChange(fm.cssclasses, choice));
     assert.deepEqual(Object.keys(fm).filter((k) => k !== "cssclasses"), ["title", "cssclass", "date"]);
     assert.equal(fm.cssclass, "old");
-    assert.deepEqual(fm.cssclasses, choice === "default" ? ["wide"] : ["wide", PRESET_CLASS[choice]]);
+    const cls = PRESET_CLASS[choice];
+    assert.deepEqual(fm.cssclasses, cls === null ? ["wide"] : ["wide", cls]);
   }
 });

@@ -1,6 +1,6 @@
 {
   "$comment": "Where src/core/settings-contract.json was copied from. Update both together; test/contract-pin.test.ts checks them. See docs/decisions.md (CCP-25).",
   "repository": "rztaylor/Composure",
-  "commit": "6eba6e2a7f7f2b6e0e97817adddb983158795ca3",
+  "commit": "9caec71418ff111d5c6f3c84791ab45b41c7dad3",
   "path": "settings-contract.json"
 }
