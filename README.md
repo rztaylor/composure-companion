@@ -95,7 +95,7 @@ Notes the plugin does not write are not touched. If a note's frontmatter formatt
 - The look of the note styles, table styles, seamless embeds and the Properties strip: that is the theme ([`src/35-presets.css`](https://github.com/rztaylor/Composure/blob/main/src/35-presets.css) in the Composure repository). The plugin's only CSS is the Properties display (which rows are shown, and its Show all button) and the panel's placement; the folded line's count and hairline are the theme's.
 - What each theme setting looks like, its names and its defaults: the theme's settings contract and CSS. The plugin applies the contract and never fetches it; a new contract reaches the plugin only in a new plugin version.
 - Any other property, including the legacy `cssclass` (singular) property, which it never reads into its decisions and never removes.
-- Migration or mass edits: it never changes a note the person did not explicitly choose a note style or width for, and writes nothing at startup or when a note is opened.
+- Migration or mass edits: it never changes a note the person did not explicitly choose a note style, width or Properties layout for, and writes nothing at startup or when a note is opened.
 
 ## Values it accepts
 
