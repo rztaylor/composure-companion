@@ -2,6 +2,11 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-20: Worked on from the Composure Claude environment; this board stays (CCP-28)
+
+- Owner: the theme and the plugin often change together, so they share one Claude environment. Composure is the main folder and this repository is added beside it. The repositories stay separate, because each needs its own `manifest.json` at the root. The CCP board stays separate from COM, to keep its history and the work apart. The full entry is in the Composure repository's `docs/dev/decisions.md` (COM-89).
+- Claude does not load instructions from an added folder, so Composure's `AGENTS.md` sends the session to this repository's `AGENTS.md` and facts. The section "From a Composure session" there says what changes for the board and git.
+
 ## 2026-12-19: The width a note follows comes from its note style (CCP-27)
 
 - Composure COM-88 replaced the vault-wide Default width with one setting per note style (Technical width, default Wider; Editorial and Portfolio width, default Standard). The contract copy is re-pinned to the COM-88 merge, `6eba6e2` (Composure PR #77); the contract version is unchanged, so the settings page needed no code change.
