@@ -2,6 +2,12 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-20: Fold Properties after Obsidian loads the note, not on the open event (CCP-29)
+
+- Bug: with "Fold properties when a note opens" on, notes opened in a new tab (and others, depending on timing) showed Properties unfolded. The plugin folded on `file-open` plus `setTimeout(0)`, but Obsidian 1.15.1 loads the file after that event, and `MarkdownView.setViewData(data, clear = true)` then sets the fold back from the note's saved fold (`foldManager`). Traced in the test vault: the plugin's fold at about 24 ms, Obsidian's unfold at about 33 ms.
+- Fix: the plugin wraps `MarkdownView.prototype.setViewData` (public API) and folds right after Obsidian's own call when `clear` is true, which is only when a note is loaded into the view, not when its text changes. Notes already open when the plugin loads are folded once. The wrapper is removed on unload; if another plugin has wrapped the method since, ours stays as a pass-through instead of dropping theirs. This replaces the per-view "last file" tracking.
+- Considered: retrying the fold after a delay or until the view's data is loaded (still a race, and polling is ruled out); wrapping each view's instance (more bookkeeping for the same hook). The README's "no patched Obsidian internals" line now names this one wrapped public method.
+
 ## 2026-12-20: Worked on from the Composure Claude environment; this board stays (CCP-28)
 
 - Owner: the theme and the plugin often change together, so they share one Claude environment. Composure is the main folder and this repository is added beside it. The repositories stay separate, because each needs its own `manifest.json` at the root. The CCP board stays separate from COM, to keep its history and the work apart. The full entry is in the Composure repository's `docs/dev/decisions.md` (COM-89).
