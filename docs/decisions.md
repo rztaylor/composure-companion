@@ -2,6 +2,15 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-21: Inserting the theme's blocks (CCP-20)
+
+- Moved into the first release: the owner wants it to cover nearly every theme feature, and a credited quotation and a captioned image were the ones the plugin did not reach.
+- **Writing.** Insertions use the note-text write path of CCP-16: one editor transaction, only on an explicit choice, in `src/ui/blocks.ts`. The place, the Markdown and the cursor are planned in `src/core/insert.ts`.
+- **Where.** At the cursor, set apart by blank lines. A paragraph is split at the cursor, because that is where the person asked for it; a heading or list item is not, because half of it would lose its marker. Nothing is offered inside properties, fenced code, tables, quotations and callouts. Nesting a callout in a callout is left to typing.
+- **The credit** has the placeholder "Source", selected when the quotation is already there. An empty list item would show a stray dash if it were forgotten; the word shows what is missing.
+- **Image path.** `<img src>` takes the path from the top of the vault. In Obsidian 1.15.1 that loads from a note in a nested folder, in Reading View, Live Preview and PDF export, with spaces, accents and brackets left readable. Only `%`, `#` and `?` are percent-encoded and HTML's own characters escaped; encoding everything broke a name containing `&`.
+- **Menu label.** "Insert Composure block", not "Insert" as the ticket had it, because Obsidian's editor menu already has an Insert submenu.
+
 ## 2026-12-21: "Printed manual" is now "Bare callout" (CCP-34)
 
 - Composure COM-111 renames the look after the word already typed in the note (`> [!tip|bare]`), makes it Editorial's default, and turns the "Printed-manual callouts" toggle into the choice Callout layout: Note style default, Boxed, Bare. The settings page needed no code change, because it is built from the contract. The block option's label changes; the word it writes, `bare`, does not.

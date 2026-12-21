@@ -1,6 +1,6 @@
 # Composure Companion
 
-Optional Obsidian plugin for the [Composure](https://github.com/rztaylor/Composure) theme: choose a note's style and width from a menu or the command palette (it edits `cssclasses`), turn the theme's block options (`bare`, `feature`, `hero`) on or off in the block under the cursor, and keep Properties folded and tidy. The theme is fully useful without it.
+Optional Obsidian plugin for the [Composure](https://github.com/rztaylor/Composure) theme: choose a note's style and width from a menu or the command palette (it edits `cssclasses`), turn the theme's block options (`bare`, `feature`, `hero`) on or off in the block under the cursor, insert the theme's quotes, bare callouts and captioned images, and keep Properties folded and tidy. The theme is fully useful without it.
 
 Contributor notes are in `CONTRIBUTING.md`. Read `.agents/facts/*.md` for project facts before changing structure, docs, release or workflow. `README.md` is the boundary document: what the plugin owns and does not own, and the `cssclasses` values it accepts. The theme's product intent and earlier plugin decisions (COM tickets) are in the Composure repository: `docs/dev/specs/` and `docs/dev/decisions.md`.
 
@@ -14,7 +14,7 @@ Contributor notes are in `CONTRIBUTING.md`. Read `.agents/facts/*.md` for projec
 ## Rules
 
 - Work on a feature branch and open a pull request; never push to `main` directly. Small reviewable commits.
-- Writes to notes go only through `src/ui/write.ts` (`processFrontMatter`, properties) and `src/ui/blocks.ts` (one editor transaction, the block under the cursor), only on an explicit choice, and never when nothing changes. No network, telemetry or polling. Clean unload.
+- Writes to notes go only through `src/ui/write.ts` (`processFrontMatter`, properties) and `src/ui/blocks.ts` (one editor transaction: the block under the cursor, or a new block inserted there), only on an explicit choice, and never when nothing changes. No network, telemetry or polling. Clean unload.
 - Keep `src/core/` free of Obsidian imports and unit-tested; `src/ui/` is thin wiring checked in the app.
 - Inspect the installed Obsidian DOM and the current official docs before relying on a selector or API; guard anything that is not public API.
 - Test only in the Composure test vault. Never change a user's real vault.

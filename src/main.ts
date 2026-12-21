@@ -1,4 +1,5 @@
 import { MarkdownView, Menu, Plugin, TFile } from "obsidian";
+import { INSERT_KINDS, INSERT_LABEL } from "./core/insert.ts";
 import { tooltipIn } from "./core/menu.ts";
 import { normalizePropertySettings, type PropertySettings } from "./core/properties.ts";
 import { PRESENTATION, PROPERTIES, WIDTH, type Family, type Preset, type PropertiesLayout, type Width } from "./core/presets.ts";
@@ -7,6 +8,7 @@ import { readWidthDefault } from "./ui/env.ts";
 import { addBlockItems, addImageItems, BlockOptionsModal, optionsAt } from "./ui/blocks.ts";
 import { BUTTON_CSS, BUTTONS_OFF_CLASS, livePreviewButtons } from "./ui/blockButtons.ts";
 import { chooseForSeveral } from "./ui/bulk.ts";
+import { addInsertItems, chooseInsert, insertable } from "./ui/insert.ts";
 import { addFamilyItems, cachedCssClasses } from "./ui/menu.ts";
 import { PropertyDisplay } from "./ui/properties.ts";
 import { CompanionSettingTab } from "./ui/settings.ts";
@@ -92,7 +94,24 @@ export default class ComposureCompanionPlugin extends Plugin {
         return true;
       },
     });
-    this.registerEvent(this.app.workspace.on("editor-menu", (menu, editor) => addBlockItems(menu, editor, "composure-companion")));
+    // New blocks at the cursor: "Insert featured quote", …
+    for (const kind of INSERT_KINDS) {
+      this.addCommand({
+        id: `insert-${kind}`,
+        name: `Insert ${INSERT_LABEL[kind].toLowerCase()}`,
+        editorCheckCallback: (checking, editor) => {
+          if (!insertable(editor)) return false;
+          if (!checking) chooseInsert(this.app, editor, kind);
+          return true;
+        },
+      });
+    }
+    this.registerEvent(
+      this.app.workspace.on("editor-menu", (menu, editor) => {
+        addBlockItems(menu, editor, "composure-companion");
+        addInsertItems(this.app, menu, editor, "composure-companion-insert");
+      }),
+    );
     this.setUpBlockButtons();
     // An image drawn in Live Preview opens Obsidian's link menu instead: remember what was right-clicked.
     let lastContext: { el: Element; at: number } | null = null;
