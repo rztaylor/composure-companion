@@ -27,7 +27,7 @@ export interface ThemeSettingsAccess {
 
 /**
  * The plugin's settings tab: the Composure theme's settings, from the theme's settings contract, then the plugin's
- * own (style buttons and Properties display rules). Every change is saved and applied at once.
+ * own (folding and hiding Properties). Every change is saved and applied at once.
  */
 export class CompanionSettingTab extends PluginSettingTab {
   constructor(
@@ -36,7 +36,6 @@ export class CompanionSettingTab extends PluginSettingTab {
     private readonly theme: ThemeSettingsAccess,
     private readonly get: () => PropertySettings,
     private readonly save: (settings: PropertySettings) => Promise<void>,
-    private readonly blockButtons: { get: () => boolean; set: (on: boolean) => Promise<void> },
   ) {
     super(app, plugin);
   }
@@ -124,34 +123,26 @@ export class CompanionSettingTab extends PluginSettingTab {
       if (redraw) this.display();
     };
 
-    group(containerEl, "Style buttons")((row) =>
-      row
-        .setName("Show a style button on callouts and images")
-        .setDesc("In Live Preview, opens a block's options when you point at it.")
-        .addToggle((t) => t.setValue(this.blockButtons.get()).onChange((v) => void this.blockButtons.set(v))),
-    );
-
     const dropdown = (value: PropertyRule, onChange: (r: PropertyRule) => void) => (d: DropdownComponent) => {
       for (const r of PROPERTY_RULES) d.addOption(r, RULE_LABEL[r]);
       d.setValue(value).onChange((v) => onChange(v as PropertyRule));
     };
 
-    // Not "Properties": the theme's Properties section (Properties display) is above, from the contract.
-    const properties = group(containerEl, "Folding and hiding properties");
+    const properties = group(containerEl, "Properties");
     properties((row) =>
       row
-        .setName("Fold properties when a note opens")
+        .setName("Folded on open")
         .setDesc("Unfold to edit; the note stays unfolded while it is open.")
         .addToggle((t) => t.setValue(s.foldOnOpen).onChange((v) => change({ ...s, foldOnOpen: v }))),
     );
     properties((row) =>
       row
-        .setName("Other properties")
+        .setName("Default visibility")
         .setDesc("For properties without a rule below. Notes are not changed.")
         .addDropdown(dropdown(s.defaultRule, (r) => void change({ ...s, defaultRule: r }))),
     );
 
-    const rules = group(containerEl, "Rules for single properties");
+    const rules = group(containerEl, "Visibility rules");
     for (const name of Object.keys(s.rules).sort((a, b) => a.localeCompare(b))) {
       rules((row) =>
         row

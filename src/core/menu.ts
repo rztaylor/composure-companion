@@ -1,30 +1,18 @@
 // What the note style, width and Properties layout menus and buttons show and what the plugin says after a choice.
 // Pure logic: the Obsidian side passes in the note's `cssclasses` value and the body classes.
 
-import { describeIn, parseCssClasses, PRESENTATION, WIDTH_DEFAULT, WIDTHS, type Family, type Plan, type Preset, type Width } from "./presets.ts";
+import { describeIn, parseCssClasses, PRESENTATION, WIDTH_DEFAULT, type Family, type Plan, type Preset, type Width } from "./presets.ts";
 
 export const PRESET_LABEL: Readonly<Record<Preset, string>> = PRESENTATION.label;
 
 /**
- * The default width of a note style: the theme's per-style width setting (`composure-width-<style>-<width>` on
- * `body`), otherwise that style's own default (Technical Wider, the others Standard). The theme's default when
- * Composure is not active.
+ * The width a note without a width class follows: its note style's own width (Technical Wider, the others
+ * Standard; fixed in the theme since COM-113). The style is the note's own style class or, without one (or when
+ * its `cssclasses` can't be read), Everyday.
  */
-export function widthDefaultFrom(bodyClasses: Iterable<string>, themeActive: boolean, preset: Preset): Width {
-  const fallback = WIDTH_DEFAULT[preset];
-  if (!themeActive) return fallback;
-  const classes = new Set(bodyClasses);
-  return WIDTHS.find((w) => classes.has(`composure-width-${preset}-${w}`)) ?? fallback;
-}
-
-/**
- * The width a note without a width class follows: the default width of its note style, which is its own style
- * class or, without one (or when its `cssclasses` can't be read), Everyday.
- */
-export function noteWidthDefault(bodyClasses: Iterable<string>, themeActive: boolean, raw: unknown): Width {
+export function noteWidthDefault(raw: unknown): Width {
   const parsed = parseCssClasses(raw);
-  const preset = parsed.ok ? describeIn(PRESENTATION, parsed.classes).effective : PRESENTATION.themeDefault;
-  return widthDefaultFrom(bodyClasses, themeActive, preset);
+  return WIDTH_DEFAULT[parsed.ok ? describeIn(PRESENTATION, parsed.classes).effective : PRESENTATION.themeDefault];
 }
 
 export interface MenuEntry<K extends string = Preset> {

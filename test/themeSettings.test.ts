@@ -17,7 +17,7 @@ import {
   type ThemeValues,
   type VariableChoiceSetting,
 } from "../src/core/themeSettings.ts";
-import { PRESETS, WIDTH_DEFAULT, WIDTHS } from "../src/core/presets.ts";
+import { PRESETS } from "../src/core/presets.ts";
 
 const clone = () => structuredClone(CONTRACT) as unknown as Record<string, any>;
 
@@ -36,7 +36,7 @@ test("a contract the plugin would apply wrongly is refused", () => {
   bad((c) => (c.sections[0].settings[0].kind = "slider"), /unknown kind/);
   bad((c) => (c.sections[0].settings[0].default = "composure-nope"), /not an option/);
   bad((c) => c.sections[0].settings.push({ ...c.sections[0].settings[0] }), /duplicate id/);
-  bad((c) => (c.sections[1].settings.find((s: any) => s.kind === "variable-choice").variable = "--x"), /variable --x/);
+  bad((c) => (c.sections.flatMap((x: any) => x.settings).find((s: any) => s.kind === "variable-choice").variable = "--x"), /variable --x/);
 });
 
 test("nothing stored means nothing on body", () => {
@@ -148,15 +148,11 @@ test("every name the plugin can apply is in the contract", () => {
   }
 });
 
-test("the plugin's default width reading follows the contract's per-style width classes", () => {
-  assert.throws(() => settingById("composure-default"));
-  for (const p of PRESETS) {
-    const width = settingById(`composure-width-${p}`) as ChoiceSetting;
-    assert.equal(width.kind, "choice");
-    assert.deepEqual(width.options.map((o) => o.value).sort(), WIDTHS.map((w) => `composure-width-${p}-${w}`).sort());
-    assert.equal(width.default, `composure-width-${p}-${WIDTH_DEFAULT[p]}`);
+// COM-113: no setting overrides a note style's own width, so the plugin reads none.
+test("the contract has no per-style width setting and no default note style", () => {
+  for (const id of ["composure-default", "composure-default-width", ...PRESETS.map((p) => `composure-width-${p}`)]) {
+    assert.throws(() => settingById(id), id);
   }
-  assert.throws(() => settingById("composure-default-width"));
 });
 
 test("a stored value for the removed Default note style is dropped, so nothing adds composure-default-* to body", () => {
@@ -169,8 +165,19 @@ test("a stored value for the removed Default note style is dropped, so nothing a
   assert.ok(![...contractNames().classes].some((c) => c.startsWith("composure-default")));
 });
 
-test("a stored value for the old vault-wide Default width is dropped", () => {
-  const values = normalizeThemeValues({ "composure-default-width": "composure-default-width-wide", "composure-width-technical": "composure-width-technical-standard" });
-  assert.deepEqual(values, { "composure-width-technical": "composure-width-technical-standard" });
-  assert.deepEqual(bodyState(values, "light").classes, ["composure-width-technical-standard"]);
+test("stored values for settings the theme removed are dropped; the others keep their values", () => {
+  const old = {
+    "composure-default-width": "composure-default-width-wide",
+    "composure-width-technical": "composure-width-technical-standard",
+    "composure-h2-treatment": "composure-h2-band",
+    "composure-callouts-layout": "composure-callouts-bare",
+    "composure-table-align": "composure-tables-start",
+    "composure-heading-font": "composure-heading-font-text",
+    "composure-title": "composure-title-ruled",
+    "composure-serif-font": "composure-serif-font-system",
+    "composure-palette-light": "composure-palette-light-graphite",
+  };
+  const values = normalizeThemeValues(old);
+  assert.deepEqual(values, { "composure-serif-font": "composure-serif-font-system", "composure-palette-light": "composure-palette-light-graphite" });
+  assert.deepEqual(bodyState(values, "light").classes.sort(), ["composure-palette-light-graphite", "composure-serif-font-system"]);
 });
