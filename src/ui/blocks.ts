@@ -1,11 +1,12 @@
 import { EditorView } from "@codemirror/view";
 import { App, Notice, SuggestModal, type Editor, type Menu } from "obsidian";
+import { planInsert, type InsertKind } from "../core/insert.ts";
 import { blocksAt, OPTION_LABEL, planOption, type BlockOption, type OptionState, type TextEdit } from "../core/blocks.ts";
 
 /**
  * The second write path (owner, 2026-12-16): options typed into a note's text (`bare`, `feature`, `hero`)
- * for the block under the cursor. Only on an explicit choice, only the one edit planned in
- * src/core/blocks.ts, applied through the editor as one transaction, so it is one undo step. Nothing is
+ * for the block under the cursor, and new blocks inserted at it (`insertAt`, offered by src/ui/insert.ts).
+ * Only on an explicit choice, only the one edit planned in src/core/blocks.ts or src/core/insert.ts, applied through the editor as one transaction, so it is one undo step. Nothing is
  * written when the block already has the chosen state.
  *
  * Two routes reach a block: the editor's own menu and the command, with the cursor in the block; and
@@ -54,6 +55,30 @@ export function optionsAt(editor: Editor): OptionState[] {
 /** Turns an option on or off at the cursor; returns false when nothing was written. */
 export function applyOption(editor: Editor, option: BlockOption, on: boolean): boolean {
   return applyTo(editorTarget(editor), option, on);
+}
+
+/**
+ * Inserts one of the theme's blocks at the cursor or around the selection, and leaves the cursor where the
+ * text goes. Returns false, with nothing written, where it cannot go. `image` is for a captioned image.
+ */
+export function insertAt(editor: Editor, kind: InsertKind, image?: string): boolean {
+  const offset = (side: "from" | "to") => editor.posToOffset(editor.getCursor(side));
+  const plan = planInsert(editor.getValue(), offset("from"), offset("to"), kind, image);
+  if (!plan) return false;
+  const { edit, select } = plan;
+  // Positions after the edit, which the editor cannot work out until it is made.
+  const start = editor.offsetToPos(edit.from);
+  const posIn = (at: number) => {
+    const lines = edit.insert.slice(0, at - edit.from).split("\n");
+    const last = lines[lines.length - 1].length;
+    return { line: start.line + lines.length - 1, ch: lines.length === 1 ? start.ch + last : last };
+  };
+  editor.transaction({
+    changes: [{ from: start, to: editor.offsetToPos(edit.to), text: edit.insert }],
+    selection: { from: posIn(select.from), to: posIn(select.to) },
+  });
+  editor.focus();
+  return true;
 }
 
 const titleOf = (o: OptionState) => (o.enabled || !o.reason ? OPTION_LABEL[o.option] : `${OPTION_LABEL[o.option]} (${o.reason.toLowerCase()})`);

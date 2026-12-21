@@ -171,7 +171,7 @@ const WIKI_EMBED = /!\[\[([^\]|#^]+)([#^][^\]|]*)?((?:\|[^\]]*)?)\]\]/g;
 const MD_IMAGE = /!\[([^\]]*)\]\(([^)]*)\)/g;
 const SIZE = /^\s*\d+(x\d+)?\s*$/;
 
-const isImagePath = (path: string) => {
+export const isImagePath = (path: string) => {
   const clean = path.trim().replace(/^<|>$/g, "").replace(/\s+"[^"]*"$/, "").split(/[?#]/)[0];
   const dot = clean.lastIndexOf(".");
   return dot > 0 && IMAGE_EXTENSIONS.has(clean.slice(dot + 1).toLowerCase());
