@@ -2,6 +2,12 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-21: `main` is protected (CCP-5)
+
+- The owner ended the deferral of 2026-12-13. The repository has the ruleset "Protect main", a copy of Composure's with no differences: changes only through a pull request, with review threads resolved; the CI check `test` from GitHub Actions must pass; no force-pushes and no deletion; nobody can bypass it, the owner included.
+- No approving review is required, as in Composure: the owner is the only maintainer and GitHub does not let people approve their own pull requests.
+- Tested by adding a throwaway branch to the rules for a moment, never by pushing to `main`: a direct push, a force-push and a deletion were each refused.
+
 ## 2026-12-21: Inserting the theme's blocks (CCP-20)
 
 - Moved into the first release: the owner wants it to cover nearly every theme feature, and a credited quotation and a captioned image were the ones the plugin did not reach.
