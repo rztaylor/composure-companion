@@ -2,6 +2,12 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-21: "Printed manual" is now "Bare callout" (CCP-34)
+
+- Composure COM-111 renames the look after the word already typed in the note (`> [!tip|bare]`), makes it Editorial's default, and turns the "Printed-manual callouts" toggle into the choice Callout layout: Note style default, Boxed, Bare. The settings page needed no code change, because it is built from the contract. The block option's label changes; the word it writes, `bare`, does not.
+- Nothing has been released, so a stored `composure-callouts-manual` is dropped as an unknown setting and not migrated.
+- The block option stays on offer in Editorial notes, where callouts are already bare, because there it still drops the title.
+
 ## 2026-12-20: The style menu and settings follow the theme's new note styles (CCP-31)
 
 - Composure COM-91 to COM-97 make a note with no style class the Everyday note style, remove the Default note style setting, and add Everyday width, Serif font, a Rule above heading treatment, a renamed table alignment default and a Properties display setting with two note classes. The contract copy was first pinned to `4516381` on the unmerged theme branch `COM-97-properties-strip`; once the theme pull requests merged, the pin moved to `9caec71` on the theme's `main`, whose contract is identical to the copy. The contract version stays 1, so the settings page needed no code change: every new setting and option comes from the contract.

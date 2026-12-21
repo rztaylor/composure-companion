@@ -455,12 +455,25 @@
           "default": false
         },
         {
-          "id": "composure-callouts-manual",
-          "title": "Printed-manual callouts",
-          "kind": "toggle",
-          "description": "Icon, thin rule, then text. Add |bare to a callout to drop its title.",
-          "class": "composure-callouts-manual",
-          "default": false
+          "id": "composure-callouts-layout",
+          "title": "Callout layout",
+          "kind": "choice",
+          "description": "Bare is an icon, a thin rule and the text, with no box: the default in Editorial.",
+          "default": "composure-callouts-preset",
+          "options": [
+            {
+              "label": "Note style default",
+              "value": "composure-callouts-preset"
+            },
+            {
+              "label": "Boxed",
+              "value": "composure-callouts-boxed"
+            },
+            {
+              "label": "Bare",
+              "value": "composure-callouts-bare"
+            }
+          ]
         }
       ]
     },
