@@ -27,6 +27,17 @@ export const DEFAULT_PROPERTY_SETTINGS: Readonly<PropertySettings> = Object.free
   rules: Object.freeze({ cssclasses: "never" }) as Record<string, PropertyRule>,
 });
 
+/** Which of the Properties settings differ from the defaults (the rules as a whole, names compared without case). */
+export function changedPropertySettings(s: PropertySettings): ("foldOnOpen" | "defaultRule" | "rules")[] {
+  const d = DEFAULT_PROPERTY_SETTINGS;
+  const norm = (r: Record<string, PropertyRule>) => JSON.stringify(Object.entries(r).map(([k, v]) => [k.toLowerCase(), v]).sort());
+  const out: ("foldOnOpen" | "defaultRule" | "rules")[] = [];
+  if (s.foldOnOpen !== d.foldOnOpen) out.push("foldOnOpen");
+  if (s.defaultRule !== d.defaultRule) out.push("defaultRule");
+  if (norm(s.rules) !== norm(d.rules)) out.push("rules");
+  return out;
+}
+
 const isRule = (v: unknown): v is PropertyRule => typeof v === "string" && (PROPERTY_RULES as readonly string[]).includes(v);
 
 /** Read saved settings without trusting them: unknown values fall back to the defaults. */

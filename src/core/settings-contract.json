@@ -4,228 +4,8 @@
   "version": 1,
   "sections": [
     {
-      "id": "composure-section-presentation",
-      "title": "Note style",
-      "settings": [
-        {
-          "id": "composure-width-everyday",
-          "title": "Everyday width",
-          "kind": "choice",
-          "description": "For Everyday notes without a width class, while Readable line length is on.",
-          "default": "composure-width-everyday-standard",
-          "options": [
-            {
-              "label": "Standard",
-              "value": "composure-width-everyday-standard"
-            },
-            {
-              "label": "Wider",
-              "value": "composure-width-everyday-wide"
-            },
-            {
-              "label": "Full width",
-              "value": "composure-width-everyday-full"
-            }
-          ]
-        },
-        {
-          "id": "composure-width-technical",
-          "title": "Technical width",
-          "kind": "choice",
-          "description": "For Technical notes without a width class, while Readable line length is on.",
-          "default": "composure-width-technical-wide",
-          "options": [
-            {
-              "label": "Wider",
-              "value": "composure-width-technical-wide"
-            },
-            {
-              "label": "Standard",
-              "value": "composure-width-technical-standard"
-            },
-            {
-              "label": "Full width",
-              "value": "composure-width-technical-full"
-            }
-          ]
-        },
-        {
-          "id": "composure-width-editorial",
-          "title": "Editorial width",
-          "kind": "choice",
-          "description": "For Editorial notes without a width class, while Readable line length is on.",
-          "default": "composure-width-editorial-standard",
-          "options": [
-            {
-              "label": "Standard",
-              "value": "composure-width-editorial-standard"
-            },
-            {
-              "label": "Wider",
-              "value": "composure-width-editorial-wide"
-            },
-            {
-              "label": "Full width",
-              "value": "composure-width-editorial-full"
-            }
-          ]
-        },
-        {
-          "id": "composure-width-portfolio",
-          "title": "Portfolio width",
-          "kind": "choice",
-          "description": "For Portfolio notes without a width class, while Readable line length is on.",
-          "default": "composure-width-portfolio-standard",
-          "options": [
-            {
-              "label": "Standard",
-              "value": "composure-width-portfolio-standard"
-            },
-            {
-              "label": "Wider",
-              "value": "composure-width-portfolio-wide"
-            },
-            {
-              "label": "Full width",
-              "value": "composure-width-portfolio-full"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "composure-section-text",
-      "title": "Text",
-      "settings": [
-        {
-          "id": "composure-font",
-          "title": "Font",
-          "kind": "choice",
-          "description": "Note text. A text font set in Appearance takes precedence.",
-          "default": "composure-font-inter",
-          "options": [
-            {
-              "label": "Inter",
-              "value": "composure-font-inter"
-            },
-            {
-              "label": "Public Sans (built in)",
-              "value": "composure-font-public-sans"
-            },
-            {
-              "label": "System font",
-              "value": "composure-font-system"
-            }
-          ]
-        },
-        {
-          "id": "composure-heading-font",
-          "title": "Heading font",
-          "kind": "choice",
-          "description": "Technical headings and title. A text font set in Appearance wins.",
-          "default": "composure-heading-font-public-sans",
-          "options": [
-            {
-              "label": "Public Sans (built in)",
-              "value": "composure-heading-font-public-sans"
-            },
-            {
-              "label": "Same as text",
-              "value": "composure-heading-font-text"
-            }
-          ]
-        },
-        {
-          "id": "composure-serif-font",
-          "title": "Serif font",
-          "kind": "choice",
-          "description": "Serif titles and text in the styles that use one. A text font set in Appearance wins.",
-          "default": "composure-serif-font-source-serif",
-          "options": [
-            {
-              "label": "Source Serif 4 (built in)",
-              "value": "composure-serif-font-source-serif"
-            },
-            {
-              "label": "System serif",
-              "value": "composure-serif-font-system"
-            }
-          ]
-        },
-        {
-          "id": "composure-body-size-info",
-          "title": "Text size",
-          "kind": "info",
-          "description": "Set it with Font size in Appearance; headings, spacing and widths follow it."
-        },
-        {
-          "id": "composure-user-line-spacing",
-          "title": "Line spacing",
-          "kind": "variable-choice",
-          "description": "Added to each note style's own line height.",
-          "variable": "--composure-user-line-spacing",
-          "default": "0",
-          "options": [
-            {
-              "label": "Tighter (-0.1)",
-              "value": "-0.1"
-            },
-            {
-              "label": "Note style default",
-              "value": "0"
-            },
-            {
-              "label": "Looser (+0.1)",
-              "value": "0.1"
-            },
-            {
-              "label": "Loosest (+0.2)",
-              "value": "0.2"
-            }
-          ]
-        },
-        {
-          "id": "composure-user-width-scale",
-          "title": "Text width",
-          "kind": "variable-choice",
-          "description": "Scales the Standard and Wider widths, while Readable line length is on.",
-          "variable": "--composure-user-width-scale",
-          "default": "1",
-          "options": [
-            {
-              "label": "Narrower (90%)",
-              "value": "0.9"
-            },
-            {
-              "label": "Note style default",
-              "value": "1"
-            },
-            {
-              "label": "Wider (115%)",
-              "value": "1.15"
-            },
-            {
-              "label": "Widest (130%)",
-              "value": "1.3"
-            }
-          ]
-        },
-        {
-          "id": "composure-user-link",
-          "title": "Link colour",
-          "kind": "themed-colour",
-          "description": "Links in notes. Keep at least 4.5:1 contrast with the page.",
-          "variable": "--composure-user-link",
-          "default": {
-            "light": "#0066BC",
-            "dark": "#82B6E8"
-          }
-        }
-      ]
-    },
-    {
-      "id": "composure-section-headings",
-      "title": "Headings",
+      "id": "composure-section-essentials",
+      "title": "Essentials",
       "settings": [
         {
           "id": "composure-title",
@@ -239,123 +19,28 @@
               "value": "composure-title-full"
             },
             {
-              "label": "Ruled title",
-              "value": "composure-title-ruled"
-            },
-            {
               "label": "Quiet",
               "value": "composure-title-quiet"
             }
           ]
         },
         {
-          "id": "composure-headings-info",
-          "title": "Heading treatments",
-          "kind": "info",
-          "description": "Each applies to every note style; Note style default keeps the style's look."
-        },
-        {
-          "id": "composure-h1-treatment",
-          "title": "Heading 1",
+          "id": "composure-properties-display",
+          "title": "Properties display",
           "kind": "choice",
-          "default": "composure-h1-preset",
+          "description": "Unfolded Properties as rows or as one wrapping line.",
+          "default": "composure-properties-display-list",
           "options": [
             {
-              "label": "Note style default",
-              "value": "composure-h1-preset"
+              "label": "List",
+              "value": "composure-properties-display-list"
             },
             {
-              "label": "Plain",
-              "value": "composure-h1-plain"
-            },
-            {
-              "label": "Rule above",
-              "value": "composure-h1-rule-above"
-            },
-            {
-              "label": "Rule below",
-              "value": "composure-h1-bottom-rule"
-            },
-            {
-              "label": "Shaded band",
-              "value": "composure-h1-band"
-            },
-            {
-              "label": "Left border",
-              "value": "composure-h1-left-border"
+              "label": "Strip",
+              "value": "composure-properties-display-strip"
             }
           ]
         },
-        {
-          "id": "composure-h2-treatment",
-          "title": "Heading 2",
-          "kind": "choice",
-          "default": "composure-h2-preset",
-          "options": [
-            {
-              "label": "Note style default",
-              "value": "composure-h2-preset"
-            },
-            {
-              "label": "Plain",
-              "value": "composure-h2-plain"
-            },
-            {
-              "label": "Rule above",
-              "value": "composure-h2-rule-above"
-            },
-            {
-              "label": "Rule below",
-              "value": "composure-h2-bottom-rule"
-            },
-            {
-              "label": "Shaded band",
-              "value": "composure-h2-band"
-            },
-            {
-              "label": "Left border",
-              "value": "composure-h2-left-border"
-            }
-          ]
-        },
-        {
-          "id": "composure-h3-treatment",
-          "title": "Heading 3",
-          "kind": "choice",
-          "default": "composure-h3-preset",
-          "options": [
-            {
-              "label": "Note style default",
-              "value": "composure-h3-preset"
-            },
-            {
-              "label": "Plain",
-              "value": "composure-h3-plain"
-            },
-            {
-              "label": "Rule above",
-              "value": "composure-h3-rule-above"
-            },
-            {
-              "label": "Rule below",
-              "value": "composure-h3-bottom-rule"
-            },
-            {
-              "label": "Shaded band",
-              "value": "composure-h3-band"
-            },
-            {
-              "label": "Left border",
-              "value": "composure-h3-left-border"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "composure-section-colours",
-      "title": "Colours",
-      "settings": [
         {
           "id": "composure-palette-light",
           "title": "Light palette",
@@ -397,7 +82,148 @@
               "value": "composure-palette-dark-flexoki"
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "composure-section-page",
+      "title": "Page elements",
+      "settings": [
+        {
+          "id": "composure-callouts-monochrome",
+          "title": "Monochrome callouts",
+          "kind": "toggle",
+          "description": "Every callout type in the muted ink; icons and titles still differ.",
+          "class": "composure-callouts-monochrome",
+          "default": false
         },
+        {
+          "id": "composure-embed-seamless",
+          "title": "Seamless embedded notes",
+          "kind": "toggle",
+          "description": "Embeds read as part of the page; point at one to see its outline.",
+          "class": "composure-embed-seamless",
+          "default": false
+        },
+        {
+          "id": "composure-diagram-align",
+          "title": "Diagram alignment",
+          "kind": "choice",
+          "description": "Where a Mermaid diagram narrower than the text sits.",
+          "default": "composure-diagrams-center",
+          "options": [
+            {
+              "label": "Centred",
+              "value": "composure-diagrams-center"
+            },
+            {
+              "label": "Left",
+              "value": "composure-diagrams-start"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composure-section-text",
+      "title": "Fonts and text",
+      "settings": [
+        {
+          "id": "composure-font",
+          "title": "Sans-serif",
+          "kind": "choice",
+          "description": "Everyday, Technical and Editorial text; tables, callouts and Properties.",
+          "default": "composure-font-inter",
+          "options": [
+            {
+              "label": "Inter",
+              "value": "composure-font-inter"
+            },
+            {
+              "label": "Public Sans (built in)",
+              "value": "composure-font-public-sans"
+            },
+            {
+              "label": "System font",
+              "value": "composure-font-system"
+            }
+          ]
+        },
+        {
+          "id": "composure-serif-font",
+          "title": "Serif",
+          "kind": "choice",
+          "description": "Editorial and Portfolio titles and headings, and Portfolio's text.",
+          "default": "composure-serif-font-source-serif",
+          "options": [
+            {
+              "label": "Source Serif 4 (built in)",
+              "value": "composure-serif-font-source-serif"
+            },
+            {
+              "label": "System serif",
+              "value": "composure-serif-font-system"
+            }
+          ]
+        },
+        {
+          "id": "composure-user-width-scale",
+          "title": "Text width",
+          "kind": "variable-choice",
+          "description": "Scales the Standard and Wider widths, while Readable line length is on.",
+          "variable": "--composure-user-width-scale",
+          "default": "1",
+          "options": [
+            {
+              "label": "Narrower (90%)",
+              "value": "0.9"
+            },
+            {
+              "label": "Note style default",
+              "value": "1"
+            },
+            {
+              "label": "Wider (115%)",
+              "value": "1.15"
+            },
+            {
+              "label": "Widest (130%)",
+              "value": "1.3"
+            }
+          ]
+        },
+        {
+          "id": "composure-user-line-spacing",
+          "title": "Line spacing",
+          "kind": "variable-choice",
+          "description": "Added to each note style's own line height.",
+          "variable": "--composure-user-line-spacing",
+          "default": "0",
+          "options": [
+            {
+              "label": "Tighter (-0.1)",
+              "value": "-0.1"
+            },
+            {
+              "label": "Note style default",
+              "value": "0"
+            },
+            {
+              "label": "Looser (+0.1)",
+              "value": "0.1"
+            },
+            {
+              "label": "Loosest (+0.2)",
+              "value": "0.2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composure-section-colours",
+      "title": "Colours",
+      "settings": [
         {
           "id": "composure-chrome-light",
           "title": "Light background contrast",
@@ -439,118 +265,17 @@
               "value": "composure-chrome-dark-black"
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "composure-section-callouts",
-      "title": "Callouts",
-      "settings": [
-        {
-          "id": "composure-callouts-monochrome",
-          "title": "Monochrome callouts",
-          "kind": "toggle",
-          "description": "Every callout type in the muted ink; icons and titles still differ.",
-          "class": "composure-callouts-monochrome",
-          "default": false
         },
         {
-          "id": "composure-callouts-layout",
-          "title": "Callout layout",
-          "kind": "choice",
-          "description": "Bare is an icon, a thin rule and the text, with no box: the default in Editorial.",
-          "default": "composure-callouts-preset",
-          "options": [
-            {
-              "label": "Note style default",
-              "value": "composure-callouts-preset"
-            },
-            {
-              "label": "Boxed",
-              "value": "composure-callouts-boxed"
-            },
-            {
-              "label": "Bare",
-              "value": "composure-callouts-bare"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "composure-section-embeds",
-      "title": "Embedded notes",
-      "settings": [
-        {
-          "id": "composure-embed-seamless",
-          "title": "Seamless embedded notes",
-          "kind": "toggle",
-          "description": "Embeds read as part of the page; point at one to see its outline.",
-          "class": "composure-embed-seamless",
-          "default": false
-        }
-      ]
-    },
-    {
-      "id": "composure-section-properties",
-      "title": "Properties",
-      "settings": [
-        {
-          "id": "composure-properties-display",
-          "title": "Properties display",
-          "kind": "choice",
-          "description": "Unfolded Properties as rows or as one wrapping line. A note's cssclasses can override it.",
-          "default": "composure-properties-display-list",
-          "options": [
-            {
-              "label": "List",
-              "value": "composure-properties-display-list"
-            },
-            {
-              "label": "Strip",
-              "value": "composure-properties-display-strip"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "composure-section-figures",
-      "title": "Diagrams and tables",
-      "settings": [
-        {
-          "id": "composure-diagram-align",
-          "title": "Diagram alignment",
-          "kind": "choice",
-          "description": "Where a Mermaid diagram narrower than the text sits. Wide diagrams always fit the text.",
-          "default": "composure-diagrams-center",
-          "options": [
-            {
-              "label": "Centred",
-              "value": "composure-diagrams-center"
-            },
-            {
-              "label": "Left",
-              "value": "composure-diagrams-start"
-            }
-          ]
-        },
-        {
-          "id": "composure-table-align",
-          "title": "Table alignment",
-          "kind": "choice",
-          "description": "Where a table narrower than the text sits: centred by default, at the left in Technical.",
-          "default": "composure-tables-preset",
-          "options": [
-            {
-              "label": "Note style default",
-              "value": "composure-tables-preset"
-            },
-            {
-              "label": "Left",
-              "value": "composure-tables-start"
-            }
-          ]
+          "id": "composure-user-link",
+          "title": "Link colour",
+          "kind": "themed-colour",
+          "description": "Links in notes. Keep at least 4.5:1 contrast with the page.",
+          "variable": "--composure-user-link",
+          "default": {
+            "light": "#0066BC",
+            "dark": "#82B6E8"
+          }
         }
       ]
     }

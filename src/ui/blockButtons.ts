@@ -12,18 +12,16 @@ import { addItems, applyTo, viewTarget, type Target } from "./blocks.ts";
  * in Obsidian's own hover bar on the drawn block (`div.embed-actions`, where its "Edit this block" button and
  * Patchwork's button are). That bar is not public API: where it is missing, a bar with the same classes is
  * made. Only top-level callouts get a button (owner, 2026-12-17): a callout inside another is styled from
- * the editor menu or the command.
+ * the editor menu or the command. The buttons are always shown: block options are what the plugin is for, so
+ * there is no setting to hide them (owner, 2026-12-21, CCP-35).
  */
 
 export const BUTTON_CLASS = "composure-companion-block-button";
 /** Marks a bar the plugin made because Obsidian's was missing, so it is removed with the button. */
 const OWN_BAR = "composure-companion-own-actions";
-/** Body class set when the setting turns the buttons off. */
-export const BUTTONS_OFF_CLASS = "composure-companion-no-block-buttons";
 const SECTION = "composure-companion";
 
 export const BUTTON_CSS = `
-body.${BUTTONS_OFF_CLASS} .embed-actions > .${BUTTON_CLASS}.embed-action { display: none; }
 .embed-actions .${BUTTON_CLASS}:not(:last-child) { margin-inline-end: var(--size-2-2, 4px); }
 /* On phones and touch screens there is no hover: the button is always shown. */
 body.is-mobile .cm-content .embed-actions:has(> .${BUTTON_CLASS}) { opacity: 1; pointer-events: auto; }

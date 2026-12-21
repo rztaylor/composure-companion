@@ -6,7 +6,7 @@ import { PRESENTATION, PROPERTIES, WIDTH, type Family, type Preset, type Propert
 import { normalizeThemeValues, withValue, type ThemeValues } from "./core/themeSettings.ts";
 import { readWidthDefault } from "./ui/env.ts";
 import { addBlockItems, addImageItems, BlockOptionsModal, optionsAt } from "./ui/blocks.ts";
-import { BUTTON_CSS, BUTTONS_OFF_CLASS, livePreviewButtons } from "./ui/blockButtons.ts";
+import { BUTTON_CSS, livePreviewButtons } from "./ui/blockButtons.ts";
 import { chooseForSeveral } from "./ui/bulk.ts";
 import { addInsertItems, chooseInsert, insertable } from "./ui/insert.ts";
 import { addFamilyItems, cachedCssClasses } from "./ui/menu.ts";
@@ -48,17 +48,15 @@ const BUTTONS: readonly ActionSpec<ButtonId>[] = [
 export default class ComposureCompanionPlugin extends Plugin {
   private viewActions?: ViewActions<ButtonId>;
   private propertySettings: PropertySettings = normalizePropertySettings(undefined);
-  /** Show a button on callouts and images (CCP-23); on unless turned off in settings. */
-  private blockButtons = true;
   private propertyDisplay?: PropertyDisplay;
   /** The Composure theme's settings (CCP-25): only values changed from the theme's defaults. */
   private themeValues: ThemeValues = {};
   private themeBody?: ThemeBody;
 
   async onload(): Promise<void> {
-    const data = (await this.loadData()) as { properties?: unknown; blockButtons?: unknown; theme?: unknown } | null;
+    // A `blockButtons` value saved before CCP-35 is ignored: the style buttons are always shown.
+    const data = (await this.loadData()) as { properties?: unknown; theme?: unknown } | null;
     this.propertySettings = normalizePropertySettings(data?.properties);
-    this.blockButtons = data?.blockButtons !== false;
     this.themeValues = normalizeThemeValues(data?.theme);
     this.setUpThemeSettings();
     this.addChoiceCommands(this.style, "", (label) => `Set note style: ${label}`);
@@ -182,7 +180,7 @@ export default class ComposureCompanionPlugin extends Plugin {
   }
 
   private async save(): Promise<void> {
-    await this.saveData({ properties: this.propertySettings, blockButtons: this.blockButtons, theme: this.themeValues });
+    await this.saveData({ properties: this.propertySettings, theme: this.themeValues });
   }
 
   /**
@@ -204,15 +202,11 @@ export default class ComposureCompanionPlugin extends Plugin {
     this.registerEvent(this.app.workspace.on("window-close", (win) => body.removeDocument(win.doc)));
   }
 
-  /** The button on each callout and image in Live Preview; hidden by a body class when off. */
+  /** The button on each callout and image in Live Preview. */
   private setUpBlockButtons(): void {
     const style = document.head.createEl("style", { attr: { id: "composure-companion-block-buttons" }, text: BUTTON_CSS });
-    document.body.toggleClass(BUTTONS_OFF_CLASS, !this.blockButtons);
     this.registerEditorExtension(livePreviewButtons());
-    this.register(() => {
-      style.remove();
-      document.body.removeClass(BUTTONS_OFF_CLASS);
-    });
+    this.register(() => style.remove());
   }
 
   private setUpProperties(): void {
@@ -256,14 +250,6 @@ export default class ComposureCompanionPlugin extends Plugin {
           this.propertySettings = next;
           await this.save();
           display.update(next);
-        },
-        {
-          get: () => this.blockButtons,
-          set: async (on) => {
-            this.blockButtons = on;
-            document.body.toggleClass(BUTTONS_OFF_CLASS, !on);
-            await this.save();
-          },
         },
       ),
     );
