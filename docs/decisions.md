@@ -2,6 +2,14 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-21: Visibility rules in order, with `*` (CCP-37)
+
+- Owner (2026-12-21): a rule's name may use `*` for any characters; regular expressions were set aside as too hard for most people. Rules are a list in the order the person chooses and the first that matches a property decides it, so a specific rule sits above a broader one.
+- Reordered with Move up and Move down buttons, not dragging (owner, 2026-12-21): buttons work from the keyboard and on phones, and need no Obsidian API newer than 1.4.4.
+- The rules stay a generated stylesheet keyed on each row's `data-property-key`, so nothing watches or rewrites the Properties DOM. CSS attribute selectors can match a whole name, a start, an end, a start with an end, and a part anywhere, without regard to case. So a name may use `*` once, or at both ends; other patterns (`a*b*c`) would need matching in the plugin and are refused with a reason when added. A start and end that share letters where they meet (`ab*ba`) are refused too, because CSS would also match the shorter `aba`. First match wins by excluding, in each rule's selector, the patterns of every rule above it.
+- Saved rules were an object of name to rule; it is read as a list in its saved order (the order JavaScript keeps for string keys), so an upgrade changes nothing visible. The next save writes the list.
+- Found while testing: an Add button handler that returned the settings row froze Obsidian 1.15.1's settings window at full CPU. Click handlers on the page now return nothing.
+
 ## 2026-12-21: Boxed callout, the opposite of Bare (CCP-36)
 
 - The theme's `boxed` option (theme COM-113) keeps one callout in the tinted box in an Editorial note, whose callouts are otherwise bare. The style button, the editor menu and "Style this block…" offer **Boxed callout** beside **Bare callout**.
