@@ -127,7 +127,7 @@ export class CompanionSettingTab extends PluginSettingTab {
     group(containerEl, "Style buttons")((row) =>
       row
         .setName("Show a style button on callouts and images")
-        .setDesc("In Live Preview, a swatch-book button on each top-level callout and image, shown when the pointer is over it, opens the block's options: bare callout, featured quote, hero image.")
+        .setDesc("In Live Preview, opens a block's options when you point at it.")
         .addToggle((t) => t.setValue(this.blockButtons.get()).onChange((v) => void this.blockButtons.set(v))),
     );
 
@@ -141,13 +141,13 @@ export class CompanionSettingTab extends PluginSettingTab {
     properties((row) =>
       row
         .setName("Fold properties when a note opens")
-        .setDesc("Each note opens with Properties folded. Unfold to edit; the note stays unfolded while it is open.")
+        .setDesc("Unfold to edit; the note stays unfolded while it is open.")
         .addToggle((t) => t.setValue(s.foldOnOpen).onChange((v) => change({ ...s, foldOnOpen: v }))),
     );
     properties((row) =>
       row
         .setName("Other properties")
-        .setDesc("The rule for every property not listed under Rules for single properties. Display only: hidden properties stay in the note and in Source mode, and nothing is written to a note.")
+        .setDesc("For properties without a rule below. Notes are not changed.")
         .addDropdown(dropdown(s.defaultRule, (r) => void change({ ...s, defaultRule: r }))),
     );
 
