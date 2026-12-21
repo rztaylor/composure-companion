@@ -1,4 +1,4 @@
-// The theme's options typed into a note's text, for the block under the cursor: `bare` (printed-manual
+// The theme's options typed into a note's text, for the block under the cursor: `bare` (bare
 // callout) and `feature` (featured quote) in a callout header's option text, and `hero` as an image's
 // alt text. Pure logic, like presets.ts: no Obsidian, DOM or file access. The UI applies the one edit
 // returned here through the editor, as a single undo step (src/ui/blocks.ts).
@@ -7,7 +7,7 @@ export const BLOCK_OPTIONS = ["bare", "feature", "hero"] as const;
 export type BlockOption = (typeof BLOCK_OPTIONS)[number];
 
 export const OPTION_LABEL: Readonly<Record<BlockOption, string>> = {
-  bare: "Printed manual",
+  bare: "Bare callout",
   feature: "Featured quote",
   hero: "Hero image",
 };

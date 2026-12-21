@@ -127,7 +127,7 @@ export class CompanionSettingTab extends PluginSettingTab {
     group(containerEl, "Style buttons")((row) =>
       row
         .setName("Show a style button on callouts and images")
-        .setDesc("In Live Preview, a swatch-book button on each top-level callout and image, shown when the pointer is over it, opens the block's options: printed manual, featured quote, hero image.")
+        .setDesc("In Live Preview, a swatch-book button on each top-level callout and image, shown when the pointer is over it, opens the block's options: bare callout, featured quote, hero image.")
         .addToggle((t) => t.setValue(this.blockButtons.get()).onChange((v) => void this.blockButtons.set(v))),
     );
 

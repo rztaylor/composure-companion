@@ -23,7 +23,7 @@ const states = (marked: string) => {
 
 // ---- Callouts ---------------------------------------------------------------------------------------
 
-test("a callout offers Printed manual; a quote callout also Featured quote", () => {
+test("a callout offers Bare callout; a quote callout also Featured quote", () => {
   assert.deepEqual(states("> [!tip]\n> Keep a ¦copy."), { kind: "callout", options: ["bare:off"] });
   assert.deepEqual(states("> [!quote]\n> The world¦ is a book."), { kind: "callout", options: ["bare:off", "feature:off"] });
   assert.deepEqual(states("> [!Cite|feature]\n> ¦x"), { kind: "callout", options: ["bare:off", "feature:on"] });
@@ -44,7 +44,7 @@ test("outside a callout there is no block", () => {
   assert.equal(states("> [!tip]\n> body\n¦"), null);
 });
 
-test("turning Printed manual on adds `bare` after the type, keeping fold, title and body", () => {
+test("turning Bare callout on adds `bare` after the type, keeping fold, title and body", () => {
   assert.equal(toggle("> [!tip]\n> Keep ¦a copy.", "bare", true), "> [!tip|bare]\n> Keep a copy.");
   assert.equal(toggle("> [!tip]- Folded title\n> ¦x", "bare", true), "> [!tip|bare]- Folded title\n> x");
   assert.equal(toggle(">[!tip]+¦\n>x", "bare", true), ">[!tip|bare]+\n>x");
@@ -52,7 +52,7 @@ test("turning Printed manual on adds `bare` after the type, keeping fold, title 
   assert.equal(toggle("> [!tip|]\n> ¦x", "bare", true), "> [!tip|bare]\n> x");
 });
 
-test("turning Printed manual off removes only that word, and the pipe when nothing is left", () => {
+test("turning Bare callout off removes only that word, and the pipe when nothing is left", () => {
   assert.equal(toggle("> [!tip|bare]\n> ¦x", "bare", false), "> [!tip]\n> x");
   assert.equal(toggle("> [!tip|wide bare]- T\n> ¦x", "bare", false), "> [!tip|wide]- T\n> x");
   assert.equal(toggle("> [!tip|bare wide]\n> ¦x", "bare", false), "> [!tip|wide]\n> x");
@@ -93,7 +93,7 @@ test("nested callouts: the innermost one around the cursor changes", () => {
   assert.deepEqual(states(">> [!quote]\n>> ¦x"), { kind: "callout", options: ["bare:off", "feature:off"] });
 });
 
-test("a quote callout inside another callout keeps Printed manual but greys Featured quote", () => {
+test("a quote callout inside another callout keeps Bare callout but greys Featured quote", () => {
   const nested = "> [!note]\n> outer\n> > [!quote]\n> > inner¦";
   assert.deepEqual(states(nested), { kind: "callout", options: ["bare:off", "feature:off (disabled)"] });
   const { text, offset } = at(nested);
