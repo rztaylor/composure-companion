@@ -1,7 +1,7 @@
 {
   "name": "composure-companion",
   "version": "0.1.0",
-  "description": "Composure Companion: choose a note's Composure presentation and width from a menu or the command palette, and keep Properties folded and tidy.",
+  "description": "Composure Companion: set the style and width of your Composure notes from a menu, change the theme's settings on one page, style or insert callouts, quotes and images, and keep Properties tidy.",
   "private": true,
   "license": "MIT",
   "type": "module",
