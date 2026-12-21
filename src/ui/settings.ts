@@ -1,5 +1,5 @@
 import { PluginSettingTab, Setting, setIcon, type App, type DropdownComponent, type Plugin } from "obsidian";
-import { changedPropertySettings, DEFAULT_PROPERTY_SETTINGS, PROPERTY_RULES, RULE_LABEL, type PropertyRule, type PropertySettings } from "../core/properties.ts";
+import { changedPropertySettings, DEFAULT_PROPERTY_SETTINGS, patternProblem, PROPERTY_RULES, RULE_LABEL, type PropertyRule, type PropertyRuleEntry, type PropertySettings } from "../core/properties.ts";
 import { changedTitles, CONTRACT, optionLabel, shownValue, type ContractSetting, type ThemeValues } from "../core/themeSettings.ts";
 
 /** Adds one setting to a group. */
@@ -238,48 +238,77 @@ export class CompanionSettingTab extends PluginSettingTab {
     properties((row) =>
       row
         .setName("Default visibility")
-        .setDesc("For properties without a rule below. Notes are not changed.")
+        .setDesc("For properties no rule below matches. Notes are not changed.")
         .addDropdown(dropdown(s.defaultRule, (r) => void change({ ...s, defaultRule: r }, true), true)),
     );
 
     const rules = properties;
-    rules((row) => row.setName("Visibility rules").setDesc("A rule for one property wins over Default visibility.").setHeading());
-    for (const name of Object.keys(s.rules).sort((a, b) => a.localeCompare(b))) {
-      rules((row) =>
-        row
-          .setName(name)
-          .addDropdown(dropdown(s.rules[name]!, (r) => void change({ ...s, rules: { ...s.rules, [name]: r } }, true)))
-          .addExtraButton((b) =>
-            b
-              .setIcon("trash")
-              .setTooltip(`Remove the rule for ${name}`)
-              .onClick(() => {
-                const next = { ...s.rules };
-                delete next[name];
-                void change({ ...s, rules: next }, true);
-              }),
-          ),
-      );
-    }
+    rules((row) =>
+      row
+        .setName("Visibility rules")
+        .setDesc("The first rule that matches a property decides it; properties no rule matches follow Default visibility. * stands for any characters: Wibble * matches every property starting with Wibble.")
+        .setHeading(),
+    );
+    const list = s.rules;
+    const withList = (next: PropertyRuleEntry[]) => void change({ ...s, rules: next }, true);
+    list.forEach((entry, i) => {
+      rules((row) => {
+        row.setName(entry.name);
+        const problem = patternProblem(entry.name);
+        if (problem) row.setDesc(`Not applied: ${problem}`);
+        row.addDropdown(dropdown(entry.rule, (r) => withList(list.map((e, j) => (j === i ? { ...e, rule: r } : e)))));
+        const move = (to: number) => {
+          const next = [...list];
+          next.splice(to, 0, ...next.splice(i, 1));
+          withList(next);
+        };
+        row.addExtraButton((b) => {
+          b.setIcon("arrow-up").setTooltip(`Move ${entry.name} up`).onClick(() => move(i - 1));
+          b.setDisabled(i === 0);
+        });
+        row.addExtraButton((b) => {
+          b.setIcon("arrow-down").setTooltip(`Move ${entry.name} down`).onClick(() => move(i + 1));
+          b.setDisabled(i === list.length - 1);
+        });
+        row.addExtraButton((b) =>
+          b
+            .setIcon("trash")
+            .setTooltip(`Remove the rule for ${entry.name}`)
+            .onClick(() => withList(list.filter((_, j) => j !== i))),
+        );
+      });
+    });
 
     let draft = "";
     let draftRule: PropertyRule = "always";
-    rules((row) =>
+    rules((row) => {
+      const explain = (text: string) => row.setDesc(text);
+      const plain = "A property name, as in Properties, or a pattern with *. A new rule goes at the end of the list.";
       row
         .setName("Add a rule")
-        .setDesc("A property name, as in Properties.")
-        .addText((t) => t.setPlaceholder("status").onChange((v) => (draft = v.trim())))
+        .setDesc(plain)
+        .addText((t) =>
+          t.setPlaceholder("status or Wibble *").onChange((v) => {
+            draft = v.trim();
+            const problem = draft ? patternProblem(draft) : null;
+            explain(problem ? `Cannot add: ${problem}` : plain);
+          }),
+        )
         .addDropdown(dropdown(draftRule, (r) => (draftRule = r)))
         .addButton((b) =>
           b.setButtonText("Add").onClick(() => {
             if (!draft) return;
-            const existing = Object.keys(s.rules).find((n) => n.toLowerCase() === draft.toLowerCase());
-            const next = { ...s.rules };
-            if (existing) delete next[existing];
-            next[draft] = draftRule;
-            void change({ ...s, rules: next }, true);
+            const problem = patternProblem(draft);
+            // Return nothing: a click handler that returned this row froze Obsidian 1.15.1 (CCP-37).
+            if (problem) {
+              explain(`Cannot add: ${problem}`);
+              return;
+            }
+            // The same name again replaces its rule where it stands, so the order is kept.
+            const at = list.findIndex((e) => e.name.toLowerCase() === draft.toLowerCase());
+            withList(at >= 0 ? list.map((e, j) => (j === at ? { name: draft, rule: draftRule } : e)) : [...list, { name: draft, rule: draftRule }]);
           }),
-        ),
-    );
+        );
+    });
   }
 }

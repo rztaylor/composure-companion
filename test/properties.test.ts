@@ -8,15 +8,25 @@ import {
   normalizePropertySettings,
   propertyStylesheet,
   ruleFor,
+  patternProblem,
+  matchesPattern,
+  type PropertyRule,
+  type PropertyRuleEntry,
   type PropertySettings,
 } from "../src/core/properties.ts";
 
-const settings = (over: Partial<PropertySettings> = {}): PropertySettings => ({ ...DEFAULT_PROPERTY_SETTINGS, ...over });
+type Over = Omit<Partial<PropertySettings>, "rules"> & { rules?: Record<string, PropertyRule> | PropertyRuleEntry[] };
+/** Settings with `over`; rules may be given as an object, in order, for brevity. */
+const settings = (over: Over = {}): PropertySettings => ({
+  ...DEFAULT_PROPERTY_SETTINGS,
+  ...over,
+  rules: over.rules === undefined ? [...DEFAULT_PROPERTY_SETTINGS.rules] : Array.isArray(over.rules) ? over.rules : Object.entries(over.rules).map(([name, rule]) => ({ name, rule })),
+});
 
 test("defaults: fold on open, hide empty properties, never show cssclasses", () => {
   assert.equal(DEFAULT_PROPERTY_SETTINGS.foldOnOpen, true);
   assert.equal(DEFAULT_PROPERTY_SETTINGS.defaultRule, "if-not-empty");
-  assert.deepEqual(DEFAULT_PROPERTY_SETTINGS.rules, { cssclasses: "never" });
+  assert.deepEqual(DEFAULT_PROPERTY_SETTINGS.rules, [{ name: "cssclasses", rule: "never" }]);
 });
 
 test("a listed property uses its rule, matched without regard to case; others use the default", () => {
@@ -33,9 +43,20 @@ test("saved settings are read defensively", () => {
   const n = normalizePropertySettings({ foldOnOpen: false, defaultRule: "bogus", rules: { a: "always", b: "weird", "": "never", c: 3 } });
   assert.equal(n.foldOnOpen, false);
   assert.equal(n.defaultRule, "if-not-empty");
-  assert.deepEqual(n.rules, { a: "always" });
+  assert.deepEqual(n.rules, [{ name: "a", rule: "always" }]);
   // A saved empty rule list stays empty (the person removed the cssclasses rule).
-  assert.deepEqual(normalizePropertySettings({ rules: {} }).rules, {});
+  assert.deepEqual(normalizePropertySettings({ rules: {} }).rules, []);
+  assert.deepEqual(normalizePropertySettings({ rules: [] }).rules, []);
+  // The list format: bad entries dropped, order kept.
+  const list = normalizePropertySettings({ rules: [{ name: "b", rule: "never" }, { name: "", rule: "never" }, { name: "x", rule: "odd" }, "junk", { name: "a", rule: "always" }] });
+  assert.deepEqual(list.rules, [{ name: "b", rule: "never" }, { name: "a", rule: "always" }]);
+});
+
+test("rules saved in the old format load in their saved order, with the same effect", () => {
+  const old = { status: "always", "Due date": "never", cssclasses: "never" };
+  const n = normalizePropertySettings({ rules: old });
+  assert.deepEqual(n.rules.map((r) => r.name), ["status", "Due date", "cssclasses"]);
+  for (const key of ["status", "due date", "cssclasses", "tags"]) assert.equal(ruleFor(key, n), (old as Record<string, string>)[Object.keys(old).find((k) => k.toLowerCase() === key) ?? ""] ?? n.defaultRule, key);
 });
 
 test("CSS strings escape quotes, backslashes and line breaks", () => {
@@ -78,7 +99,7 @@ test("no :has() sits inside another, which browsers drop", () => {
   for (const arg of hasArguments(all)) assert.ok(!arg.includes(":has("), arg);
 });
 
-const css = (over: Partial<PropertySettings> = {}) => propertyStylesheet(settings(over));
+const css = (over: Over = {}) => propertyStylesheet(settings(over));
 
 test("every rule that hides or shows a row is switched off by Show all", () => {
   const out = css({ rules: { a: "never", b: "always" } });
@@ -104,7 +125,7 @@ test("Shown if not empty hides empty values, but never while the row is being ed
 test("Always shown properties stay visible on the folded line; the others and Add property are hidden there", () => {
   const out = css({ rules: { status: "always" } });
   assert.match(out, /\.metadata-container\.is-collapsed > \.metadata-content\s*\{\s*display: block !important/);
-  assert.match(out, /\.metadata-container\.is-collapsed \.metadata-property:not\(\[data-property-key="status" i\]\)/);
+  assert.ok(out.includes(`.metadata-container.is-collapsed .metadata-property:not(:is([data-property-key="status" i]))`), out);
   assert.match(out, /\.metadata-container\.is-collapsed \.metadata-add-button/);
   // Obsidian hides every row of a folded block, so the always-shown rows are drawn again.
   assert.match(out, /\.metadata-container\.is-collapsed \.metadata-property\s*\{\s*display: flex/);
@@ -146,6 +167,70 @@ test("Always shown for everything hides no property", () => {
 test("the Properties group names what differs from the defaults", () => {
   assert.deepEqual(changedPropertySettings(normalizePropertySettings(undefined)), []);
   assert.deepEqual(changedPropertySettings({ ...DEFAULT_PROPERTY_SETTINGS, foldOnOpen: false }), ["foldOnOpen"]);
-  assert.deepEqual(changedPropertySettings({ ...DEFAULT_PROPERTY_SETTINGS, rules: { CSSClasses: "never" } }), []);
-  assert.deepEqual(changedPropertySettings({ foldOnOpen: true, defaultRule: "always", rules: { status: "always" } }), ["defaultRule", "rules"]);
+  assert.deepEqual(changedPropertySettings({ ...DEFAULT_PROPERTY_SETTINGS, rules: [{ name: "CSSClasses", rule: "never" }] }), []);
+  assert.deepEqual(changedPropertySettings({ foldOnOpen: true, defaultRule: "always", rules: [{ name: "status", rule: "always" }] }), ["defaultRule", "rules"]);
+});
+
+
+// ---- Patterns and order (CCP-37) --------------------------------------------------------------------
+
+test("* matches any characters, including none; without it a rule matches the exact name; case is ignored", () => {
+  const yes = (p: string, k: string) => assert.equal(matchesPattern(p, k), true, `${p} ~ ${k}`);
+  const no = (p: string, k: string) => assert.equal(matchesPattern(p, k), false, `${p} !~ ${k}`);
+  yes("status", "Status");
+  no("status", "status2");
+  yes("Wibble *", "wibble size");
+  yes("Wibble *", "Wibble ");
+  no("Wibble *", "Wibble");
+  yes("* date", "due date");
+  no("* date", "dates");
+  yes("*draft*", "is draft copy");
+  yes("*draft*", "draft");
+  yes("a*z", "az");
+  yes("a*z", "a to z");
+  no("a*z", "a to y");
+  yes("*", "anything");
+  yes("**", "anything");
+});
+
+test("a pattern CSS cannot match exactly is refused with a reason", () => {
+  assert.equal(patternProblem("Wibble *"), null);
+  assert.equal(patternProblem("*draft*"), null);
+  assert.equal(patternProblem("a*z"), null);
+  assert.match(patternProblem("a*b*c") ?? "", /\*/);
+  assert.match(patternProblem("*a*b") ?? "", /\*/);
+  // A prefix and suffix that could overlap would match too short a name ("aba" for "ab*ba").
+  assert.match(patternProblem("ab*ba") ?? "", /overlap|share/i);
+  assert.match(patternProblem("  ") ?? "", /name/i);
+});
+
+test("the first matching rule decides; later rules leave its properties alone", () => {
+  const s = settings({ defaultRule: "if-not-empty", rules: [{ name: "Wibble date", rule: "always" }, { name: "Wibble *", rule: "never" }] });
+  assert.equal(ruleFor("Wibble date", s), "always");
+  assert.equal(ruleFor("Wibble size", s), "never");
+  assert.equal(ruleFor("tags", s), "if-not-empty");
+  const reversed = settings({ rules: [{ name: "Wibble *", rule: "never" }, { name: "Wibble date", rule: "always" }] });
+  assert.equal(ruleFor("Wibble date", reversed), "never");
+  // In the stylesheet the second rule's row excludes the first rule's pattern.
+  const out = propertyStylesheet(s);
+  assert.match(out, /\.metadata-property\[data-property-key\^="Wibble " i\]:not\(\[data-property-key="Wibble date" i\]\)\s*\{\s*display: none/);
+  // The always-shown rows on the folded line are those the first rule decides.
+  assert.ok(out.includes(`.metadata-container.is-collapsed .metadata-property:not(:is([data-property-key="Wibble date" i]))`), out);
+});
+
+test("each pattern becomes the attribute selectors that match it exactly", () => {
+  const out = (name: string) => propertyStylesheet(settings({ defaultRule: "if-not-empty", rules: [{ name, rule: "never" }] }));
+  assert.ok(out("status").includes(`.metadata-property[data-property-key="status" i]`));
+  assert.ok(out("Wibble *").includes(`.metadata-property[data-property-key^="Wibble " i]`));
+  assert.ok(out("* date").includes(`.metadata-property[data-property-key$=" date" i]`));
+  assert.ok(out("*draft*").includes(`.metadata-property[data-property-key*="draft" i]`));
+  assert.ok(out("a*z").includes(`.metadata-property[data-property-key^="a" i][data-property-key$="z" i]`));
+  assert.ok(out("*").includes(`.metadata-property[data-property-key]`));
+  // Quotes, backslashes and spaces are escaped inside the string.
+  assert.ok(out('say "hi" \\ *').includes(`[data-property-key^="say \\"hi\\" \\\\ " i]`), out('say "hi" \\ *'));
+});
+
+test("a rule CSS cannot match is left out of the stylesheet rather than matching something else", () => {
+  const out = propertyStylesheet(settings({ rules: [{ name: "a*b*c", rule: "never" }] }));
+  assert.doesNotMatch(out, /\[data-property-key[^\]]*"a/);
 });

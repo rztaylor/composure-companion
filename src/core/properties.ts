@@ -11,26 +11,32 @@ export const RULE_LABEL: Readonly<Record<PropertyRule, string>> = {
   never: "Never shown",
 };
 
+/** One visibility rule: a property name, where `*` stands for any characters, and what to do with it. */
+export interface PropertyRuleEntry {
+  name: string;
+  rule: PropertyRule;
+}
+
 export interface PropertySettings {
   /** Fold Properties whenever a note opens in a view. */
   foldOnOpen: boolean;
-  /** The rule for properties without one of their own. */
+  /** The rule for properties no rule matches. */
   defaultRule: PropertyRule;
-  /** Rules by property name. Obsidian treats names without regard to case; so do these. */
-  rules: Record<string, PropertyRule>;
+  /** Rules in order: the first that matches a property decides it (CCP-37). Names match without regard to case, as Obsidian's do. */
+  rules: PropertyRuleEntry[];
 }
 
 /** Proposed defaults: properties out of the way, blanks from templates hidden, cssclasses left to the menu. */
 export const DEFAULT_PROPERTY_SETTINGS: Readonly<PropertySettings> = Object.freeze({
   foldOnOpen: true,
   defaultRule: "if-not-empty",
-  rules: Object.freeze({ cssclasses: "never" }) as Record<string, PropertyRule>,
+  rules: Object.freeze([Object.freeze({ name: "cssclasses", rule: "never" as PropertyRule })]) as PropertyRuleEntry[],
 });
 
 /** Which of the Properties settings differ from the defaults (the rules as a whole, names compared without case). */
 export function changedPropertySettings(s: PropertySettings): ("foldOnOpen" | "defaultRule" | "rules")[] {
   const d = DEFAULT_PROPERTY_SETTINGS;
-  const norm = (r: Record<string, PropertyRule>) => JSON.stringify(Object.entries(r).map(([k, v]) => [k.toLowerCase(), v]).sort());
+  const norm = (r: PropertyRuleEntry[]) => JSON.stringify(r.map((e) => [e.name.toLowerCase(), e.rule]));
   const out: ("foldOnOpen" | "defaultRule" | "rules")[] = [];
   if (s.foldOnOpen !== d.foldOnOpen) out.push("foldOnOpen");
   if (s.defaultRule !== d.defaultRule) out.push("defaultRule");
@@ -40,17 +46,21 @@ export function changedPropertySettings(s: PropertySettings): ("foldOnOpen" | "d
 
 const isRule = (v: unknown): v is PropertyRule => typeof v === "string" && (PROPERTY_RULES as readonly string[]).includes(v);
 
-/** Read saved settings without trusting them: unknown values fall back to the defaults. */
+/**
+ * Read saved settings without trusting them: unknown values fall back to the defaults. Rules are a list; an
+ * object of name to rule, the format before CCP-37, is read as a list in its saved order.
+ */
 export function normalizePropertySettings(raw: unknown): PropertySettings {
   const d = DEFAULT_PROPERTY_SETTINGS;
-  if (!raw || typeof raw !== "object") return { ...d, rules: { ...d.rules } };
+  if (!raw || typeof raw !== "object") return { ...d, rules: d.rules.map((e) => ({ ...e })) };
   const r = raw as Record<string, unknown>;
-  let rules: Record<string, PropertyRule> = { ...d.rules };
-  if (r.rules && typeof r.rules === "object" && !Array.isArray(r.rules)) {
-    rules = {};
-    for (const [key, value] of Object.entries(r.rules as Record<string, unknown>)) {
-      if (key.trim() && isRule(value)) rules[key] = value;
-    }
+  let rules: PropertyRuleEntry[] = d.rules.map((e) => ({ ...e }));
+  const valid = (name: unknown, rule: unknown): PropertyRuleEntry[] =>
+    typeof name === "string" && name.trim() && isRule(rule) ? [{ name, rule }] : [];
+  if (Array.isArray(r.rules)) {
+    rules = r.rules.flatMap((e) => (e && typeof e === "object" ? valid((e as PropertyRuleEntry).name, (e as PropertyRuleEntry).rule) : []));
+  } else if (r.rules && typeof r.rules === "object") {
+    rules = Object.entries(r.rules as Record<string, unknown>).flatMap(([name, rule]) => valid(name, rule));
   }
   return {
     foldOnOpen: typeof r.foldOnOpen === "boolean" ? r.foldOnOpen : d.foldOnOpen,
@@ -59,12 +69,55 @@ export function normalizePropertySettings(raw: unknown): PropertySettings {
   };
 }
 
-export function ruleFor(key: string, settings: PropertySettings): PropertyRule {
-  const lower = key.toLowerCase();
-  for (const [name, rule] of Object.entries(settings.rules)) {
-    if (name.toLowerCase() === lower) return rule;
+// ---- Patterns ---------------------------------------------------------------------------------------
+
+/**
+ * A rule name as the parts CSS attribute selectors can test: the whole name, or a start and an end with
+ * anything between (`a*`, `*b`, `a*b`, `*`), or a part anywhere (`*c*`). Repeated `*` count as one.
+ */
+type Pattern = { kind: "exact"; text: string } | { kind: "ends"; start: string; end: string } | { kind: "contains"; text: string };
+
+function parsePattern(name: string): Pattern | string {
+  const n = name.trim().replace(/\*+/g, "*");
+  if (!n) return "Type a property name.";
+  const parts = n.split("*");
+  if (parts.length === 1) return { kind: "exact", text: n };
+  if (parts.length === 2) {
+    const [start, end] = parts as [string, string];
+    const a = start.toLowerCase(), b = end.toLowerCase();
+    for (let k = 1; k <= Math.min(a.length, b.length); k++) {
+      if (a.endsWith(b.slice(0, k))) return `"${start}" and "${end}" share letters where they meet, so a shorter name would match too.`;
+    }
+    return { kind: "ends", start, end };
   }
-  return settings.defaultRule;
+  if (parts.length === 3 && parts[0] === "" && parts[2] === "") return { kind: "contains", text: parts[1]! };
+  return "Use * once (at the start, in the middle or at the end), or at both ends (*draft*).";
+}
+
+/** Why a rule name cannot be matched exactly, or null when it can. */
+export function patternProblem(name: string): string | null {
+  const p = parsePattern(name);
+  return typeof p === "string" ? p : null;
+}
+
+/** Whether a property name matches a rule name, without regard to case. False for a name that cannot be matched. */
+export function matchesPattern(name: string, key: string): boolean {
+  const p = parsePattern(name);
+  if (typeof p === "string") return false;
+  const k = key.toLowerCase();
+  switch (p.kind) {
+    case "exact":
+      return k === p.text.toLowerCase();
+    case "ends":
+      return k.length >= p.start.length + p.end.length && k.startsWith(p.start.toLowerCase()) && k.endsWith(p.end.toLowerCase());
+    case "contains":
+      return k.includes(p.text.toLowerCase());
+  }
+}
+
+/** The rule that decides a property: the first that matches it, or the default. */
+export function ruleFor(key: string, settings: PropertySettings): PropertyRule {
+  return settings.rules.find((e) => matchesPattern(e.name, key))?.rule ?? settings.defaultRule;
 }
 
 /** A CSS string literal for any property name. */
@@ -90,32 +143,63 @@ export const EMPTY_VALUE = `:is(${[
 
 const NOTE = ":is(.markdown-preview-view, .markdown-source-view)";
 const SCOPE = `body:not(.composure-properties-show-all) ${NOTE}`;
-const key = (name: string) => `[data-property-key=${cssString(name)} i]`;
-const row = (name: string) => `.metadata-property${key(name)}`;
-/** A row for a property without a rule of its own. */
+const ATTR = "data-property-key";
+
+/** The attribute selectors that match a rule name exactly, or null when it cannot be matched (see patternProblem). */
+function patternSelector(name: string): string | null {
+  const p = parsePattern(name);
+  if (typeof p === "string") return null;
+  const at = (op: string, v: string) => `[${ATTR}${op}=${cssString(v)} i]`;
+  switch (p.kind) {
+    case "exact":
+      return at("", p.text);
+    case "contains":
+      return p.text ? at("*", p.text) : `[${ATTR}]`;
+    case "ends":
+      return `${p.start ? at("^", p.start) : ""}${p.end ? at("$", p.end) : ""}` || `[${ATTR}]`;
+  }
+}
+
+/**
+ * The rules CSS can match, each with the selector of the rows it decides: its own pattern, less the patterns
+ * of every rule above it, so the first matching rule wins.
+ */
+function decided(settings: PropertySettings): { rule: PropertyRule; row: string }[] {
+  const above: string[] = [];
+  const out: { rule: PropertyRule; row: string }[] = [];
+  for (const e of settings.rules) {
+    const sel = patternSelector(e.name);
+    if (sel === null) continue;
+    out.push({ rule: e.rule, row: `.metadata-property${sel}${above.map((a) => `:not(${a})`).join("")}` });
+    above.push(sel);
+  }
+  return out;
+}
+
+/** A row no rule matches, which follows Default visibility. */
 const unlisted = (settings: PropertySettings) =>
-  `.metadata-property${Object.keys(settings.rules).map((n) => `:not(${key(n)})`).join("")}`;
+  `.metadata-property${settings.rules.map((e) => patternSelector(e.name)).filter((s) => s !== null).map((s) => `:not(${s})`).join("")}`;
 
 /**
  * The stylesheet for a set of rules. Every rule sits under `body:not(.composure-properties-show-all)`,
  * so Show all switches them all off. A row being edited is never hidden for being empty.
  */
 export function propertyStylesheet(settings: PropertySettings): string {
-  const names = Object.keys(settings.rules);
-  const byRule = (rule: PropertyRule) => names.filter((n) => settings.rules[n] === rule);
+  const rows = decided(settings);
+  const byRule = (rule: PropertyRule) => rows.filter((r) => r.rule === rule).map((r) => r.row);
   const blocks: string[] = [];
   const hide = (selectors: string[]) => {
     if (selectors.length) blocks.push(`${selectors.map((s) => `${SCOPE} ${s}`).join(",\n")} {\n  display: none;\n}`);
   };
 
   // Never shown.
-  const never = byRule("never").map(row);
+  const never = byRule("never");
   if (settings.defaultRule === "never") never.push(unlisted(settings));
   hide(never);
 
   // Shown if not empty.
   const empty = `:not(:focus-within)${EMPTY_VALUE}`;
-  const ifNotEmpty = byRule("if-not-empty").map((n) => `${row(n)}${empty}`);
+  const ifNotEmpty = byRule("if-not-empty").map((r) => `${r}${empty}`);
   if (settings.defaultRule === "if-not-empty") ifNotEmpty.push(`${unlisted(settings)}${empty}`);
   hide(ifNotEmpty);
 
@@ -134,8 +218,8 @@ export function propertyStylesheet(settings: PropertySettings): string {
     blocks.push(`${SCOPE} .metadata-container.is-collapsed .metadata-property {\n  display: flex;\n}`);
     const notAlways =
       settings.defaultRule === "always"
-        ? names.filter((n) => settings.rules[n] !== "always").map((n) => `.metadata-container.is-collapsed ${row(n)}`)
-        : [`.metadata-container.is-collapsed .metadata-property${always.map((n) => `:not(${key(n)})`).join("")}`];
+        ? rows.filter((r) => r.rule !== "always").map((r) => `.metadata-container.is-collapsed ${r.row}`)
+        : [`.metadata-container.is-collapsed .metadata-property:not(:is(${always.map((r) => r.replace(/^\.metadata-property/, "")).join(", ")}))`];
     hide([...notAlways, ".metadata-container.is-collapsed .metadata-add-button"]);
   }
   return blocks.join("\n\n");
