@@ -4,7 +4,7 @@ import { planInsert, type InsertKind } from "../core/insert.ts";
 import { blocksAt, OPTION_LABEL, planOption, type BlockOption, type OptionState, type TextEdit } from "../core/blocks.ts";
 
 /**
- * The second write path (owner, 2026-12-16): options typed into a note's text (`bare`, `feature`, `hero`)
+ * The second write path (owner, 2026-12-16): options typed into a note's text (`bare`, `boxed`, `feature`, `hero`)
  * for the block under the cursor, and new blocks inserted at it (`insertAt`, offered by src/ui/insert.ts).
  * Only on an explicit choice, only the one edit planned in src/core/blocks.ts or src/core/insert.ts, applied through the editor as one transaction, so it is one undo step. Nothing is
  * written when the block already has the chosen state.

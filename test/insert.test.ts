@@ -147,8 +147,8 @@ test("what is inserted is recognised by the block options", () => {
     assert.ok(plan);
     return blocksAt(plan.edit.insert, plan.select.from)[0]?.options.map((o) => `${o.option}:${o.on}`);
   };
-  assert.deepEqual(states("feature"), ["bare:false", "feature:true"]);
-  assert.deepEqual(states("bare"), ["bare:true"]);
+  assert.deepEqual(states("feature"), ["bare:false", "boxed:false", "feature:true"]);
+  assert.deepEqual(states("bare"), ["bare:true", "boxed:false"]);
 });
 
 test("a selected plain quotation is changed, not quoted twice", () => {

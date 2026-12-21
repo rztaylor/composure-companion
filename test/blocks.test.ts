@@ -23,11 +23,11 @@ const states = (marked: string) => {
 
 // ---- Callouts ---------------------------------------------------------------------------------------
 
-test("a callout offers Bare callout; a quote callout also Featured quote", () => {
-  assert.deepEqual(states("> [!tip]\n> Keep a ¦copy."), { kind: "callout", options: ["bare:off"] });
-  assert.deepEqual(states("> [!quote]\n> The world¦ is a book."), { kind: "callout", options: ["bare:off", "feature:off"] });
-  assert.deepEqual(states("> [!Cite|feature]\n> ¦x"), { kind: "callout", options: ["bare:off", "feature:on"] });
-  assert.deepEqual(states("> [!tip|wide BARE]-¦ Title"), { kind: "callout", options: ["bare:on"] });
+test("a callout offers Bare callout and Boxed callout; a quote callout also Featured quote", () => {
+  assert.deepEqual(states("> [!tip]\n> Keep a ¦copy."), { kind: "callout", options: ["bare:off", "boxed:off"] });
+  assert.deepEqual(states("> [!quote]\n> The world¦ is a book."), { kind: "callout", options: ["bare:off", "boxed:off", "feature:off"] });
+  assert.deepEqual(states("> [!Cite|feature]\n> ¦x"), { kind: "callout", options: ["bare:off", "boxed:off", "feature:on"] });
+  assert.deepEqual(states("> [!tip|wide BARE]-¦ Title"), { kind: "callout", options: ["bare:on", "boxed:off"] });
 });
 
 test("the cursor may be anywhere in the callout, header included", () => {
@@ -60,6 +60,33 @@ test("turning Bare callout off removes only that word, and the pipe when nothing
   assert.equal(toggle("> [!tip|barely]\n> ¦x", "bare", false), null);
 });
 
+test("Boxed callout adds or removes only the word boxed, keeping fold, title and other words", () => {
+  assert.equal(toggle("> [!tip]\n> Keep ¦a copy.", "boxed", true), "> [!tip|boxed]\n> Keep a copy.");
+  assert.equal(toggle("> [!tip]- Folded title\n> ¦x", "boxed", true), "> [!tip|boxed]- Folded title\n> x");
+  assert.equal(toggle("> [!tip|wide]+ T\n> ¦x", "boxed", true), "> [!tip|wide boxed]+ T\n> x");
+  assert.equal(toggle("> [!tip|wide boxed]- T\n> ¦x", "boxed", false), "> [!tip|wide]- T\n> x");
+  assert.equal(toggle("> [!tip|Boxed]\n> ¦x", "boxed", false), "> [!tip]\n> x");
+  assert.equal(toggle("> [!tip|boxedish]\n> ¦x", "boxed", false), null);
+  assert.deepEqual(states("> [!tip|wide BOXED]-¦ T")?.options, ["bare:off", "boxed:on"]);
+});
+
+test("Boxed and Bare cannot both be on: choosing one removes the other, in one edit", () => {
+  assert.equal(toggle("> [!tip|bare]\n> ¦x", "boxed", true), "> [!tip|boxed]\n> x");
+  assert.equal(toggle("> [!tip|boxed]\n> ¦x", "bare", true), "> [!tip|bare]\n> x");
+  assert.equal(toggle("> [!tip|wide bare]- T\n> ¦x", "boxed", true), "> [!tip|wide boxed]- T\n> x");
+  assert.equal(toggle("> [!quote|feature boxed]\n> ¦x", "bare", true), "> [!quote|feature bare]\n> x");
+  // Typed by hand with both, each shows as on; turning either off leaves the other.
+  assert.deepEqual(states("> [!tip|boxed bare]\n> ¦x")?.options, ["bare:on", "boxed:on"]);
+  assert.equal(toggle("> [!tip|boxed bare]\n> ¦x", "bare", false), "> [!tip|boxed]\n> x");
+  assert.equal(toggle("> [!tip|boxed bare]\n> ¦x", "boxed", false), "> [!tip|bare]\n> x");
+  // Turning one on when both are typed removes the other.
+  assert.equal(toggle("> [!tip|boxed bare]\n> ¦x", "boxed", true), null);
+});
+
+test("a nested callout offers Boxed callout too", () => {
+  assert.equal(toggle("> [!note]\n> outer\n> > [!tip]\n> > ¦inner", "boxed", true), "> [!note]\n> outer\n> > [!tip|boxed]\n> > inner");
+});
+
 test("round trips return exactly to the original", () => {
   for (const original of ["> [!tip]\n> x", "> [!tip]- T\n> x", "> [!tip|wide]+ T\n> x", "  > [!NOTE]\n  > x"]) {
     const cursor = original.length;
@@ -90,24 +117,24 @@ test("nested callouts: the innermost one around the cursor changes", () => {
   assert.equal(toggle(doc, "bare", true), "> [!note]\n> outer\n> > [!tip|bare]\n> > inner\n> back in outer");
   const outer = "> [!note]\n> outer\n> > [!tip]\n> > inner\n> back in¦ outer";
   assert.equal(toggle(outer, "bare", true), "> [!note|bare]\n> outer\n> > [!tip]\n> > inner\n> back in outer");
-  assert.deepEqual(states(">> [!quote]\n>> ¦x"), { kind: "callout", options: ["bare:off", "feature:off"] });
+  assert.deepEqual(states(">> [!quote]\n>> ¦x"), { kind: "callout", options: ["bare:off", "boxed:off", "feature:off"] });
 });
 
 test("a quote callout inside another callout keeps Bare callout but greys Featured quote", () => {
   const nested = "> [!note]\n> outer\n> > [!quote]\n> > inner¦";
-  assert.deepEqual(states(nested), { kind: "callout", options: ["bare:off", "feature:off (disabled)"] });
+  assert.deepEqual(states(nested), { kind: "callout", options: ["bare:off", "boxed:off", "feature:off (disabled)"] });
   const { text, offset } = at(nested);
-  assert.equal(blocksAt(text, offset)[0].options[1].reason, "Only on a callout that is not inside another");
+  assert.equal(blocksAt(text, offset)[0].options.find((o) => o.option === "feature")?.reason, "Only on a callout that is not inside another");
   assert.equal(toggle(nested, "feature", true), null);
   assert.equal(toggle(nested, "bare", true), "> [!note]\n> outer\n> > [!quote|bare]\n> > inner");
   // Already featured: it can still be turned off.
   const on = "> [!note]\n> > [!quote|feature]\n> > ¦x";
-  assert.deepEqual(states(on), { kind: "callout", options: ["bare:off", "feature:on"] });
+  assert.deepEqual(states(on), { kind: "callout", options: ["bare:off", "boxed:off", "feature:on"] });
   assert.equal(toggle(on, "feature", false), "> [!note]\n> > [!quote]\n> > x");
   // After the inner callout ends, a later quote callout at the top level is not nested.
-  assert.deepEqual(states("> [!note]\n> > [!tip]\n\n> [!quote]\n> ¦x")?.options, ["bare:off", "feature:off"]);
+  assert.deepEqual(states("> [!note]\n> > [!tip]\n\n> [!quote]\n> ¦x")?.options, ["bare:off", "boxed:off", "feature:off"]);
   // A quote callout in a plain blockquote is not inside a callout.
-  assert.deepEqual(states("> plain\n> > [!quote]\n> > ¦x")?.options, ["bare:off", "feature:off"]);
+  assert.deepEqual(states("> plain\n> > [!quote]\n> > ¦x")?.options, ["bare:off", "boxed:off", "feature:off"]);
 });
 
 test("the edit touches only the callout header's brackets", () => {
@@ -196,7 +223,7 @@ test("drawn blocks list callouts outer first and images outside callouts, in tex
     "> [!quote]", //                 15
   ].join("\n");
   const d = drawnBlocks(text, 0, 15);
-  assert.deepEqual(d.callouts.map((o) => blocksAt(text, o)[0].options.map((s) => s.option)), [["bare"], ["bare"], ["bare", "feature"]]);
+  assert.deepEqual(d.callouts.map((o) => blocksAt(text, o)[0].options.map((s) => s.option)), [["bare", "boxed"], ["bare", "boxed"], ["bare", "boxed", "feature"]]);
   assert.deepEqual(d.callouts.map((o) => text.slice(o, o + 6)), ["[!note", "[!tip|", "[!quot"]);
   assert.deepEqual(d.images.map((o) => text.slice(o, o + 6)), ["![[a.j", "![](b."]);
   assert.equal(blocksAt(text, d.images[1])[0].kind, "image");

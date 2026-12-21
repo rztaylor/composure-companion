@@ -1,13 +1,15 @@
-// The theme's options typed into a note's text, for the block under the cursor: `bare` (bare
-// callout) and `feature` (featured quote) in a callout header's option text, and `hero` as an image's
+// The theme's options typed into a note's text, for the block under the cursor: `bare` and `boxed`
+// (a callout's layout; opposites, so turning one on removes the other) and `feature` (featured
+// quote) in a callout header's option text, and `hero` as an image's
 // alt text. Pure logic, like presets.ts: no Obsidian, DOM or file access. The UI applies the one edit
 // returned here through the editor, as a single undo step (src/ui/blocks.ts).
 
-export const BLOCK_OPTIONS = ["bare", "feature", "hero"] as const;
+export const BLOCK_OPTIONS = ["bare", "boxed", "feature", "hero"] as const;
 export type BlockOption = (typeof BLOCK_OPTIONS)[number];
 
 export const OPTION_LABEL: Readonly<Record<BlockOption, string>> = {
   bare: "Bare callout",
+  boxed: "Boxed callout",
   feature: "Featured quote",
   hero: "Hero image",
 };
@@ -119,7 +121,10 @@ const wordIn = (meta: string | null, word: string) =>
   meta !== null && meta.split(/\s+/).some((w) => w.toLowerCase() === word);
 
 function calloutBlock(c: Callout): Block {
-  const options: OptionState[] = [{ option: "bare", on: wordIn(c.meta, "bare"), enabled: true }];
+  const options: OptionState[] = [
+    { option: "bare", on: wordIn(c.meta, "bare"), enabled: true },
+    { option: "boxed", on: wordIn(c.meta, "boxed"), enabled: true },
+  ];
   if (QUOTE_TYPES.has(c.type.toLowerCase())) {
     // A featured quote is a display piece, like a hero image: only on a callout that is not inside
     // another. One already featured can still be turned off.
@@ -131,21 +136,31 @@ function calloutBlock(c: Callout): Block {
   return { kind: "callout", options };
 }
 
+/** `meta` with `word` added at the end; null stands for no option text. */
+function withWord(meta: string | null, word: string): string {
+  if (meta === null || meta.trim() === "") return word;
+  const body = meta.trimEnd();
+  return `${body} ${word}${meta.slice(body.length)}`;
+}
+
+/** `meta` with every `word` removed, other words and spacing kept; null when nothing is left. */
+function withoutWord(meta: string | null, word: string): string | null {
+  const src = meta ?? "";
+  let rest = src.replace(new RegExp(`(^|\\s+)${word}(?=\\s|$)`, "gi"), "");
+  if (!/^\s/.test(src)) rest = rest.replace(/^\s+/, "");
+  return rest.trim() === "" ? null : rest;
+}
+
+/** Bare and Boxed are opposite layouts (theme COM-113): turning one on removes the other. */
+const OPPOSITE: Readonly<Record<string, string>> = { bare: "boxed", boxed: "bare" };
+
 /** The header with `word` added to or removed from its option text; other words and spacing kept. */
 function calloutEdit(c: Callout, word: string, on: boolean): TextEdit {
   let meta: string | null;
   if (on) {
-    if (c.meta === null || c.meta.trim() === "") meta = word;
-    else {
-      const body = c.meta.trimEnd();
-      meta = `${body} ${word}${c.meta.slice(body.length)}`;
-    }
-  } else {
-    const src = c.meta ?? "";
-    let rest = src.replace(new RegExp(`(^|\\s+)${word}(?=\\s|$)`, "gi"), "");
-    if (!/^\s/.test(src)) rest = rest.replace(/^\s+/, "");
-    meta = rest.trim() === "" ? null : rest;
-  }
+    const opposite = OPPOSITE[word];
+    meta = withWord(opposite ? withoutWord(c.meta, opposite) : c.meta, word);
+  } else meta = withoutWord(c.meta, word);
   return { from: c.from, to: c.to, insert: `[!${c.type}${meta === null ? "" : `|${meta}`}]` };
 }
 
