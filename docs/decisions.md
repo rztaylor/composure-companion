@@ -2,6 +2,15 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-21: A calmer settings page in five groups (CCP-35)
+
+- Owner (2026-12-21), after arranging every setting on an interactive page and trying three designs: five groups in this order. **Essentials** (Page title, Properties display, Light palette, Dark palette) is open when the page opens; **Properties** (the plugin's Folded on open, Default visibility, Visibility rules), **Page elements**, **Fonts and text** and **Colours** start folded. The theme's groups and their order come from its settings contract (theme COM-113); the plugin adds Properties after the first. Reason: the settings most people change sit together and are visible at once; the rest are one click away and named on each folded heading, so nothing is hidden without a sign of it.
+- Renamed (owner): "Fold properties when a note opens" is **Folded on open**, "Other properties" **Default visibility**, "Rules for single properties" **Visibility rules**, now a sub-heading inside Properties.
+- Removed (owner): **Show a style button on callouts and images**. Block options are what the plugin is for; someone who does not want them turns the plugin off. The buttons always show; a `blockButtons` value saved earlier is ignored and dropped at the next save. The per-style widths and the other theme overrides went with theme COM-113, so a note style's default width is now fixed (Technical Wider, the others Standard) and the plugin no longer reads it from `body`.
+- Folding is built from plain heading rows, as before, so `minAppVersion` stays 1.4.4 (owner, 2026-12-21). Obsidian 1.13's declared settings pages would have put the settings in Settings search and given drag-to-reorder lists; the owner does not need either. A heading is a button: click, Enter or Space folds and unfolds it, `aria-expanded` says which. Which groups are open is kept while the plugin runs, not saved.
+- Defaults are marked in each menu ("Slate (default)"; "Source Serif 4 (built in, default)"; no mark where the label already says default), and a changed theme setting shows a button that restores its default (owner asked for defaults to be clearer). After a change the page is drawn again and keyboard focus goes back to the same control.
+- Checked in Obsidian 1.15.1 (macOS): at the Settings window's default 900×700 every group heading is visible without scrolling, with Essentials open.
+
 ## 2026-12-21: `main` is protected (CCP-5)
 
 - The owner ended the deferral of 2026-12-13. The repository has the ruleset "Protect main", a copy of Composure's with no differences: changes only through a pull request, with review threads resolved; the CI check `test` from GitHub Actions must pass; no force-pushes and no deletion; nobody can bypass it, the owner included.

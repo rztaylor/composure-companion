@@ -8,6 +8,8 @@ import {
   contractNames,
   EMPTY_STATE,
   normalizeThemeValues,
+  optionLabel,
+  changedTitles,
   parseContract,
   settingById,
   shownValue,
@@ -180,4 +182,29 @@ test("stored values for settings the theme removed are dropped; the others keep 
   const values = normalizeThemeValues(old);
   assert.deepEqual(values, { "composure-serif-font": "composure-serif-font-system", "composure-palette-light": "composure-palette-light-graphite" });
   assert.deepEqual(bodyState(values, "light").classes.sort(), ["composure-palette-light-graphite", "composure-serif-font-system"]);
+});
+
+test("a menu marks the default option, unless its label already names the default", () => {
+  const sans = settingById("composure-font") as ChoiceSetting;
+  assert.deepEqual(sans.options.map((o) => optionLabel(sans, o)), ["Inter (default)", "Public Sans (built in)", "System font"]);
+  const spacing = settingById("composure-user-line-spacing") as VariableChoiceSetting;
+  assert.equal(optionLabel(spacing, spacing.options.find((o) => o.value === spacing.default)!), "Note style default");
+  const serif = settingById("composure-serif-font") as ChoiceSetting;
+  assert.equal(optionLabel(serif, serif.options[0]!), "Source Serif 4 (built in, default)");
+});
+
+test("a group names the settings changed in it, in order", () => {
+  const settings = CONTRACT.sections.find((s) => s.id === "composure-section-text")!.settings;
+  assert.deepEqual(changedTitles({}, settings), []);
+  const values = normalizeThemeValues({ "composure-user-line-spacing": "0.1", "composure-serif-font": "composure-serif-font-system" });
+  assert.deepEqual(changedTitles(values, settings), ["Serif", "Line spacing"]);
+});
+
+test("the contract's groups are the owner's arrangement (CCP-35)", () => {
+  assert.deepEqual(CONTRACT.sections.map((s) => [s.title, s.settings.map((x) => x.title)]), [
+    ["Essentials", ["Page title", "Properties display", "Light palette", "Dark palette"]],
+    ["Page elements", ["Monochrome callouts", "Seamless embedded notes", "Diagram alignment"]],
+    ["Fonts and text", ["Sans-serif", "Serif", "Text width", "Line spacing"]],
+    ["Colours", ["Light background contrast", "Dark background contrast", "Link colour"]],
+  ]);
 });

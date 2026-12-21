@@ -268,3 +268,15 @@ export function settingById(id: string, contract: Contract = CONTRACT): Contract
   if (!s) throw new Error(`No Composure setting ${id}`);
   return s;
 }
+
+/** The label a setting's menu shows for an option: the default marked, unless its own label already says so. */
+export function optionLabel(setting: ChoiceSetting | VariableChoiceSetting, option: ContractOption): string {
+  if (option.value !== setting.default || /default/i.test(option.label)) return option.label;
+  // "Source Serif 4 (built in)" becomes "Source Serif 4 (built in, default)".
+  return option.label.endsWith(")") ? `${option.label.slice(0, -1)}, default)` : `${option.label} (default)`;
+}
+
+/** The titles of the settings in `settings` that differ from their defaults, in order. */
+export function changedTitles(values: ThemeValues, settings: readonly ContractSetting[]): string[] {
+  return settings.filter((s) => values[s.id] !== undefined).map((s) => s.title);
+}

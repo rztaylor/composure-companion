@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   DEFAULT_PROPERTY_SETTINGS,
+  changedPropertySettings,
   EMPTY_VALUE,
   cssString,
   normalizePropertySettings,
@@ -140,4 +141,11 @@ test("every rule is scoped to notes", () => {
 test("Always shown for everything hides no property", () => {
   // Always shown with no exceptions would keep every property on the folded line; nothing is hidden.
   assert.doesNotMatch(css({ defaultRule: "always", rules: {} }), /\.metadata-property(?![-\w])[^{]*\{\s*display: none/);
+});
+
+test("the Properties group names what differs from the defaults", () => {
+  assert.deepEqual(changedPropertySettings(normalizePropertySettings(undefined)), []);
+  assert.deepEqual(changedPropertySettings({ ...DEFAULT_PROPERTY_SETTINGS, foldOnOpen: false }), ["foldOnOpen"]);
+  assert.deepEqual(changedPropertySettings({ ...DEFAULT_PROPERTY_SETTINGS, rules: { CSSClasses: "never" } }), []);
+  assert.deepEqual(changedPropertySettings({ foldOnOpen: true, defaultRule: "always", rules: { status: "always" } }), ["defaultRule", "rules"]);
 });

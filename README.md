@@ -31,7 +31,17 @@ The theme never depends on it. Everything the plugin writes, a person can do by 
 
 ## Theme settings
 
-Settings → Composure Companion holds every Composure theme setting, under Obsidian's own section headings: Note style (a default width for each note style: Everyday, Technical, Editorial, Portfolio), Text (text, heading and serif fonts, line spacing, text width, link colour), Headings (page title, heading 1 to 3), Colours (light and dark palettes and background contrast), Callouts, Embedded notes, Properties (Properties display: List or Strip), and Diagrams and tables. They replace the theme's Style Settings options. The theme has no default note style setting: a note without a style class is Everyday. A Default note style stored by an earlier build is ignored and dropped at the next save, so it no longer puts a class on `body`.
+Settings → Composure Companion holds every Composure theme setting and the plugin's own, in five groups (owner, CCP-35):
+
+- **Essentials**, open when the page opens: Page title, Properties display (List or Strip), Light palette, Dark palette.
+- **Properties**, the plugin's own: Folded on open, Default visibility, Visibility rules (see Properties display, below).
+- **Page elements**: Monochrome callouts, Seamless embedded notes, Diagram alignment.
+- **Fonts and text**: Sans-serif, Serif, Text width, Line spacing.
+- **Colours**: Light and Dark background contrast, Link colour.
+
+Every group but Essentials starts folded. Click its heading, or press Enter or Space on it, to unfold it; folded, it lists what it holds and names any setting changed in it. Each menu marks its default, and a changed setting has a button that restores the default. Obsidian's settings search does not list these settings: it reads only settings pages declared through Obsidian 1.13's API, and the plugin supports Obsidian 1.4.4.
+
+No setting changes a note style's own width, headings, callout layout or table alignment (theme COM-113): a note chooses its width with the Width menu. Values saved for the settings the theme removed are ignored and dropped at the next save. The settings replace the theme's Style Settings options. The theme has no default note style setting: a note without a style class is Everyday. A Default note style stored by an earlier build is ignored and dropped at the next save, so it no longer puts a class on `body`.
 
 - A change applies at once and is saved with the plugin's settings. Nothing is written to notes.
 - A setting at its default adds nothing to the page, so an untouched install looks exactly like the theme alone.
@@ -39,16 +49,12 @@ Settings → Composure Companion holds every Composure theme setting, under Obsi
 - Link colour has a light and a dark colour; the one for the current mode is used. The reset button restores both defaults.
 - The page lists exactly the settings in the theme's settings contract (`settings-contract.json` in the theme repository), which the plugin carries a copy of; see "Relationship to the theme".
 
-## Callouts and images
-
-Settings → Composure Companion → **Show a style button on callouts and images** (on by default) turns the Live Preview buttons off; the editor menu and the command stay.
-
 ## Properties display
 
-Settings → Composure Companion → **Folding and hiding properties** and **Rules for single properties** (the theme's own Properties display setting, List or Strip, is under **Properties** with the theme's settings). Display only: a hidden property stays in the note, in Source mode and in Obsidian's own Properties panel, and nothing is written to a note.
+Settings → Composure Companion → **Properties** (the theme's own Properties display setting, List or Strip, is under **Essentials**). Display only: a hidden property stays in the note, in Source mode and in Obsidian's own Properties panel, and nothing is written to a note.
 
-- **Fold properties when a note opens** (on by default). Each note opens with Properties folded, in Reading View and Live Preview. Unfolding is never undone while the note stays open; opening another note in that tab folds again. The plugin folds without saving, so Obsidian's remembered fold for the note is untouched (but see Known limits).
-- **A rule per property**: Always shown, Shown if not empty or Never shown, plus a rule for every other property (**Other properties**, Shown if not empty by default). The default list has `cssclasses` as Never shown. Property names match without regard to case, as Obsidian treats them.
+- **Folded on open** (on by default). Each note opens with Properties folded, in Reading View and Live Preview. Unfolding is never undone while the note stays open; opening another note in that tab folds again. The plugin folds without saving, so Obsidian's remembered fold for the note is untouched (but see Known limits).
+- **Visibility rules**, one per property: Always shown, Shown if not empty or Never shown, plus a rule for every other property (**Default visibility**, Shown if not empty by default). The default list has `cssclasses` as Never shown. Property names match without regard to case, as Obsidian treats them.
   - **Never shown**: hidden, open or folded.
   - **Shown if not empty**: hidden while it has no value (empty text, list, tags, number, date or an unset checkbox), except while you are editing it.
   - **Always shown**: kept on the folded line, under the Properties heading, so a status or date stays in sight while the rest is folded.
