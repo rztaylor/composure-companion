@@ -2,6 +2,12 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-21: Boxed callout, the opposite of Bare (CCP-36)
+
+- The theme's `boxed` option (theme COM-113) keeps one callout in the tinted box in an Editorial note, whose callouts are otherwise bare. The style button, the editor menu and "Style this block…" offer **Boxed callout** beside **Bare callout**.
+- Offered in every note style (owner, 2026-12-21), as Bare is: the menu is the same in every note, and a boxed callout stays boxed if the note later becomes Editorial. In the other styles it changes nothing visible.
+- Bare and Boxed are opposite layouts, so turning one on removes the other in the same edit (one undo step). A header typed with both shows both ticked; the theme draws it bare.
+
 ## 2026-12-21: A calmer settings page in five groups (CCP-35)
 
 - Owner (2026-12-21), after arranging every setting on an interactive page and trying three designs: five groups in this order. **Essentials** (Page title, Properties display, Light palette, Dark palette) is open when the page opens; **Properties** (the plugin's Folded on open, Default visibility, Visibility rules), **Page elements**, **Fonts and text** and **Colours** start folded. The theme's groups and their order come from its settings contract (theme COM-113); the plugin adds Properties after the first. Reason: the settings most people change sit together and are visible at once; the rest are one click away and named on each folded heading, so nothing is hidden without a sign of it.
