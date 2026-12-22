@@ -4,6 +4,10 @@ Notable user-facing and release changes. Format: [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Fixed
+
+- The buttons that appear on a callout in Live Preview have a backing of their own, as they do on images, so a callout's text no longer shows through the icons where it reaches the top corner (most visibly in a bare callout).
+
 ## [1.0.1] - 2026-12-22
 
 ### Fixed
