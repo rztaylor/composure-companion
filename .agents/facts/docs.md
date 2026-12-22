@@ -8,3 +8,4 @@
 - `docs/plans/<ticket-id>-<slug>.md`: implementation plans, only when `planning.md` asks for one; deleted at closure.
 - Product intent and the theme's specs live in the Composure repository (`docs/dev/specs/`); link to them rather than copying.
 - Agent instructions: `AGENTS.md` and `.agents/facts/*.md`.
+- `docs/listing.md`: the community directory listing (texts, icon, pictures) and how to retake the pictures in `docs/media/listing/`. The directory holds the only other copy, so change this file with it.

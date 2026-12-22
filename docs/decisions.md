@@ -2,6 +2,13 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-22: The directory listing (CCP-41, proposed)
+
+- **Icon `swatch-book` on blue.** The owner suggested the Style button's icon. Minimal Theme Settings already has it on dark grey, so the colour tells the two apart; blue is close to the theme's link colour. The text, the icon's reasons and the pictures are in `docs/listing.md`.
+- **The pictures share the theme's slide base** (`deck.css`, `deck.js` and fonts, read from the Composure repository beside this one) rather than a copy, so the two listings keep one look. The cost: they can only be rendered with both checked out. The raw captures are not kept in git, as in the theme.
+- Captured with Patchwork off, so that the image's button bar shows only Obsidian's and this plugin's buttons.
+- `manifest.json` is unchanged: its description is part of the released 1.0.0.
+
 ## 2026-12-22: Fewer warnings in the directory's scan (CCP-40)
 
 - The owner ran the community directory's scan after CCP-4. It is stricter than the lint's recommended rules. Every finding is fixed but one.

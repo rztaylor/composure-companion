@@ -3,3 +3,6 @@ node_modules/
 main.js
 *.map
 .claude/
+
+# Raw captures for the listing pictures (scripts/capture-listing.mjs)
+docs/media/listing/captures/
