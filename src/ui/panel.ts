@@ -6,29 +6,6 @@ import { ViewPreview } from "./preview.ts";
 export const PANEL_CLASS = "composure-companion-panel";
 
 /**
- * The panel's look: docked at the right edge with no dimmed backdrop, so the note stays visible as the
- * preview; a bottom sheet on phones. Added while the panel is open, in the panel's own window.
- */
-export const PANEL_CSS = `
-.modal-container.${PANEL_CLASS} .modal-bg { opacity: 0 !important; }
-.modal-container.${PANEL_CLASS} { justify-content: flex-end; align-items: flex-start; }
-.modal-container.${PANEL_CLASS} .modal {
-  width: 320px; max-width: calc(100vw - 24px); max-height: calc(100vh - 120px);
-  margin: 88px 12px 0 0; overflow-y: auto; box-shadow: var(--shadow-l);
-}
-.modal-container.${PANEL_CLASS} .setting-item { padding: 0.5em 0; }
-.modal-container.${PANEL_CLASS} .${PANEL_CLASS}-buttons {
-  display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; padding: 12px 0;
-  position: sticky; bottom: calc(-1 * var(--size-4-4, 16px)); background: var(--modal-background);
-  border-top: 1px solid var(--background-modifier-border);
-}
-.is-phone .modal-container.${PANEL_CLASS} { align-items: flex-end; }
-.is-phone .modal-container.${PANEL_CLASS} .modal {
-  width: 100vw; max-width: 100vw; max-height: 50vh; margin: 0; border-radius: var(--radius-l) var(--radius-l) 0 0;
-}
-`;
-
-/**
  * A switch per table style and for seamless embeds. Each switch previews on the note's view at once and
  * writes nothing; Done calls `save` with every switch, once. Anything else that closes the panel (Cancel,
  * Esc, a click outside, another note or tab becoming active) restores the view and writes nothing.
@@ -39,7 +16,6 @@ export class TogglePanel extends Modal {
   private saving = false;
   private readonly refused: string | null;
   private unregister: () => void = () => {};
-  private removeStyle: () => void = () => {};
 
   constructor(
     app: App,
@@ -56,9 +32,7 @@ export class TogglePanel extends Modal {
 
   onOpen(): void {
     this.containerEl.addClass(PANEL_CLASS);
-    const style = this.containerEl.doc.head.createEl("style", { text: PANEL_CSS });
-    this.removeStyle = () => style.remove();
-    this.setTitle("Tables and embeds");
+    this.titleEl.setText("Tables and embeds");
     const { contentEl } = this;
     if (this.refused) {
       contentEl.createEl("p", { text: this.refused });
@@ -111,7 +85,6 @@ export class TogglePanel extends Modal {
 
   onClose(): void {
     this.unregister();
-    this.removeStyle();
     // Put the view back first: once the write lands, Obsidian applies the note's real classes.
     this.preview.restore();
     this.contentEl.empty();

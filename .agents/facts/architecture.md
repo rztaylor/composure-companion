@@ -9,5 +9,6 @@
 - Non-public Obsidian internals (the Properties editor's `setCollapse`) are used only in `src/ui/properties.ts`, behind a feature check. The same file wraps `MarkdownView.prototype.setViewData` (public) to fold after Obsidian loads a note (CCP-29); it is the plugin's only patched method, removed on unload.
 - Imports use explicit `.ts` extensions so `node --test` can run the sources directly; esbuild bundles `src/main.ts` to `main.js` (CommonJS, `obsidian`, `electron`, `@codemirror/*`, `@lezer/*` external).
 - `@codemirror/view` is imported only in `src/ui/blocks.ts` (`EditorView.findFromDOM`, `posAtDOM`, public CodeMirror API); Obsidian supplies it at run time and the build leaves it external.
+- CSS (CCP-4): static rules in `styles.css`. The Properties rules depend on settings, so `src/ui/properties.ts` adopts a constructed stylesheet in each window that has a note. No `<style>` elements: Obsidian's lint refuses them.
 - No runtime dependencies: `package.json` has only devDependencies, and `main.js` bundles no third-party code.
 - Not enforced by a tool: the core's freedom from Obsidian imports is checked in review (`grep -l obsidian src/core` must be empty).

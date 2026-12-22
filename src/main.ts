@@ -1,5 +1,5 @@
 import type { Extension } from "@codemirror/state";
-import { MarkdownView, Menu, Notice, Plugin, TFile } from "obsidian";
+import { MarkdownView, Menu, Notice, Plugin, requireApiVersion, TFile } from "obsidian";
 import { INSERT_KINDS, INSERT_LABEL } from "./core/insert.ts";
 import { tooltipIn } from "./core/menu.ts";
 import { normalizePropertySettings, type PropertySettings } from "./core/properties.ts";
@@ -8,7 +8,7 @@ import { normalizeThemeValues, settingById, withValue, type ContractSetting, typ
 import { shouldAskTitle, TITLE_SETTING } from "./core/titleQuestion.ts";
 import { readWidthDefault } from "./ui/env.ts";
 import { addBlockItems, addImageItems, BlockOptionsModal, optionsAt } from "./ui/blocks.ts";
-import { BUTTON_CSS, livePreviewButtons } from "./ui/blockButtons.ts";
+import { livePreviewButtons } from "./ui/blockButtons.ts";
 import { chooseForSeveral } from "./ui/bulk.ts";
 import { addCheckItems, checkNote } from "./ui/check.ts";
 import { addInsertItems, chooseInsert, insertable } from "./ui/insert.ts";
@@ -143,7 +143,7 @@ export default class ComposureCompanionPlugin extends Plugin {
       const el = evt.target as Element | null;
       lastContext = el && typeof el.closest === "function" ? { el, at: Date.now() } : null;
     };
-    this.registerDomEvent(document, "contextmenu", remember, { capture: true });
+    this.registerDomEvent(this.app.workspace.containerEl.doc, "contextmenu", remember, { capture: true });
     this.registerEvent(this.app.workspace.on("window-open", (win) => this.registerDomEvent(win.doc, "contextmenu", remember, { capture: true })));
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, _file, source) => {
@@ -159,23 +159,25 @@ export default class ComposureCompanionPlugin extends Plugin {
       }),
     );
 
-    // Several notes selected in the file explorer: the same choices, after a confirmation.
-    this.registerEvent(
-      this.app.workspace.on("files-menu", (menu, files) => {
-        if (!this.on || !files.some(isMarkdown)) return;
-        const section = "composure-companion";
-        const group = <K extends string>(fam: Family<K>) => {
-          menu.addItem((item) => item.setTitle(fam.name).setIsLabel(true).setSection(section));
-          for (const choice of fam.keys) {
-            menu.addItem((item) =>
-              item.setTitle(fam.label[choice]).setSection(section).onClick(() => void chooseForSeveral(this.app, fam, files, choice)),
-            );
-          }
-        };
-        group(PRESENTATION);
-        group(WIDTH);
-      }),
-    );
+    // Several notes selected in the file explorer: the same choices, after a confirmation. Obsidian has this menu's event from 1.4.10.
+    if (requireApiVersion("1.4.10")) {
+      this.registerEvent(
+        this.app.workspace.on("files-menu", (menu, files) => {
+          if (!this.on || !files.some(isMarkdown)) return;
+          const section = "composure-companion";
+          const group = <K extends string>(fam: Family<K>) => {
+            menu.addItem((item) => item.setTitle(fam.name).setIsLabel(true).setSection(section));
+            for (const choice of fam.keys) {
+              menu.addItem((item) =>
+                item.setTitle(fam.label[choice]).setSection(section).onClick(() => void chooseForSeveral(this.app, fam, files, choice)),
+              );
+            }
+          };
+          group(PRESENTATION);
+          group(WIDTH);
+        }),
+      );
+    }
 
     const actions = new ViewActions<ButtonId>(
       this.app.workspace,
@@ -270,7 +272,7 @@ export default class ComposureCompanionPlugin extends Plugin {
     const body = new ThemeBody(this.app, () => this.themeValues);
     this.themeBody = body;
     this.register(() => body.clear());
-    body.addDocument(document);
+    body.addDocument(this.app.workspace.containerEl.doc);
     this.registerEvent(
       this.app.workspace.on("css-change", () => {
         body.apply();
@@ -283,9 +285,7 @@ export default class ComposureCompanionPlugin extends Plugin {
 
   /** The button on each callout and image in Live Preview. */
   private setUpBlockButtons(): void {
-    const style = document.head.createEl("style", { attr: { id: "composure-companion-block-buttons" }, text: BUTTON_CSS });
     this.registerEditorExtension(this.blockButtons);
-    this.register(() => style.remove());
   }
 
   private setUpProperties(): void {

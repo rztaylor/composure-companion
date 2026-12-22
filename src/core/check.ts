@@ -29,12 +29,12 @@ export function editDistance(a: string, b: string): number {
   for (let i = 1; i <= a.length; i++) {
     for (let j = 1; j <= b.length; j++) {
       const same = a[i - 1] === b[j - 1] ? 0 : 1;
-      let best = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + same);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) best = Math.min(best, d[i - 2]![j - 2]! + 1);
-      d[i]![j] = best;
+      let best = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + same);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) best = Math.min(best, d[i - 2][j - 2] + 1);
+      d[i][j] = best;
     }
   }
-  return d[a.length]![b.length]!;
+  return d[a.length][b.length];
 }
 
 /** Two slips are allowed in a class whose last word is long; in a short one ("wide") they would make another word. */
@@ -53,7 +53,7 @@ export function intendedClass(written: string): string | null {
   const close = NOTE_CLASSES.map((cls) => ({ cls, d: editDistance(name, cls) })).filter(({ cls, d }) => d <= allowed(cls));
   const best = Math.min(...close.map((c) => c.d));
   const nearest = close.filter((c) => c.d === best);
-  return nearest.length === 1 ? nearest[0]!.cls : null;
+  return nearest.length === 1 ? nearest[0].cls : null;
 }
 
 export interface Finding {
@@ -150,7 +150,7 @@ export function checkClasses(frontmatter: Readonly<Record<string, unknown>> | nu
 export function checkHint(check: Check): string | null {
   const idle = check.ok ? check.findings.filter((f) => f.kind === "name" || f.kind === "legacy") : [];
   if (idle.length === 0) return null;
-  return idle.length === 1 ? `“${idle[0]!.written}” does nothing` : `${idle.length} Composure classes do nothing`;
+  return idle.length === 1 ? `“${idle[0].written}” does nothing` : `${idle.length} Composure classes do nothing`;
 }
 
 export type RepairPlan =

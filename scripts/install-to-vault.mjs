@@ -14,5 +14,5 @@ if (!existsSync(join(vault, ".obsidian"))) {
 }
 const dest = join(vault, ".obsidian", "plugins", "composure-companion");
 mkdirSync(dest, { recursive: true });
-for (const name of ["main.js", "manifest.json"]) copyFileSync(join(plugin, name), join(dest, name));
+for (const name of ["main.js", "manifest.json", "styles.css"]) copyFileSync(join(plugin, name), join(dest, name));
 console.log(`Installed Composure Companion into ${dest}`);

@@ -15,7 +15,7 @@ The first time the plugin loads with Composure as the active theme, it asks one 
 - **Two buttons in every Markdown note's header**, Style (swatch-book icon, Composure's own) and Width (arrows icon), each a keyboard-focusable button with its own menu. **Style**: Everyday, Technical, Editorial, Portfolio; then, under a Properties label, Vault setting, List, Strip; then Tables and embeds…. **Width**: Standard, Wider, Full width. Style, width and Properties layout are set independently.
   - **Everyday** is the note style of a note with no style class, so choosing it removes `composure-technical`, `composure-editorial` or `composure-portfolio` from `cssclasses` (and the property itself if nothing is left). A note without a style class shows Everyday ticked.
   - **Properties**: List (`composure-properties-list`) or Strip (`composure-properties-strip`) lays out this note's Properties that way whatever the theme's Properties display setting says; Vault setting removes both classes, so the note follows that setting. A note has at most one of the two.
-  - The width menu ticks the width in effect: the note's own width class, or for a note without one the default width of its note style: Everyday width, Technical width, Editorial width or Portfolio width in the plugin's settings (see Theme settings). Without settings changed, and whenever the Composure theme is not active, Technical notes open Wider and the others Standard (Standard is narrower in Editorial and Portfolio than in Everyday and Technical; the theme sets each measure). The width menu has no item for the default; the command "Use the note style's default width" removes the width class.
+  - The width menu ticks the width in effect: the note's own width class, or for a note without one the default width of its note style: Technical notes open Wider and the others Standard (Standard is narrower in Editorial and Portfolio than in Everyday and Technical; the theme sets each measure). The width menu has no item for the default; the command "Use the note style's default width" removes the width class.
   - Choosing a width writes that class, even when it equals the style's default, so the note keeps it if the default changes later. Choosing what the note already has writes nothing.
   - Each button's tooltip names what is in effect, with "(default)" when the width comes from the note style's default: "Style: Everyday", "Style: Technical", "Width: Standard (default)".
   - A conflict is shown as a greyed line at the top of that menu, for example "Several style classes: Portfolio is in effect", "Several width classes: Full width is in effect" or "Several Properties layout classes: Strip is in effect"; it is repaired only when you choose.
@@ -78,7 +78,7 @@ Settings → Composure Companion → **Properties** (the theme's own Properties 
 
 The rules and folding work the same in the theme's Strip layout: the folded line keeps the Always shown properties, which flow as a strip, and Show all brings back hidden properties in the strip, except `cssclasses`, which the theme always leaves out of the strip. `cssclasses` is visible in the List layout (with Show all, or a rule other than Never shown) and in Source mode, and the plugin's menus change it.
 
-How it works: a stylesheet generated from the rules (`<style id="composure-properties-rules">`), a body class for Show all, one small button per Properties block, and Obsidian's own fold. Disabling the plugin removes all of them; the rules are kept in the plugin's `data.json`.
+How it works: a stylesheet generated from the rules, which each window with a note adopts (`document.adoptedStyleSheets`), a body class for Show all, one small button per Properties block, and Obsidian's own fold. Disabling the plugin removes all of them; the rules are kept in the plugin's `data.json`.
 
 ## Safety
 
@@ -123,7 +123,7 @@ Notes the plugin does not write are not touched. If a note's frontmatter formatt
 
 ## What it does not own
 
-- The look of the note styles, table styles, seamless embeds and the Properties strip: that is the theme ([`src/35-presets.css`](https://github.com/rztaylor/Composure/blob/main/src/35-presets.css) in the Composure repository). The plugin's only CSS is the Properties display (which rows are shown, and its Show all button) and the panel's placement; the folded line's count and hairline are the theme's.
+- The look of the note styles, table styles, seamless embeds and the Properties strip: that is the theme ([`src/35-presets.css`](https://github.com/rztaylor/Composure/blob/main/src/35-presets.css) in the Composure repository). The plugin's only CSS is `styles.css` (its own controls: the block and Show all buttons, the panel's placement, the settings page's headings) and the rules for which Properties rows are shown; the folded line's count and hairline are the theme's.
 - What each theme setting looks like, its names and its defaults: the theme's settings contract and CSS. The plugin applies the contract and never fetches it; a new contract reaches the plugin only in a new plugin version.
 - Any other property. The one exception is the legacy `cssclass` (singular): the class check moves or removes Composure classes in it when you apply that fix, and deletes the property only if that leaves it empty. Nothing else reads or changes it.
 - Migration or mass edits: it never changes a note the person did not explicitly choose a note style, width or Properties layout for, and writes nothing at startup or when a note is opened.
@@ -149,7 +149,7 @@ A refused value is never overwritten: fix it in Properties or the source, then c
 
 - `src/core/`: pure logic, no Obsidian imports, tested with `node --test` in `test/`.
   - `presets.ts`: the three families (note style, width and Properties layout; the style family is `PRESENTATION` in code, and a choice with no class, such as Everyday, removes the family's classes) with their classes, labels and priority, parsing a `cssclasses` value, describing a note's state, planning a change and applying it to a frontmatter object.
-  - `menu.ts`: what each menu shows (the choice in effect ticked, conflict and unsupported-value lines), the buttons' tooltips, each note style's default width read from body classes, and the notice texts.
+  - `menu.ts`: what each menu shows (the choice in effect ticked, conflict and unsupported-value lines), the buttons' tooltips, each note style's default width, and the notice texts.
   - `check.ts`: finding misspelt, conflicting and legacy Composure classes, the text of each problem and fix, and planning the chosen fixes as one write.
   - `titleQuestion.ts`: the first-use question's answers, the Page title value each one sets, and whether to ask.
   - `bulk.ts`: the counts and texts for choosing for several notes at once.
@@ -170,11 +170,13 @@ A refused value is never overwritten: fix it in Properties or the source, then c
   - `panel.ts`: the tables and embeds panel (a `Modal` docked at the side with no backdrop; a bottom sheet on phones).
   - `preview.ts`: shows the panel's classes on the note's own view without writing, and restores it exactly.
   - `viewActions.ts`: the Style and Width buttons on each Markdown view (`ItemView.addAction`), added on layout ready, layout changes and leaf changes, their tooltips kept current, removed on unload.
-  - `env.ts`: the default width a note follows (read from `body`, whether Composure is active, and the note's `cssclasses`).
+  - `env.ts`: the default width a note follows, from its `cssclasses`.
   - `properties.ts`: applies the Properties display: the stylesheet, Show all, the button on each Properties heading and folding when a note opens.
   - `themeBody.ts`: whether Composure is the active theme, and putting the theme settings on `body` in each window, taking them off again.
-  - `settings.ts`: the settings tab: the theme's settings from the contract, under section headings, then the style buttons and the Properties folding and rules.
+  - `settings.ts`: the settings tab: the theme's settings from the contract, in groups that fold, with the plugin's Properties folding and rules after the first.
 - `src/main.ts`: the plugin class: switching on and off with the active theme, the first-use question, commands, the file-menu event, the header buttons and their menus, the settings and the Properties display.
+- `styles.css`: the look of the plugin's own controls; Obsidian loads and unloads it with the plugin.
+- `scripts/obsidian-lint.mjs`: runs Obsidian's lint rules for plugins (`npm run lint`).
 - `scripts/install-to-vault.mjs`: copies the build into the Composure test vault.
 
 Depends on: the `obsidian` API and CodeMirror's `@codemirror/view` (types only at build time; both are supplied by Obsidian at run time and are not bundled). The theme does not depend on this plugin. The plugin reads none of the theme's files at run time: its copy of the settings contract is bundled into `main.js`, and `test/contract-pin.test.ts` checks the copy against the theme at the pinned commit.
@@ -187,12 +189,13 @@ Requires Node 24 (as CI) or Node 22.18 or later: the tests run the TypeScript di
 npm ci            # dev dependencies only: obsidian (types), typescript, esbuild, @types/node
 npm test          # unit tests of src/core
 npm run build     # type-check, then bundle main.js
-npm run vault     # build, then copy main.js and manifest.json into the Composure test vault
+npm run lint      # Obsidian's lint rules for plugins, in a scratch folder (needs the network)
+npm run vault     # build, then copy main.js, manifest.json and styles.css into the Composure test vault
 ```
 
 `npm run vault` installs into `composure-test-vault/` of a [Composure](https://github.com/rztaylor/Composure) checkout beside this one (`../Composure`). Set `COMPOSURE_VAULT` to a vault folder to use another; use a test vault, never your own.
 
-Then enable **Composure Companion** under Settings → Community plugins in the test vault (or in `eval`: `app.plugins.enablePluginAndSave('composure-companion')`). `main.js` is build output and is not committed. To try it in another vault, copy `main.js` and `manifest.json` into `<vault>/.obsidian/plugins/composure-companion/`.
+Then enable **Composure Companion** under Settings → Community plugins in the test vault (or in `eval`: `app.plugins.enablePluginAndSave('composure-companion')`). `main.js` is build output and is not committed. To try it in another vault, copy `main.js`, `manifest.json` and `styles.css` into `<vault>/.obsidian/plugins/composure-companion/`.
 
 ## Known limits
 
@@ -204,6 +207,8 @@ Then enable **Composure Companion** under Settings → Community plugins in the 
 - The block buttons sit in Obsidian's hover bar on a drawn block (`div.embed-actions`), which is not public API; where it is missing the plugin makes one with the same classes. If a future Obsidian changes the bar, the buttons may be placed differently or missing; the menu and the command still work.
 - When a note's YAML cannot be parsed, Obsidian has no frontmatter for it, so the menus tick what a note without classes has (Everyday, its default width, Vault setting); choosing anything then shows the YAML notice and writes nothing.
 - Obsidian saves a note's fold itself when the note switches between Reading View and Live Preview while folded. A note folded by the plugin and then switched may therefore stay remembered as folded after the plugin is disabled; unfold it once to reset.
+- The Properties visibility rules need a browser engine that lets a script add a stylesheet (`adoptedStyleSheets`). Every Obsidian desktop version the plugin supports has one; an iPhone or iPad needs iOS 16.4 or later. Without it every property is shown, and folding still works.
+- Setting several notes at once from the file explorer needs Obsidian 1.4.10, which added that menu's event. The rest works from 1.4.4.
 - The empty-value rules follow how Obsidian 1.15.1 draws each property type; a later Obsidian may draw them differently, and a property type added by another plugin is treated as never empty.
 - If the archived Style Settings plugin is still enabled with Composure's options, it puts its own classes on `body` beside the plugin's, and the two can disagree. Turn Style Settings off for Composure; the theme no longer offers its options there.
 - In the theme's Strip layout, Show all does not bring back `cssclasses`: the theme leaves it out of the strip. Use the List layout or Source mode to see it.
@@ -212,7 +217,7 @@ Then enable **Composure Companion** under Settings → Community plugins in the 
 ## Relationship to the theme
 
 - Versioned and released separately from the theme (its own `manifest.json`, `versions.json` and version number). It is 0.1.0 during development; the first release will be 1.0.0. The plugin and the theme are released independently: neither waits for the other.
-- `minAppVersion` is `1.4.4`, the version that introduced `FileManager.processFrontMatter`, the newest API the plugin relies on. Developed and tested against 1.15.1 only; earlier versions are untested (COM-35 set the minimums from research). Folding Properties on open relies on parts of Obsidian that are not public API: the plugin checks for them first, so on a version without them notes simply open unfolded.
+- `minAppVersion` is `1.4.4`, the version that introduced `FileManager.processFrontMatter`. Obsidian's lint rules find one newer API, the file explorer's menu for several notes (1.4.10), which is used only where Obsidian has it. Developed and tested against 1.15.1 only; earlier versions are untested (COM-35 set the minimums from research). Folding Properties on open relies on parts of Obsidian that are not public API: the plugin checks for them first, so on a version without them notes simply open unfolded.
 - It has its own repository, split from the Composure repository with its history (COM-39), because Obsidian's directory reads a plugin's `manifest.json` from the root of its repository.
 
 ## Licence

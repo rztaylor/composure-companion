@@ -183,7 +183,7 @@ export function shownValue(values: ThemeValues, setting: ContractSetting): unkno
     case "toggle":
       return v === true;
     case "themed-colour": {
-      const c = (v && typeof v === "object" ? v : {}) as ColourValue;
+      const c: ColourValue = v && typeof v === "object" ? v : {};
       return { light: c.light ?? setting.default.light, dark: c.dark ?? setting.default.dark };
     }
     case "info":
