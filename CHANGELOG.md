@@ -4,6 +4,10 @@ Notable user-facing and release changes. Format: [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Fixed
+
+- Turning the plugin off, or choosing another theme, no longer leaves a Show all button behind in a note that was scrolled down in Reading View.
+
 ## [1.0.0] - 2026-12-22
 
 The first release. Nothing has been published before it, so this section describes the plugin as it is. It needs the [Composure](https://github.com/rztaylor/Composure) theme and does nothing under another theme.
