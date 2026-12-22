@@ -6,6 +6,7 @@ Decisions and deviations for Composure Companion, newest first. Each entry names
 
 - **Icon `file-sliders` on blue.** The Style button's `swatch-book` was proposed first; the owner asked for something else, such as a note, because Minimal Theme Settings has it. The reasons and the icons not chosen are in `docs/listing.md`, with the texts and the pictures.
 - **The pictures share the theme's slide base** (`deck.css`, `deck.js` and fonts, read from the Composure repository beside this one) rather than a copy, so the two listings keep one look. The cost: they can only be rendered with both checked out. The raw captures are not kept in git, as in the theme.
+- **Menus stand out by dimming what is round them** (the owner's idea), in the first three pictures: 17% over a light note, 38% over a dark one. Stronger dimming made the notes look dull. Not in the settings and Properties pictures, where the whole panel is the subject; lighting the rows the plugin hides drew the eye to the clutter.
 - Captured with Patchwork off, so that the image's button bar shows only Obsidian's and this plugin's buttons.
 - `manifest.json` is unchanged: its description is part of the released 1.0.0.
 

@@ -1,6 +1,6 @@
 # Community listing
 
-Text, icon and pictures for Composure Companion's entry in Obsidian's community directory (CCP-41). Status: **approved by the owner on 2026-12-22** for 1.0.0: icon, colour, texts, categories and pictures. Written to sit beside the theme's listing (`docs/listing.md` in the Composure repository). Plain text, ready to paste; the counts include spaces. The long description field shows no paragraph breaks, so it is one continuous block.
+Text, icon and pictures for Composure Companion's entry in Obsidian's community directory (CCP-41). Status: **approved by the owner on 2026-12-22** for 1.0.0: icon, colour, texts, categories and pictures. The first three pictures were then dimmed around their menus, at the owner's suggestion; those versions are **proposed**. Written to sit beside the theme's listing (`docs/listing.md` in the Composure repository). Plain text, ready to paste; the counts include spaces. The long description field shows no paragraph breaks, so it is one continuous block.
 
 ## Icon and colour
 
@@ -38,7 +38,7 @@ Five, at 1200 × 800, in this order, from `docs/media/listing/`:
 | `04-settings.jpg` | The settings page, light and dark |
 | `05-properties.jpg` | One note's Properties without the plugin and with it |
 
-The menus, panels and notes in them are captures of the released 1.0.0 in Obsidian 1.15.1 on macOS, in the Composure test vault; only the words and frames around them are drawn. To retake them after a change to the interface, with that vault open in Obsidian and the Composure repository beside this one: `node scripts/capture-listing.mjs`, then `node scripts/render-listing.mjs`.
+The menus, panels and notes in them are captures of the released 1.0.0 in Obsidian 1.15.1 on macOS, in the Composure test vault; only the words and frames around them are drawn, and, in the first three, a light dimming of everything but the menus and blocks the picture is about (`spot.js`). To retake them after a change to the interface, with that vault open in Obsidian and the Composure repository beside this one: `node scripts/capture-listing.mjs`, then `node scripts/render-listing.mjs`. Check the bright areas in `spot.js` against the new captures.
 
 ## Mobile pictures
 
@@ -50,6 +50,6 @@ None. The plugin has not been tried on a real phone (CCP-39), and a listing pict
 |---|---|---|
 | Short description | 200 characters | 185 |
 | Long description | 1,000 characters | 914 |
-| Desktop pictures | up to 5, 1200 × 800, JPEG, PNG or WebP, 5 MB each | 5, each 1200 × 800 JPEG, 128 to 226 KB |
+| Desktop pictures | up to 5, 1200 × 800, JPEG, PNG or WebP, 5 MB each | 5, each 1200 × 800 JPEG, 128 to 223 KB |
 
 The owner pastes the text, chooses the icon and uploads the pictures under **Edit listing** in the directory; nothing in the repository does that.
