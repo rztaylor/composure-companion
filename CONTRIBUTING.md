@@ -1,6 +1,6 @@
 # Contributing
 
-Composure Companion is a small Obsidian plugin for the [Composure](https://github.com/rztaylor/Composure) theme. Read [README.md](README.md) first: it says what the plugin owns, what it does not, and how the code is laid out.
+Composure Companion is a small Obsidian plugin for the [Composure](https://github.com/rztaylor/Composure) theme. Read [docs/boundary.md](docs/boundary.md) first: it says what the plugin owns, what it does not, and how the code is laid out. What the plugin does for a person is in the [README](README.md) and the [user guide](docs/user/Guide.md).
 
 ## Setup
 
@@ -32,7 +32,7 @@ Test only in the Composure test vault, never in a vault you use. With a Composur
 npm run vault
 ```
 
-That builds and copies `main.js`, `manifest.json` and `styles.css` into `../Composure/composure-test-vault/.obsidian/plugins/composure-companion/`. Set `COMPOSURE_VAULT` to use another test vault. Enable the plugin under Settings → Community plugins. Screenshots of Obsidian are the evidence of a manual check: say which app version, platform, mode and view each one shows.
+That builds and copies `main.js`, `manifest.json` and `styles.css` into `../Composure/composure-test-vault/.obsidian/plugins/composure-companion/`. Set `COMPOSURE_VAULT` to use another test vault. Enable the plugin under Settings → Community plugins (or in `eval`: `app.plugins.enablePluginAndSave('composure-companion')`). To try a build in another test vault, copy the same three files into `<vault>/.obsidian/plugins/composure-companion/`. Screenshots of Obsidian are the evidence of a manual check: say which app version, platform, mode and view each one shows.
 
 ## The theme's settings contract
 
@@ -47,7 +47,7 @@ The theme settings page is built from `src/core/settings-contract.json`, a copy 
 
 - Never push to `main`. Work on a branch named for the ticket (`CCP-12-short-name`) and open a pull request whose title starts with the ticket id.
 - Keep commits small and reviewable. CI (`npm ci`, `npm test`, `npm run build`) must pass.
-- Update `README.md` when behaviour changes, `CHANGELOG.md` for changes users notice, and `docs/decisions.md` for decisions and deviations.
+- Update the user guide (`docs/user/Guide.md`) when behaviour changes, the README when a newcomer should see the change, `docs/boundary.md` when ownership or layout changes, `CHANGELOG.md` for changes users notice, and `docs/decisions.md` for decisions and deviations. Pictures are retaken as `docs/media/README.md` says.
 
 ## Releasing
 

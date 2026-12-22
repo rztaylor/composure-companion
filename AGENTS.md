@@ -2,7 +2,7 @@
 
 Optional Obsidian plugin for the [Composure](https://github.com/rztaylor/Composure) theme: choose a note's style and width from a menu or the command palette (it edits `cssclasses`), turn the theme's block options (`bare`, `feature`, `hero`) on or off in the block under the cursor, insert the theme's quotes, bare callouts and captioned images, and keep Properties folded and tidy. The theme is fully useful without it.
 
-Contributor notes are in `CONTRIBUTING.md`. Read `.agents/facts/*.md` for project facts before changing structure, docs, release or workflow. `README.md` is the boundary document: what the plugin owns and does not own, and the `cssclasses` values it accepts. The theme's product intent and earlier plugin decisions (COM tickets) are in the Composure repository: `docs/dev/specs/` and `docs/dev/decisions.md`.
+Contributor notes are in `CONTRIBUTING.md`. Read `.agents/facts/*.md` for project facts before changing structure, docs, release or workflow. `README.md` is the homepage people see in Obsidian's plugin browser, the directory and on GitHub; `docs/user/Guide.md` is the full user guide, with the `cssclasses` values the plugin accepts; `docs/boundary.md` is the boundary document: what the plugin owns and does not own, and the code's layout. The theme's product intent and earlier plugin decisions (COM tickets) are in the Composure repository: `docs/dev/specs/` and `docs/dev/decisions.md`.
 
 ## Commands
 
