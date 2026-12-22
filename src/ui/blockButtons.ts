@@ -17,6 +17,8 @@ import { addItems, applyTo, viewTarget, type Target } from "./blocks.ts";
  */
 
 export const BUTTON_CLASS = "composure-companion-block-button";
+/** On the bar that holds the button, so styles.css needs no `:has()`. */
+const BAR_CLASS = "composure-companion-actions";
 /** Marks a bar the plugin made because Obsidian's was missing, so it is removed with the button. */
 const OWN_BAR = "composure-companion-own-actions";
 const SECTION = "composure-companion";
@@ -54,11 +56,13 @@ function setButton(host: HTMLElement, kind: Block["kind"], resolve: Resolve): vo
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); openMenu(button); }
   });
   bar.prepend(button);
+  bar.addClass(BAR_CLASS);
 }
 
 function removeButton(button: HTMLElement): void {
   const bar = button.parentElement;
   button.remove();
+  bar?.removeClass(BAR_CLASS);
   if (bar?.hasClass(OWN_BAR) && bar.childElementCount === 0) bar.remove();
 }
 

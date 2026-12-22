@@ -4,15 +4,15 @@
 /* The style button on callouts and images in Live Preview (src/ui/blockButtons.ts). */
 .embed-actions .composure-companion-block-button:not(:last-child) { margin-inline-end: var(--size-2-2, 4px); }
 /* On phones and touch screens there is no hover: the button is always shown. */
-body.is-mobile .cm-content .embed-actions:has(> .composure-companion-block-button) { opacity: 1; pointer-events: auto; }
+body.is-mobile .cm-content .embed-actions.composure-companion-actions { opacity: 1; pointer-events: auto; }
 @media (hover: none) {
-  .cm-content .embed-actions:has(> .composure-companion-block-button) { opacity: 1; pointer-events: auto; }
+  .cm-content .embed-actions.composure-companion-actions { opacity: 1; pointer-events: auto; }
 }
 @media print { .composure-companion-block-button { display: none; } }
 
 /* The tables and embeds panel (src/ui/panel.ts): docked at the right edge with no dimmed backdrop, so the note
  * stays visible as the preview; a bottom sheet on phones. */
-.modal-container.composure-companion-panel .modal-bg { opacity: 0 !important; }
+.modal-container.composure-companion-panel .modal-bg { background-color: transparent; }
 .modal-container.composure-companion-panel { justify-content: flex-end; align-items: flex-start; }
 .modal-container.composure-companion-panel .modal {
   width: 320px; max-width: calc(100vw - 24px); max-height: calc(100vh - 120px);
@@ -30,7 +30,7 @@ body.is-mobile .cm-content .embed-actions:has(> .composure-companion-block-butto
 }
 
 /* Show all, at the end of the Properties heading line (src/ui/properties.ts): quiet text. */
-.metadata-container:has(> .composure-properties-switch) { position: relative; }
+.metadata-container.composure-properties-switch-host { position: relative; }
 .metadata-container > button.composure-properties-switch {
   position: absolute; inset-inline-end: 0; top: 0;
   display: flex; align-items: center;
