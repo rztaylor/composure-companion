@@ -8,6 +8,7 @@ import { readWidthDefault } from "./ui/env.ts";
 import { addBlockItems, addImageItems, BlockOptionsModal, optionsAt } from "./ui/blocks.ts";
 import { BUTTON_CSS, livePreviewButtons } from "./ui/blockButtons.ts";
 import { chooseForSeveral } from "./ui/bulk.ts";
+import { addCheckItems, checkNote } from "./ui/check.ts";
 import { addInsertItems, chooseInsert, insertable } from "./ui/insert.ts";
 import { addFamilyItems, cachedCssClasses } from "./ui/menu.ts";
 import { PropertyDisplay } from "./ui/properties.ts";
@@ -76,6 +77,16 @@ export default class ComposureCompanionPlugin extends Plugin {
         const file = view?.file;
         if (!view || !isMarkdown(file)) return false;
         if (!checking) this.openPanel(view, file);
+        return true;
+      },
+    });
+    this.addCommand({
+      id: "check-classes",
+      name: "Check this note's Composure classes",
+      checkCallback: (checking) => {
+        const file = this.activeMarkdownFile();
+        if (!file) return false;
+        if (!checking) void checkNote(this.app, file);
         return true;
       },
     });
@@ -318,6 +329,7 @@ export default class ComposureCompanionPlugin extends Plugin {
   /** One button's menu, under the button: the note styles, the Properties layout and Tables and embeds; or the widths. */
   private openButtonMenu(id: ButtonId, view: MarkdownView, file: TFile, anchor: HTMLElement): void {
     const menu = new Menu();
+    addCheckItems(this.app, menu, file);
     if (id === "style") {
       const shown = new Set<string>();
       this.addFamily(menu, this.style, file, undefined, shown, false);
@@ -365,6 +377,7 @@ export default class ComposureCompanionPlugin extends Plugin {
   /** The note style choices, then the width choices, for `file`, each under its label. */
   private addAllItems(menu: Menu, file: TFile, section?: string): void {
     const shown = new Set<string>();
+    addCheckItems(this.app, menu, file, section);
     this.addFamily(menu, this.style, file, section, shown);
     if (!section) menu.addSeparator();
     this.addFamily(menu, this.width, file, section, shown);
