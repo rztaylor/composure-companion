@@ -2,6 +2,15 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-22: The README is a homepage; the reference moves to a user guide (CCP-44)
+
+- The owner asked for a README as polished as Patchwork's and Plumage's: pictures, and written to show what the plugin offers. It was one reference page of about 230 lines with no pictures.
+- **Three documents instead of one.** `README.md` is the homepage: hero, pitch, a tour with a picture per feature, quick start. `docs/user/Guide.md` is the full reference. `docs/boundary.md` holds what was written for contributors (what the plugin owns, the layout, how the safety rules are kept). This replaces the 2026-12-13 decision that the README is both boundary document and user guide. Nothing was dropped: each statement of the old README is in one of the three.
+- **The README reuses the five listing pictures**, as Plumage's does, with the first as its hero, so the directory page and the README tell one story and there is one set to retake. Six new captures cover what the listing does not show: several notes at once, inserting a block, the class check, the first-use question and the visibility rules.
+- **Captures the documents use are kept in git**, in `docs/media/guide/`; the listing's raw captures stay ignored. The capture script copies the shared ones across.
+- **The heading "What Obsidian's serializer may change" stays in the README**, as a summary that links to the guide's full list, because the released plugin's confirmation for several notes links to that anchor.
+- Not decided here: a "New in" paragraph (nothing new since the first release), a GIF, and the wording of the pitch, which is proposed until the owner reads it.
+
 ## 2026-12-22: The directory listing (CCP-41, approved by the owner)
 
 - **Icon `file-sliders` on blue.** The Style button's `swatch-book` was proposed first; the owner asked for something else, such as a note, because Minimal Theme Settings has it. The reasons and the icons not chosen are in `docs/listing.md`, with the texts and the pictures.

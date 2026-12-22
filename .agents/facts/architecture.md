@@ -1,6 +1,6 @@
 # Architecture
 
-- Architectural units: `src/core/` (pure logic) and `src/ui/` (Obsidian wiring), joined by `src/main.ts` (the plugin class). Boundary document for the whole plugin: `README.md` ("What it owns", "What it does not own", "Layout"); there are no per-folder boundary files at this size.
+- Architectural units: `src/core/` (pure logic) and `src/ui/` (Obsidian wiring), joined by `src/main.ts` (the plugin class). Boundary document for the whole plugin: `docs/boundary.md` ("What it owns", "What it does not own", "Layout"); there are no per-folder boundary files at this size.
 - Dependency direction: `src/main.ts` → `src/ui/` → `src/core/`. `src/core/` imports nothing from `obsidian` or `src/ui/` and is unit-tested in `test/`; `src/ui/` holds no decisions that can be tested without the app.
 - On and off (CCP-30): the plugin does its work only while Composure is the active theme. `src/main.ts` holds the switch (`followTheme`, run on layout ready and `css-change`); a new command, menu item or display must check `this.on`.
 - The class check (CCP-19) is the only code that changes the legacy `cssclass` property, through `src/ui/write.ts` like every other property write.
