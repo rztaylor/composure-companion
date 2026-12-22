@@ -1,9 +1,11 @@
-import { MarkdownView, Menu, Plugin, TFile } from "obsidian";
+import type { Extension } from "@codemirror/state";
+import { MarkdownView, Menu, Notice, Plugin, TFile } from "obsidian";
 import { INSERT_KINDS, INSERT_LABEL } from "./core/insert.ts";
 import { tooltipIn } from "./core/menu.ts";
 import { normalizePropertySettings, type PropertySettings } from "./core/properties.ts";
 import { PRESENTATION, PROPERTIES, WIDTH, type Family, type Preset, type PropertiesLayout, type Width } from "./core/presets.ts";
-import { normalizeThemeValues, withValue, type ThemeValues } from "./core/themeSettings.ts";
+import { normalizeThemeValues, settingById, withValue, type ContractSetting, type ThemeValues } from "./core/themeSettings.ts";
+import { shouldAskTitle, TITLE_SETTING } from "./core/titleQuestion.ts";
 import { readWidthDefault } from "./ui/env.ts";
 import { addBlockItems, addImageItems, BlockOptionsModal, optionsAt } from "./ui/blocks.ts";
 import { BUTTON_CSS, livePreviewButtons } from "./ui/blockButtons.ts";
@@ -15,6 +17,7 @@ import { PropertyDisplay } from "./ui/properties.ts";
 import { CompanionSettingTab } from "./ui/settings.ts";
 import { composureActive, ThemeBody } from "./ui/themeBody.ts";
 import { TogglePanel } from "./ui/panel.ts";
+import { TitleQuestionModal } from "./ui/titleQuestion.ts";
 import { ACTION_CLASS, ViewActions, type ActionSpec } from "./ui/viewActions.ts";
 import { chooseAndNotify, togglesAndNotify } from "./ui/write.ts";
 
@@ -45,6 +48,9 @@ const BUTTONS: readonly ActionSpec<ButtonId>[] = [
  * The rules are in `core/`; this class only wires them into Obsidian. It writes nothing on load or when a
  * note is opened: every write starts from an explicit choice, for the note captured when the menu opened.
  * The Properties display rules only change what is shown; they never write to a note.
+ *
+ * It is switched on only while Composure is the active theme (CCP-30). With another theme it stays loaded but does
+ * nothing: no buttons, menu items, commands or Properties display; only its settings page remains.
  */
 export default class ComposureCompanionPlugin extends Plugin {
   private viewActions?: ViewActions<ButtonId>;
@@ -53,12 +59,19 @@ export default class ComposureCompanionPlugin extends Plugin {
   /** The Composure theme's settings (CCP-25): only values changed from the theme's defaults. */
   private themeValues: ThemeValues = {};
   private themeBody?: ThemeBody;
+  /** Whether the question about note titles has been asked (CCP-30). */
+  private titleAsked = false;
+  /** Whether Composure is the active theme, so the plugin does its work. */
+  private on = false;
+  /** The editor extension for the block buttons: emptied and refilled in place, as `registerEditorExtension` expects. */
+  private readonly blockButtons: Extension[] = [];
 
   async onload(): Promise<void> {
     // A `blockButtons` value saved before CCP-35 is ignored: the style buttons are always shown.
-    const data = (await this.loadData()) as { properties?: unknown; theme?: unknown } | null;
+    const data = (await this.loadData()) as { properties?: unknown; theme?: unknown; titleAsked?: unknown } | null;
     this.propertySettings = normalizePropertySettings(data?.properties);
     this.themeValues = normalizeThemeValues(data?.theme);
+    this.titleAsked = data?.titleAsked === true;
     this.setUpThemeSettings();
     this.addChoiceCommands(this.style, "", (label) => `Set note style: ${label}`);
     this.addChoiceCommands(
@@ -75,7 +88,7 @@ export default class ComposureCompanionPlugin extends Plugin {
       checkCallback: (checking) => {
         const view = this.app.workspace.getActiveViewOfType(MarkdownView);
         const file = view?.file;
-        if (!view || !isMarkdown(file)) return false;
+        if (!this.on || !view || !isMarkdown(file)) return false;
         if (!checking) this.openPanel(view, file);
         return true;
       },
@@ -97,7 +110,7 @@ export default class ComposureCompanionPlugin extends Plugin {
       id: "style-block",
       name: "Style this block…",
       editorCheckCallback: (checking, editor) => {
-        const options = optionsAt(editor);
+        const options = this.on ? optionsAt(editor) : [];
         if (options.length === 0) return false;
         if (!checking) new BlockOptionsModal(this.app, editor, options).open();
         return true;
@@ -109,7 +122,7 @@ export default class ComposureCompanionPlugin extends Plugin {
         id: `insert-${kind}`,
         name: `Insert ${INSERT_LABEL[kind].toLowerCase()}`,
         editorCheckCallback: (checking, editor) => {
-          if (!insertable(editor)) return false;
+          if (!this.on || !insertable(editor)) return false;
           if (!checking) chooseInsert(this.app, editor, kind);
           return true;
         },
@@ -117,6 +130,7 @@ export default class ComposureCompanionPlugin extends Plugin {
     }
     this.registerEvent(
       this.app.workspace.on("editor-menu", (menu, editor) => {
+        if (!this.on) return;
         addBlockItems(menu, editor, "composure-companion");
         addInsertItems(this.app, menu, editor, "composure-companion-insert");
       }),
@@ -133,14 +147,14 @@ export default class ComposureCompanionPlugin extends Plugin {
     this.registerEvent(this.app.workspace.on("window-open", (win) => this.registerDomEvent(win.doc, "contextmenu", remember, { capture: true })));
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, _file, source) => {
-        if (source !== "link-context-menu" || !lastContext || Date.now() - lastContext.at > 1000) return;
+        if (!this.on || source !== "link-context-menu" || !lastContext || Date.now() - lastContext.at > 1000) return;
         addImageItems(menu, lastContext.el, "composure-companion");
       }),
     );
 
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, file) => {
-        if (!isMarkdown(file)) return;
+        if (!this.on || !isMarkdown(file)) return;
         this.addAllItems(menu, file, "composure-companion");
       }),
     );
@@ -148,7 +162,7 @@ export default class ComposureCompanionPlugin extends Plugin {
     // Several notes selected in the file explorer: the same choices, after a confirmation.
     this.registerEvent(
       this.app.workspace.on("files-menu", (menu, files) => {
-        if (!files.some(isMarkdown)) return;
+        if (!this.on || !files.some(isMarkdown)) return;
         const section = "composure-companion";
         const group = <K extends string>(fam: Family<K>) => {
           menu.addItem((item) => item.setTitle(fam.name).setIsLabel(true).setSection(section));
@@ -174,12 +188,66 @@ export default class ComposureCompanionPlugin extends Plugin {
     this.viewActions = actions;
     this.register(() => actions.detachAll());
     this.app.workspace.onLayoutReady(() => {
-      actions.attachAll();
-      this.registerEvent(this.app.workspace.on("layout-change", () => actions.attachAll()));
-      this.registerEvent(this.app.workspace.on("active-leaf-change", () => actions.attachAll()));
+      this.followTheme();
+      const attach = () => {
+        if (this.on) actions.attachAll();
+      };
+      this.registerEvent(this.app.workspace.on("layout-change", attach));
+      this.registerEvent(this.app.workspace.on("active-leaf-change", attach));
       this.registerEvent(this.app.workspace.on("file-open", () => actions.refreshLabels()));
       this.registerEvent(this.app.metadataCache.on("changed", () => actions.refreshLabels()));
+      this.greet();
     });
+  }
+
+  /** Switch the plugin on or off to match the active theme. */
+  private followTheme(): void {
+    const on = composureActive(this.app);
+    if (on === this.on) return;
+    this.on = on;
+    if (on) {
+      this.viewActions?.attachAll();
+      this.propertyDisplay?.update(this.propertySettings);
+      this.propertyDisplay?.hookNoteLoads();
+      this.blockButtons.push(livePreviewButtons());
+    } else {
+      this.viewActions?.detachAll();
+      this.propertyDisplay?.detach();
+      this.blockButtons.length = 0;
+    }
+    this.app.workspace.updateOptions();
+  }
+
+  /** On load: say that the plugin needs Composure, or ask once how the person titles their notes. */
+  private greet(): void {
+    if (!this.on) {
+      new Notice("Composure Companion does nothing until Composure is the active theme. Choose it in Settings, Appearance.", 8000);
+      return;
+    }
+    if (!shouldAskTitle(this.titleAsked, this.themeValues)) return;
+    let unloaded = false;
+    const modal = new TitleQuestionModal(
+      this.app,
+      (value) => this.setThemeValue(settingById(TITLE_SETTING), value),
+      () => {
+        // However it was closed: an unanswered question keeps the theme's default and is not asked again.
+        if (unloaded) return;
+        this.titleAsked = true;
+        void this.save();
+      },
+    );
+    modal.open();
+    // Turning the plugin off with the question open takes it away unanswered, to be asked next time.
+    this.register(() => {
+      unloaded = true;
+      modal.close();
+    });
+  }
+
+  /** Store a theme setting (nothing at its default) and apply it at once. */
+  private setThemeValue(setting: ContractSetting, value: unknown): void {
+    this.themeValues = withValue(this.themeValues, setting, value);
+    this.themeBody?.apply();
   }
 
   /** "Style: Everyday", "Width: Standard (default)", or the plain name when the view has no note. */
@@ -191,7 +259,7 @@ export default class ComposureCompanionPlugin extends Plugin {
   }
 
   private async save(): Promise<void> {
-    await this.saveData({ properties: this.propertySettings, theme: this.themeValues });
+    await this.saveData({ properties: this.propertySettings, theme: this.themeValues, titleAsked: this.titleAsked });
   }
 
   /**
@@ -206,7 +274,7 @@ export default class ComposureCompanionPlugin extends Plugin {
     this.registerEvent(
       this.app.workspace.on("css-change", () => {
         body.apply();
-        this.viewActions?.refreshLabels();
+        if (this.app.workspace.layoutReady) this.followTheme();
       }),
     );
     this.registerEvent(this.app.workspace.on("window-open", (win) => body.addDocument(win.doc)));
@@ -216,7 +284,7 @@ export default class ComposureCompanionPlugin extends Plugin {
   /** The button on each callout and image in Live Preview. */
   private setUpBlockButtons(): void {
     const style = document.head.createEl("style", { attr: { id: "composure-companion-block-buttons" }, text: BUTTON_CSS });
-    this.registerEditorExtension(livePreviewButtons());
+    this.registerEditorExtension(this.blockButtons);
     this.register(() => style.remove());
   }
 
@@ -225,10 +293,11 @@ export default class ComposureCompanionPlugin extends Plugin {
     this.propertyDisplay = display;
     this.register(() => display.detach());
     // After Obsidian has drawn the note (its Properties editor is filled in after the open event).
-    const refreshSoon = () => window.setTimeout(() => display.refresh(), 0);
+    const refreshSoon = () =>
+      window.setTimeout(() => {
+        if (this.on) display.refresh();
+      }, 0);
     this.app.workspace.onLayoutReady(() => {
-      display.update(this.propertySettings);
-      display.hookNoteLoads();
       this.registerEvent(this.app.workspace.on("file-open", refreshSoon));
       this.registerEvent(this.app.workspace.on("layout-change", refreshSoon));
       this.registerEvent(this.app.workspace.on("active-leaf-change", refreshSoon));
@@ -237,7 +306,11 @@ export default class ComposureCompanionPlugin extends Plugin {
     this.addCommand({
       id: "toggle-hidden-properties",
       name: "Show or hide hidden properties",
-      callback: () => display.setShowAll(!display.showAll),
+      checkCallback: (checking) => {
+        if (!this.on) return false;
+        if (!checking) display.setShowAll(!display.showAll);
+        return true;
+      },
     });
     this.addSettingTab(
       new CompanionSettingTab(
@@ -246,10 +319,7 @@ export default class ComposureCompanionPlugin extends Plugin {
         {
           get: () => this.themeValues,
           set: async (setting, value) => {
-            this.themeValues = withValue(this.themeValues, setting, value);
-            this.themeBody?.apply();
-            // The default style and width the buttons name may have changed.
-            this.viewActions?.refreshLabels();
+            this.setThemeValue(setting, value);
             await this.save();
           },
           active: () => composureActive(this.app),
@@ -260,7 +330,7 @@ export default class ComposureCompanionPlugin extends Plugin {
         async (next) => {
           this.propertySettings = next;
           await this.save();
-          display.update(next);
+          if (this.on) display.update(next);
         },
       ),
     );
@@ -302,7 +372,7 @@ export default class ComposureCompanionPlugin extends Plugin {
       checkCallback: (checking) => {
         const view = this.app.workspace.getActiveViewOfType(MarkdownView);
         const file = view?.file;
-        if (!view || !isMarkdown(file)) return false;
+        if (!this.on || !view || !isMarkdown(file)) return false;
         if (!checking) this.openMenuAt(file, this.viewActions?.actionOf(view, "style") ?? view.contentEl);
         return true;
       },
@@ -321,7 +391,9 @@ export default class ComposureCompanionPlugin extends Plugin {
     void chooseAndNotify(this.app, fam, file, choice, fallback(file));
   }
 
+  /** The active note, for the commands; none while the plugin is switched off. */
   private activeMarkdownFile(): TFile | null {
+    if (!this.on) return null;
     const file = this.app.workspace.getActiveViewOfType(MarkdownView)?.file;
     return isMarkdown(file) ? file : null;
   }

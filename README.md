@@ -4,6 +4,12 @@ An optional Obsidian plugin for choosing a note's [Composure](https://github.com
 
 The theme never depends on it. Everything the plugin writes, a person can do by hand: it edits the native `cssclasses` property that the theme already reads, and, only for a block you choose an option for, one word the theme reads in that block's Markdown (`bare`, `boxed`, `feature`, `hero`), or a new block you ask it to insert. Its Properties display only changes what is shown and writes nothing. Its theme settings put classes and variables on `body`, as the theme expects, and write nothing to notes.
 
+## First use
+
+The first time the plugin loads with Composure as the active theme, it asks one question: do your notes take their title from the file name, or from a heading you write? The answer sets the theme's Page title: **Title** (the file name shown large) or **Quiet** (a small label, so your heading leads). Closing the question without answering keeps the theme's default, Title. It is asked once, and not at all if Page title has already been changed; change it later under Settings → Composure Companion → Essentials → Page title. No note and no Obsidian option is changed.
+
+**With another theme active the plugin does nothing.** It says so in a notice when it loads, and adds no buttons, menu items, commands or Properties display; only its settings page stays. Choosing Composure switches it on at once, and choosing another theme switches it off again. The question is asked only when the plugin loads, so not while you try themes out.
+
 ## What it does
 
 - **Two buttons in every Markdown note's header**, Style (swatch-book icon, Composure's own) and Width (arrows icon), each a keyboard-focusable button with its own menu. **Style**: Everyday, Technical, Editorial, Portfolio; then, under a Properties label, Vault setting, List, Strip; then Tables and embeds…. **Width**: Standard, Wider, Full width. Style, width and Properties layout are set independently.
@@ -81,6 +87,7 @@ How it works: a stylesheet generated from the rules (`<style id="composure-prope
 - **Note text only at the cursor.** The block options and the Insert commands are the only places the plugin changes a note's text rather than its properties. Each is a single edit through the editor (one undo step), planned from the text at that moment, and only when you choose it. A block option touches only the callout header's brackets or the image's alt text. An insertion adds its block and the blank lines around it, replaces only the spaces where it splits a line, and quotes the selected text without changing its words.
 - **Several notes only after a confirmation.** Choosing for a selection of notes asks first, with counts, and then writes each note separately through the same path; one failing note does not stop the others, and the closing notice counts it.
 - **Fresh data.** The change is planned from the frontmatter Obsidian reads at the moment of writing, inside `processFrontMatter`, so classes added meanwhile by another pane, sync or an external editor are kept.
+- **Nothing under another theme.** While Composure is not the active theme, no menu item or command that writes is offered.
 - **No write when nothing changes.** `processFrontMatter` rewrites the file even when nothing is changed, so for a no-op or a refused value the plugin aborts the write from inside it: the file and its modification time stay untouched.
 - **Failures are reported, never hidden.** Unsupported values, unreadable YAML (Obsidian throws `YAMLParseError`), a file that cannot be written (for example read-only) and any other error show a notice ending "The note was not changed." There is no success notice unless the write completed.
 - **Clean unload.** Actions, menu entries, commands and listeners are registered through the plugin and removed when it is disabled; re-enabling adds exactly one Style and one Width button per Markdown view (checked over three disable/enable cycles, new tabs and splits, and lazily loaded tabs after a restart). No polling and no network. One Obsidian method is wrapped: `MarkdownView.setViewData` (public API), so Properties are folded straight after Obsidian loads a note, when it restores the note's saved fold; the wrapper calls Obsidian's method first, unchanged, and is removed when the plugin is disabled. Folding uses the Properties editor's `setCollapse`, which is not public API: every use is guarded, and if a future Obsidian removes either, notes simply open as Obsidian leaves them.
@@ -144,6 +151,7 @@ A refused value is never overwritten: fix it in Properties or the source, then c
   - `presets.ts`: the three families (note style, width and Properties layout; the style family is `PRESENTATION` in code, and a choice with no class, such as Everyday, removes the family's classes) with their classes, labels and priority, parsing a `cssclasses` value, describing a note's state, planning a change and applying it to a frontmatter object.
   - `menu.ts`: what each menu shows (the choice in effect ticked, conflict and unsupported-value lines), the buttons' tooltips, each note style's default width read from body classes, and the notice texts.
   - `check.ts`: finding misspelt, conflicting and legacy Composure classes, the text of each problem and fix, and planning the chosen fixes as one write.
+  - `titleQuestion.ts`: the first-use question's answers, the Page title value each one sets, and whether to ask.
   - `bulk.ts`: the counts and texts for choosing for several notes at once.
   - `toggles.ts`: the table style and seamless embed classes, their labels and descriptions, and planning one write for the panel.
   - `properties.ts`: the Properties display settings, their defaults and normalisation, and the stylesheet generated from them.
@@ -158,6 +166,7 @@ A refused value is never overwritten: fix it in Properties or the source, then c
   - `menu.ts`: fills an Obsidian `Menu` from the core menu state.
   - `bulk.ts`: the confirmation and sequential writes for several selected notes (`files-menu`).
   - `check.ts`: the class check: its panel, its notices and its lines in the menus.
+  - `titleQuestion.ts`: the first-use question's dialog.
   - `panel.ts`: the tables and embeds panel (a `Modal` docked at the side with no backdrop; a bottom sheet on phones).
   - `preview.ts`: shows the panel's classes on the note's own view without writing, and restores it exactly.
   - `viewActions.ts`: the Style and Width buttons on each Markdown view (`ItemView.addAction`), added on layout ready, layout changes and leaf changes, their tooltips kept current, removed on unload.
@@ -165,7 +174,7 @@ A refused value is never overwritten: fix it in Properties or the source, then c
   - `properties.ts`: applies the Properties display: the stylesheet, Show all, the button on each Properties heading and folding when a note opens.
   - `themeBody.ts`: whether Composure is the active theme, and putting the theme settings on `body` in each window, taking them off again.
   - `settings.ts`: the settings tab: the theme's settings from the contract, under section headings, then the style buttons and the Properties folding and rules.
-- `src/main.ts`: the plugin class: commands, the file-menu event, the header buttons and their menus, the settings and the Properties display.
+- `src/main.ts`: the plugin class: switching on and off with the active theme, the first-use question, commands, the file-menu event, the header buttons and their menus, the settings and the Properties display.
 - `scripts/install-to-vault.mjs`: copies the build into the Composure test vault.
 
 Depends on: the `obsidian` API and CodeMirror's `@codemirror/view` (types only at build time; both are supplied by Obsidian at run time and are not bundled). The theme does not depend on this plugin. The plugin reads none of the theme's files at run time: its copy of the settings contract is bundled into `main.js`, and `test/contract-pin.test.ts` checks the copy against the theme at the pinned commit.
