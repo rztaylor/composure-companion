@@ -1,6 +1,6 @@
 # Community listing
 
-Text, icon and pictures for Composure Companion's entry in Obsidian's community directory (CCP-41). Status: **approved by the owner on 2026-12-22** for 1.0.0: icon, colour, texts, categories and pictures. The first three pictures were then dimmed around their menus, at the owner's suggestion; those versions are **proposed**. Written to sit beside the theme's listing (`docs/listing.md` in the Composure repository). Plain text, ready to paste; the counts include spaces. The long description field shows no paragraph breaks, so it is one continuous block.
+Text, icon and pictures for Composure Companion's entry in Obsidian's community directory (CCP-41). Status: **approved by the owner on 2026-12-22** for 1.0.0: icon, colour, texts, categories and pictures. The first three pictures are dimmed around their menus, at the owner's suggestion; the owner approved those versions the same day. Written to sit beside the theme's listing (`docs/listing.md` in the Composure repository). Plain text, ready to paste; the counts include spaces. The long description field shows no paragraph breaks, so it is one continuous block.
 
 ## Icon and colour
 
