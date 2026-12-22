@@ -2,6 +2,15 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-22: Checking a note's Composure classes (CCP-19)
+
+- **The old `cssclass` property.** The ticket left open whether the plugin moves its values or only reports them. It moves them, but only the Composure classes, only when that fix is applied, and other classes there stay. This is the one exception to "the plugin never changes another property". Moving everything would have switched on unrelated classes the person may have forgotten.
+- **A fix never changes the look by surprise.** If the note already has a class of the family, a misspelt or legacy second one is removed, not corrected: correcting `composure-portfolo` beside `composure-editorial` would have turned an Editorial note into Portfolio.
+- **What counts as a near miss.** One edit, or two when the class's last word has eight letters or more, and only when exactly one class is that close; plus a short list of names taken from the menus' labels. Two edits in a short word reach other real words (`composure-mine` is two from `composure-wide`). A test checks that none of the theme's vault-wide classes is taken for a misspelt note class.
+- **One panel, one write.** Every fix has a switch, on at first, and Apply makes them in one write. The note is checked again at that moment, and a fix it no longer needs, or that would now be different, is left out.
+- Several classes in one text value are listed too, though the ticket did not name them: Obsidian applies none of them, so "nothing to fix" would have been wrong.
+- The three writers of properties now share one function in `src/ui/write.ts`, so the rules about deleted notes, no-ops and unreadable YAML are in one place.
+
 ## 2026-12-21: Visibility rules in order, with `*` (CCP-37)
 
 - Owner (2026-12-21): a rule's name may use `*` for any characters; regular expressions were set aside as too hard for most people. Rules are a list in the order the person chooses and the first that matches a property decides it, so a specific rule sits above a broader one.
