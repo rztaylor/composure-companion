@@ -13,17 +13,6 @@ export const PRESET_CLASS: Readonly<Record<Preset, string | null>> = {
   portfolio: "composure-portfolio",
 };
 
-/** The style classes this plugin ever adds or removes. Case-sensitive, like CSS classes. */
-export const OWNED_CLASSES: ReadonlySet<string> = new Set(Object.values(PRESET_CLASS).filter((c): c is string => c !== null));
-
-/** When a note carries several style classes, the theme shows the first of these (CSS source order). */
-export const PRIORITY: readonly Preset[] = ["portfolio", "technical", "editorial"];
-
-/** A note without a style class is Everyday; the theme has no vault-wide default note style any more. */
-export const THEME_DEFAULT: Preset = "everyday";
-
-export const isOwned = (cls: string): boolean => OWNED_CLASSES.has(cls);
-
 export const WIDTHS = ["standard", "wide", "full"] as const;
 export type Width = (typeof WIDTHS)[number];
 
@@ -59,13 +48,17 @@ const family = <K extends string>(f: Omit<Family<K>, "owned">): Family<K> => ({
   owned: new Set(f.keys.map((k) => f.classOf[k]).filter((c): c is string => c !== null)),
 });
 
+/**
+ * With several style classes the theme shows Portfolio, then Technical, then Editorial (CSS source order). A note
+ * without one is Everyday; the theme has no vault-wide default note style.
+ */
 export const PRESENTATION: Family<Preset> = family({
   name: "Style",
   keys: PRESETS,
   classOf: PRESET_CLASS,
   label: { everyday: "Everyday", technical: "Technical", editorial: "Editorial", portfolio: "Portfolio" },
-  priority: PRIORITY,
-  themeDefault: THEME_DEFAULT,
+  priority: ["portfolio", "technical", "editorial"],
+  themeDefault: "everyday",
   conflictNoun: "style",
 });
 
@@ -147,7 +140,7 @@ export function parseCssClasses(raw: unknown): Parsed {
   return { ok: false, reason: `This note's cssclasses is ${kindOf(raw)}, not a list of classes. ${UNSUPPORTED_HINT}` };
 }
 
-export interface Description<K extends string = Preset> {
+export interface Description<K extends string> {
   /** The family's class written on the note (the one in effect if there are several), or null. */
   explicit: K | null;
   /** What the note looks like: the explicit choice, or the default (Everyday for the note style). */
@@ -171,9 +164,6 @@ export function describeIn<K extends string>(fam: Family<K>, classes: readonly s
   }) ?? null;
   return { explicit, effective: explicit ?? fallback, conflict: owned.length > 1, owned };
 }
-
-export const describe = (classes: readonly string[], fallback: Preset = THEME_DEFAULT): Description =>
-  describeIn(PRESENTATION, classes, fallback);
 
 export type Plan =
   | { kind: "noop" }
@@ -227,9 +217,6 @@ export function planChangeIn<K extends string>(fam: Family<K>, raw: unknown, cho
   if (unchanged) return { kind: "noop" };
   return { kind: "write", next, removed, added };
 }
-
-/** `planChangeIn` for the note style. */
-export const planChange = (raw: unknown, choice: Preset): Plan => planChangeIn(PRESENTATION, raw, choice);
 
 /**
  * Carry out a plan on a frontmatter object, as `FileManager.processFrontMatter`'s callback receives it.

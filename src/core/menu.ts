@@ -1,9 +1,7 @@
 // What the note style, width and Properties layout menus and buttons show and what the plugin says after a choice.
 // Pure logic: the Obsidian side passes in the note's `cssclasses` value and the body classes.
 
-import { describeIn, parseCssClasses, PRESENTATION, WIDTH_DEFAULT, type Family, type Plan, type Preset, type Width } from "./presets.ts";
-
-export const PRESET_LABEL: Readonly<Record<Preset, string>> = PRESENTATION.label;
+import { describeIn, parseCssClasses, PRESENTATION, WIDTH_DEFAULT, type Family, type Plan, type Width } from "./presets.ts";
 
 /**
  * The width a note without a width class follows: its note style's own width (Technical Wider, the others
@@ -15,7 +13,7 @@ export function noteWidthDefault(raw: unknown): Width {
   return WIDTH_DEFAULT[parsed.ok ? describeIn(PRESENTATION, parsed.classes).effective : PRESENTATION.themeDefault];
 }
 
-export interface MenuEntry<K extends string = Preset> {
+export interface MenuEntry<K extends string> {
   choice: K;
   title: string;
   /** The choice in effect: the note's own class, or the default when it has none (Everyday, a width default, Vault setting). */
@@ -23,7 +21,7 @@ export interface MenuEntry<K extends string = Preset> {
   disabled: boolean;
 }
 
-export interface MenuState<K extends string = Preset> {
+export interface MenuState<K extends string> {
   entries: MenuEntry<K>[];
   /** Short, non-interactive lines shown above the choices (conflict, unsupported value). */
   notes: string[];
@@ -81,8 +79,6 @@ export function menuStateIn<K extends string>(fam: Family<K>, raw: unknown, fall
   return { entries, notes };
 }
 
-export const menuState = (raw: unknown, fallback: Preset): MenuState => menuStateIn(PRESENTATION, raw, fallback);
-
 /**
  * The short notice after a choice: what is in place now, that nothing changed, or why nothing was written.
  * "default" is offered only for the width, where it is the note style's default width.
@@ -93,6 +89,3 @@ export function outcomeMessageIn<K extends string>(fam: Family<K>, plan: Plan, c
   if (plan.kind === "noop") return `${fam.name} already ${named}; nothing changed`;
   return `${fam.name}: ${named}`;
 }
-
-export const outcomeMessage = (plan: Plan, choice: Preset, fallback: Preset): string =>
-  outcomeMessageIn(PRESENTATION, plan, choice, fallback);

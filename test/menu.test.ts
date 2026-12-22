@@ -1,21 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { effectiveIn, menuState, outcomeMessage, PRESET_LABEL, tooltipIn, type MenuState } from "../src/core/menu.ts";
-import { PRESENTATION, type Preset } from "../src/core/presets.ts";
+import { effectiveIn, menuStateIn, outcomeMessageIn, tooltipIn, type MenuState } from "../src/core/menu.ts";
+import { PRESENTATION, type Plan, type Preset } from "../src/core/presets.ts";
 
 const T = "composure-technical";
 const E = "composure-editorial";
 const P = "composure-portfolio";
 
-const checkedOf = (s: MenuState) => s.entries.filter((e) => e.checked).map((e) => e.choice);
+const checkedOf = (s: MenuState<Preset>) => s.entries.filter((e) => e.checked).map((e) => e.choice);
 
 test("labels are the note style names", () => {
-  assert.deepEqual(PRESET_LABEL, { everyday: "Everyday", technical: "Technical", editorial: "Editorial", portfolio: "Portfolio" });
+  assert.deepEqual(PRESENTATION.label, { everyday: "Everyday", technical: "Technical", editorial: "Editorial", portfolio: "Portfolio" });
   assert.equal(PRESENTATION.name, "Style");
 });
 
 test("the style menu lists Everyday, then the three styles with a class", () => {
-  const s = menuState(undefined, "everyday");
+  const s = menuStateIn(PRESENTATION, undefined, "everyday");
   assert.deepEqual(s.entries.map((e) => [e.choice, e.title]), [
     ["everyday", "Everyday"],
     ["technical", "Technical"],
@@ -41,14 +41,14 @@ const checkCases: Array<[string, unknown, Preset[], string[]]> = [
 
 for (const [name, raw, checked, notes] of checkCases) {
   test(`menu: ${name}`, () => {
-    const s = menuState(raw, "everyday");
+    const s = menuStateIn(PRESENTATION, raw, "everyday");
     assert.deepEqual(checkedOf(s), checked);
     assert.deepEqual(s.notes, notes);
   });
 }
 
 test("menu entries stay enabled for unsupported values, so choosing explains the refusal", () => {
-  assert.ok(menuState({ a: 1 }, "everyday").entries.every((e) => !e.disabled));
+  assert.ok(menuStateIn(PRESENTATION, { a: 1 }, "everyday").entries.every((e) => !e.disabled));
 });
 
 // ---------- what is in effect, and the button's tooltip ----------
@@ -71,7 +71,7 @@ test("tooltips name the style in effect; Everyday is shown without (default)", (
 // ---------- outcome messages ----------
 
 test("messages after a write, a no-op and a refusal", () => {
-  const cases: Array<[Parameters<typeof outcomeMessage>[0], Preset, string]> = [
+  const cases: Array<[Plan, Preset, string]> = [
     [{ kind: "write", next: [T], removed: [], added: T }, "technical", "Style: Technical"],
     [{ kind: "write", next: [E], removed: [], added: E }, "editorial", "Style: Editorial"],
     [{ kind: "write", next: undefined, removed: [T], added: null }, "everyday", "Style: Everyday"],
@@ -80,5 +80,5 @@ test("messages after a write, a no-op and a refusal", () => {
     [{ kind: "noop" }, "everyday", "Style already Everyday; nothing changed"],
     [{ kind: "refuse", reason: "Because." }, "technical", "Because."],
   ];
-  for (const [plan, choice, expected] of cases) assert.equal(outcomeMessage(plan, choice, "everyday"), expected);
+  for (const [plan, choice, expected] of cases) assert.equal(outcomeMessageIn(PRESENTATION, plan, choice, "everyday"), expected);
 });
