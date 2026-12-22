@@ -269,6 +269,23 @@ export function planOption(text: string, offset: number, option: BlockOption, on
 
 // ---- Blocks as Obsidian draws them ------------------------------------------------------------------
 
+/**
+ * The callout types Obsidian defines, with their aliases (help.obsidian.md, Callouts, "Supported types").
+ * Other plugins write their own devices as callouts of other types (`[!collage]`, columns, cards), so a
+ * control placed on a drawn callout goes only on these (owner, 2026-12-22, CCP-46).
+ */
+const OBSIDIAN_CALLOUTS = new Set([
+  "note", "abstract", "summary", "tldr", "info", "todo", "tip", "hint", "important", "success", "check", "done",
+  "question", "help", "faq", "warning", "caution", "attention", "failure", "fail", "missing", "danger", "error",
+  "bug", "example", "quote", "cite",
+]);
+
+/** Whether the callout header at `offset` (as `drawnBlocks` gives it) has one of Obsidian's own types. */
+export function isObsidianCallout(text: string, offset: number): boolean {
+  const m = CALLOUT_HEADER.exec(text.slice(offset, offset + 200));
+  return m !== null && OBSIDIAN_CALLOUTS.has(m[1].toLowerCase());
+}
+
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 const TABLE_ROW = /^\s*\|/;
 

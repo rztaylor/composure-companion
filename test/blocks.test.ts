@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { blocksAt, drawnBlocks, planOption, applyEdit, type BlockOption } from "../src/core/blocks.ts";
+import { blocksAt, drawnBlocks, isObsidianCallout, planOption, applyEdit, type BlockOption } from "../src/core/blocks.ts";
 
 /** Text with a `|` marking the cursor; returns the text without it and the cursor offset. */
 function at(marked: string): { text: string; offset: number } {
@@ -236,4 +236,14 @@ test("drawn blocks of part of the text, and of a callout's own lines", () => {
   assert.deepEqual(drawnBlocks(text, 0, 1), { callouts: [], images: [] });
   // A quoted line that is not the first of its quote is not a callout.
   assert.equal(drawnBlocks("> text\n> [!tip]", 0).callouts.length, 0);
+});
+
+test("only Obsidian's own callout types count as its callouts", () => {
+  const text = "> [!NOTE|bare] Title\n> a\n\n> [!collage-3g]\n> ![[a.jpg]]\n\n> [!cite]- Folded\n> b\n\n> [!my-own]\n> c\n\n> plain quote\n";
+  const [note, collage, cite, own] = drawnBlocks(text, 0, 12).callouts;
+  assert.equal(isObsidianCallout(text, note), true); // any letter case
+  assert.equal(isObsidianCallout(text, collage), false); // another plugin's device
+  assert.equal(isObsidianCallout(text, cite), true); // an alias
+  assert.equal(isObsidianCallout(text, own), false); // a custom type
+  assert.equal(isObsidianCallout(text, text.indexOf("plain")), false); // not a callout header
 });

@@ -1,6 +1,6 @@
 import { EditorView, ViewPlugin, type PluginValue, type ViewUpdate } from "@codemirror/view";
 import { Menu, setIcon } from "obsidian";
-import { blocksAt, drawnBlocks, type Block } from "../core/blocks.ts";
+import { blocksAt, drawnBlocks, isObsidianCallout, type Block } from "../core/blocks.ts";
 import { addItems, applyTo, viewTarget, type Target } from "./blocks.ts";
 
 /**
@@ -12,7 +12,8 @@ import { addItems, applyTo, viewTarget, type Target } from "./blocks.ts";
  * in Obsidian's own hover bar on the drawn block (`div.embed-actions`, where its "Edit this block" button and
  * Patchwork's button are). That bar is not public API: where it is missing, a bar with the same classes is
  * made. Only top-level callouts get a button (owner, 2026-12-17): a callout inside another is styled from
- * the editor menu or the command. The buttons are always shown: block options are what the plugin is for, so
+ * the editor menu or the command, and so is a callout of a type Obsidian does not define, which may be
+ * another plugin's device (owner, 2026-12-22, CCP-46). The buttons are always shown: block options are what the plugin is for, so
  * there is no setting to hide them (owner, 2026-12-21, CCP-35).
  */
 
@@ -107,8 +108,14 @@ export function livePreviewButtons() {
         try {
           const text = view.state.doc.toString();
           for (const widget of Array.from(view.contentDOM.querySelectorAll<HTMLElement>(".cm-embed-block.cm-callout"))) {
-            // The widget draws one top-level callout; callouts inside it get no button.
-            if (calloutAnchor(view, widget, text) === null) continue;
+            // The widget draws one top-level callout; callouts inside it get no button. Nor does a callout
+            // of a type that is not Obsidian's own: it may be another plugin's device (CCP-46).
+            const anchor = calloutAnchor(view, widget, text);
+            if (anchor === null) continue;
+            if (!isObsidianCallout(text, anchor)) {
+              widget.querySelectorAll<HTMLElement>(`:scope > .embed-actions > .${BUTTON_CLASS}`).forEach(removeButton);
+              continue;
+            }
             setButton(widget, "callout", () => {
               const at = calloutAnchor(view, widget, view.state.doc.toString());
               return at === null ? null : { target: viewTarget(view, at), kind: "callout" };
