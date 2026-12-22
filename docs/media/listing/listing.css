@@ -13,3 +13,8 @@ html, body { width: 1200px; height: 800px; }
 .words li b { display: block; color: var(--ink); font-weight: 750; }
 .main { left: 356px; top: 40px; width: 804px; height: 790px; }
 .inset { z-index: 3; box-shadow: 0 2px 4px rgb(0 0 0 / .25), 0 22px 54px rgb(10 20 30 / .42); }
+/* The dimming of spot.js, by the capture's mode. */
+.spot { position: absolute; inset: 0; z-index: 2; }
+.spot svg { display: block; }
+.spot.light { color: rgb(41 60 77 / 0.17); }
+.spot.dark { color: rgb(8 11 14 / 0.38); }
