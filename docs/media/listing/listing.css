@@ -1,0 +1,20 @@
+/* The five desktop pictures of the plugin's community listing (CCP-41): 1200 x 800, in the look of the
+   theme's (Composure's docs/media/listing/). Every window, menu and panel in them is a real Obsidian
+   capture from captures/ (scripts/capture-listing.mjs); render with scripts/render-listing.mjs.
+   The slide base, its fonts and deck.js come from the theme repository checked out beside this one. */
+@import url("../../../../Composure/docs/media/deck/deck.css");
+html, body { width: 1200px; height: 800px; }
+.words { position: absolute; left: 48px; top: 74px; width: 276px; }
+.words .kicker { font-size: 15px; font-weight: 700; color: var(--muted); }
+.words h1 { font-size: 46px; line-height: 1.04; margin-top: 6px; }
+.words h2 { font-size: 21px; font-weight: 650; line-height: 1.3; margin-top: 14px; letter-spacing: -0.01em; }
+.words ul { list-style: none; padding: 0; margin-top: 32px; display: grid; gap: 18px; }
+.words li { font-size: 17px; line-height: 1.4; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 14px; }
+.words li b { display: block; color: var(--ink); font-weight: 750; }
+.main { left: 356px; top: 40px; width: 804px; height: 790px; }
+.inset { z-index: 3; box-shadow: 0 2px 4px rgb(0 0 0 / .25), 0 22px 54px rgb(10 20 30 / .42); }
+/* The dimming of spot.js, by the capture's mode. */
+.spot { position: absolute; inset: 0; z-index: 2; }
+.spot svg { display: block; }
+.spot.light { color: rgb(41 60 77 / 0.17); }
+.spot.dark { color: rgb(8 11 14 / 0.38); }
