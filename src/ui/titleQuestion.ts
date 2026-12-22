@@ -21,7 +21,7 @@ export class TitleQuestionModal extends Modal {
   }
 
   onOpen(): void {
-    this.setTitle("Where do your notes get their title?");
+    this.titleEl.setText("Where do your notes get their title?");
     const { contentEl } = this;
     contentEl.createEl("p", { text: "Composure can suit either habit. Your notes are not changed." });
     for (const a of TITLE_ANSWERS) {

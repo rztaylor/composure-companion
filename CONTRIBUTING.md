@@ -10,15 +10,17 @@ Node 24 (as CI) or Node 22.18 or later.
 npm ci
 npm test
 npm run build
+npm run lint
 ```
 
-`npm test` runs the unit tests of `src/core/`. `npm run build` type-checks, then bundles `main.js`. `npm run dev` rebuilds on change. `main.js` is build output and is never committed.
+`npm test` runs the unit tests of `src/core/`. `npm run build` type-checks, then bundles `main.js`. `npm run dev` rebuilds on change. `npm run lint` runs Obsidian's own lint rules, as the community directory's review does; it installs them in a scratch folder, because they do not support this project's TypeScript yet. One warning is expected (the settings page does not use Obsidian 1.13's declared settings; `docs/decisions.md`, CCP-35). `main.js` is build output and is never committed.
 
 ## Rules of the code
 
 - `src/core/` is pure logic with no `obsidian` imports, and every change to it comes with tests in `test/`.
 - `src/ui/` is thin wiring, checked in the app.
 - Notes are written only by `src/ui/write.ts`, only after an explicit choice, and never when nothing changes.
+- CSS goes in `styles.css`; never add a `<style>` element, which Obsidian's review refuses.
 - No network, telemetry or polling. Everything registered is removed when the plugin is disabled.
 - Check the installed Obsidian and its current official docs before relying on a selector or API, and guard anything that is not public API.
 
@@ -30,7 +32,7 @@ Test only in the Composure test vault, never in a vault you use. With a Composur
 npm run vault
 ```
 
-That builds and copies `main.js` and `manifest.json` into `../Composure/composure-test-vault/.obsidian/plugins/composure-companion/`. Set `COMPOSURE_VAULT` to use another test vault. Enable the plugin under Settings → Community plugins. Screenshots of Obsidian are the evidence of a manual check: say which app version, platform, mode and view each one shows.
+That builds and copies `main.js`, `manifest.json` and `styles.css` into `../Composure/composure-test-vault/.obsidian/plugins/composure-companion/`. Set `COMPOSURE_VAULT` to use another test vault. Enable the plugin under Settings → Community plugins. Screenshots of Obsidian are the evidence of a manual check: say which app version, platform, mode and view each one shows.
 
 ## The theme's settings contract
 
@@ -49,7 +51,7 @@ The theme settings page is built from `src/core/settings-contract.json`, a copy 
 
 ## Releasing
 
-Not released yet; the first release is 1.0.0, released independently of the theme (neither waits for the other). Pushing a version tag runs `.github/workflows/release.yml`, which checks the tag, runs `npm ci`, `npm test` and `npm run build`, and publishes a GitHub release with `main.js` and `manifest.json` attached. Obsidian's directory and BRAT install from those assets. Never upload `main.js` by hand.
+Not released yet; the first release is 1.0.0, released independently of the theme (neither waits for the other). Pushing a version tag runs `.github/workflows/release.yml`, which checks the tag, runs `npm ci`, `npm test` and `npm run build`, and publishes a GitHub release with `main.js`, `manifest.json` and `styles.css` attached. Obsidian's directory and BRAT install from those assets. Never upload `main.js` by hand.
 
 ### A release
 

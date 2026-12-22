@@ -1,0 +1,49 @@
+/* Composure Companion: the look of the plugin's own controls. Obsidian loads and unloads this file with the
+ * plugin. The rules for hiding properties are made from the person's settings: src/core/properties.ts. */
+
+/* The style button on callouts and images in Live Preview (src/ui/blockButtons.ts). */
+.embed-actions .composure-companion-block-button:not(:last-child) { margin-inline-end: var(--size-2-2, 4px); }
+/* On phones and touch screens there is no hover: the button is always shown. */
+body.is-mobile .cm-content .embed-actions:has(> .composure-companion-block-button) { opacity: 1; pointer-events: auto; }
+@media (hover: none) {
+  .cm-content .embed-actions:has(> .composure-companion-block-button) { opacity: 1; pointer-events: auto; }
+}
+@media print { .composure-companion-block-button { display: none; } }
+
+/* The tables and embeds panel (src/ui/panel.ts): docked at the right edge with no dimmed backdrop, so the note
+ * stays visible as the preview; a bottom sheet on phones. */
+.modal-container.composure-companion-panel .modal-bg { opacity: 0 !important; }
+.modal-container.composure-companion-panel { justify-content: flex-end; align-items: flex-start; }
+.modal-container.composure-companion-panel .modal {
+  width: 320px; max-width: calc(100vw - 24px); max-height: calc(100vh - 120px);
+  margin: 88px 12px 0 0; overflow-y: auto; box-shadow: var(--shadow-l);
+}
+.modal-container.composure-companion-panel .setting-item { padding: 0.5em 0; }
+.modal-container.composure-companion-panel .composure-companion-panel-buttons {
+  display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; padding: 12px 0;
+  position: sticky; bottom: calc(-1 * var(--size-4-4, 16px)); background: var(--modal-background);
+  border-top: 1px solid var(--background-modifier-border);
+}
+.is-phone .modal-container.composure-companion-panel { align-items: flex-end; }
+.is-phone .modal-container.composure-companion-panel .modal {
+  width: 100vw; max-width: 100vw; max-height: 50vh; margin: 0; border-radius: var(--radius-l) var(--radius-l) 0 0;
+}
+
+/* Show all, at the end of the Properties heading line (src/ui/properties.ts): quiet text. */
+.metadata-container:has(> .composure-properties-switch) { position: relative; }
+.metadata-container > button.composure-properties-switch {
+  position: absolute; inset-inline-end: 0; top: 0;
+  display: flex; align-items: center;
+  padding: 0 0.25em; border: none; background: none; box-shadow: none; height: auto;
+  font-size: var(--font-ui-smaller); font-weight: var(--font-normal); color: var(--text-muted); cursor: pointer;
+}
+.metadata-container > button.composure-properties-switch:hover { color: var(--text-normal); background: none; box-shadow: none; }
+.metadata-container > button.composure-properties-switch:focus-visible { outline: 2px solid var(--background-modifier-border-focus); outline-offset: 1px; box-shadow: none; }
+
+/* The folding headings of the settings page (src/ui/settings.ts). */
+.composure-companion-group-heading { cursor: pointer; }
+.composure-companion-group-heading .setting-item-name { display: flex; align-items: center; gap: var(--size-2-2, 4px); }
+.composure-companion-fold-icon { display: inline-flex; color: var(--icon-color); }
+.composure-companion-group-heading .setting-item-description { padding-inline-start: calc(var(--icon-s, 16px) + var(--size-2-2, 4px)); }
+.composure-companion-fold-icon .svg-icon { width: var(--icon-s, 16px); height: var(--icon-s, 16px); }
+.composure-companion-group-heading:focus-visible { box-shadow: 0 0 0 2px var(--background-modifier-border-focus); border-radius: var(--radius-s); }

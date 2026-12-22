@@ -21,16 +21,6 @@ export const BUTTON_CLASS = "composure-companion-block-button";
 const OWN_BAR = "composure-companion-own-actions";
 const SECTION = "composure-companion";
 
-export const BUTTON_CSS = `
-.embed-actions .${BUTTON_CLASS}:not(:last-child) { margin-inline-end: var(--size-2-2, 4px); }
-/* On phones and touch screens there is no hover: the button is always shown. */
-body.is-mobile .cm-content .embed-actions:has(> .${BUTTON_CLASS}) { opacity: 1; pointer-events: auto; }
-@media (hover: none) {
-  .cm-content .embed-actions:has(> .${BUTTON_CLASS}) { opacity: 1; pointer-events: auto; }
-}
-@media print { .${BUTTON_CLASS} { display: none; } }
-`;
-
 /** What a button acts on, worked out again when it is pressed, from the text at that moment. */
 type Resolve = () => { target: Target; kind: Block["kind"] } | null;
 

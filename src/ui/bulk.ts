@@ -17,7 +17,7 @@ class ConfirmBulk extends Modal {
   }
 
   onOpen(): void {
-    this.setTitle("Several notes");
+    this.titleEl.setText("Several notes");
     this.contentEl.createEl("p", { text: this.text });
     if (this.canApply) {
       const p = this.contentEl.createEl("p", { cls: "setting-item-description" });

@@ -50,16 +50,6 @@ function foldingGroup(
   return (cb) => cb(new Setting(body));
 }
 
-/** The CSS of the folding headings, added while the settings tab is open. */
-const GROUP_CSS = `
-.composure-companion-group-heading { cursor: pointer; }
-.composure-companion-group-heading .setting-item-name { display: flex; align-items: center; gap: var(--size-2-2, 4px); }
-.composure-companion-fold-icon { display: inline-flex; color: var(--icon-color); }
-.composure-companion-group-heading .setting-item-description { padding-inline-start: calc(var(--icon-s, 16px) + var(--size-2-2, 4px)); }
-.composure-companion-fold-icon .svg-icon { width: var(--icon-s, 16px); height: var(--icon-s, 16px); }
-.composure-companion-group-heading:focus-visible { box-shadow: 0 0 0 2px var(--background-modifier-border-focus); border-radius: var(--radius-s); }
-`;
-
 /** Only Essentials is open when the page first opens (owner, CCP-35); the others are folded. */
 const OPEN_AT_FIRST = new Set(["composure-section-essentials"]);
 const PROPERTIES_GROUP = "composure-companion-properties";
@@ -91,7 +81,6 @@ export class CompanionSettingTab extends PluginSettingTab {
   }
 
   private shownIn?: Document;
-  private styleEl?: HTMLStyleElement;
   /** Which groups are open, by id, for as long as the plugin runs; a group not listed is as at first. */
   private readonly openGroups = new Map<string, boolean>();
 
@@ -99,13 +88,9 @@ export class CompanionSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
     const doc = containerEl.ownerDocument;
-    if (doc !== document && doc !== this.shownIn) {
+    if (doc !== this.app.workspace.containerEl.doc && doc !== this.shownIn) {
       this.shownIn = doc;
       this.theme.addDocument(doc);
-    }
-    if (!this.styleEl || this.styleEl.ownerDocument !== doc) {
-      this.styleEl?.remove();
-      this.styleEl = doc.head.createEl("style", { attr: { id: "composure-companion-settings" }, text: GROUP_CSS });
     }
     if (!this.theme.active()) {
       containerEl.createEl("p", {
@@ -128,8 +113,6 @@ export class CompanionSettingTab extends PluginSettingTab {
   hide(): void {
     if (this.shownIn) this.theme.removeDocument(this.shownIn);
     this.shownIn = undefined;
-    this.styleEl?.remove();
-    this.styleEl = undefined;
     super.hide();
   }
 
@@ -142,7 +125,8 @@ export class CompanionSettingTab extends PluginSettingTab {
     const active = containerEl.ownerDocument.activeElement;
     const focusables = (root: Element) => Array.from(root.querySelectorAll<HTMLElement>("select, input, button, [tabindex], .clickable-icon"));
     const rows = () => Array.from(containerEl.querySelectorAll(".setting-item"));
-    const row = active instanceof HTMLElement && containerEl.contains(active) ? active.closest(".setting-item") : null;
+    // No `instanceof HTMLElement`: the Settings window has its own HTMLElement class.
+    const row = active && containerEl.contains(active) ? active.closest(".setting-item") : null;
     const at = row ? [rows().indexOf(row), row === active ? -1 : focusables(row).indexOf(active as HTMLElement)] : null;
     this.display();
     if (!at) return;

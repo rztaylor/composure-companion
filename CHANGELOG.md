@@ -21,6 +21,10 @@ Notable user-facing and release changes. Format: [Keep a Changelog](https://keep
 - Lay out one note's Properties as a list or as a strip whatever the theme's Properties display setting says, from the Style menu or the commands "Set Properties layout: List", "Strip" or "Vault setting" (which removes the class).
 - Properties stay out of the way. Notes open with Properties folded, and a rule per property chooses whether it is always shown (kept on the folded line), shown if not empty, or never shown; `cssclasses` is hidden by default. Show all, on the Properties line or as a command, brings everything back. Display only: nothing is written to a note.
 
+### Fixed
+
+- Properties visibility rules and Show all now also work in a pop-out window that was open before a rule changed, and are removed there when the plugin is turned off.
+
 ### Changed
 
 - The plugin has its own repository, split from [Composure](https://github.com/rztaylor/Composure) with its history. It was renamed Composure Companion (id `composure-companion`) from the provisional Composure Presets before any release.

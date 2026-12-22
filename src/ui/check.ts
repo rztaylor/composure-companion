@@ -53,7 +53,7 @@ class CheckModal extends Modal {
   }
 
   onOpen(): void {
-    this.setTitle("Check Composure classes");
+    this.titleEl.setText("Check Composure classes");
     const { contentEl } = this;
     contentEl.createEl("p", { cls: "setting-item-description", text: `In ${this.file.basename}. Nothing is changed until you apply.` });
     const label = () => (this.chosen.size === 1 ? "Apply 1 fix" : `Apply ${this.chosen.size} fixes`);

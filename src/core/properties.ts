@@ -30,7 +30,7 @@ export interface PropertySettings {
 export const DEFAULT_PROPERTY_SETTINGS: Readonly<PropertySettings> = Object.freeze({
   foldOnOpen: true,
   defaultRule: "if-not-empty",
-  rules: Object.freeze([Object.freeze({ name: "cssclasses", rule: "never" as PropertyRule })]) as PropertyRuleEntry[],
+  rules: Object.freeze([Object.freeze({ name: "cssclasses", rule: "never" })]) as PropertyRuleEntry[],
 });
 
 /** Which of the Properties settings differ from the defaults (the rules as a whole, names compared without case). */
@@ -90,7 +90,7 @@ function parsePattern(name: string): Pattern | string {
     }
     return { kind: "ends", start, end };
   }
-  if (parts.length === 3 && parts[0] === "" && parts[2] === "") return { kind: "contains", text: parts[1]! };
+  if (parts.length === 3 && parts[0] === "" && parts[2] === "") return { kind: "contains", text: parts[1] };
   return "Use * once (at the start, in the middle or at the end), or at both ends (*draft*).";
 }
 

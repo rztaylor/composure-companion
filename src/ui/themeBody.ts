@@ -7,7 +7,7 @@ const THEME = "Composure";
  * Whether Composure is the active theme. `getConfig("cssTheme")` is not public API, so it is guarded; without it,
  * the theme is taken as active when it defines `--composure-paper` on body (as `env.ts` reads it).
  */
-export function composureActive(app: App, doc: Document = document): boolean {
+export function composureActive(app: App, doc: Document = app.workspace.containerEl.doc): boolean {
   const vault = app.vault as unknown as { getConfig?: (key: string) => unknown };
   if (typeof vault.getConfig === "function") return vault.getConfig("cssTheme") === THEME;
   return getComputedStyle(doc.body).getPropertyValue("--composure-paper").trim() !== "";

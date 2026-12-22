@@ -2,7 +2,6 @@ import { MarkdownView, type Workspace } from "obsidian";
 import { propertyStylesheet, type PropertySettings } from "../core/properties.ts";
 
 export const SHOW_ALL_CLASS = "composure-properties-show-all";
-const STYLE_ID = "composure-properties-rules";
 const SWITCH_CLASS = "composure-properties-switch";
 
 /** Obsidian's Properties editor, as 1.15.1 has it (private API, so every use is guarded). */
@@ -24,28 +23,31 @@ function propertyEditors(view: MarkdownView): FoldableEditor[] {
   return found;
 }
 
-/** Plugin-owned look of the Show all switch: quiet text at the end of the Properties heading line. */
-const SWITCH_CSS = `
-.metadata-container:has(> .${SWITCH_CLASS}) { position: relative; }
-.metadata-container > button.${SWITCH_CLASS} {
-  position: absolute; inset-inline-end: 0; top: 0;
-  display: flex; align-items: center;
-  padding: 0 0.25em; border: none; background: none; box-shadow: none; height: auto;
-  font-size: var(--font-ui-smaller); font-weight: var(--font-normal); color: var(--text-muted); cursor: pointer;
+type SetViewData = (this: MarkdownView, data: string, clear: boolean) => void;
+
+/** A stylesheet made in `doc`'s own window, as a document adopts no other; null where the browser has none (iOS before 16.4). */
+function newSheet(doc: Document): CSSStyleSheet | null {
+  const { CSSStyleSheet: Sheet } = doc.win as Window & typeof globalThis;
+  try {
+    return "adoptedStyleSheets" in doc ? new Sheet() : null;
+  } catch {
+    return null;
+  }
 }
-.metadata-container > button.${SWITCH_CLASS}:hover { color: var(--text-normal); background: none; box-shadow: none; }
-.metadata-container > button.${SWITCH_CLASS}:focus-visible { outline: 2px solid var(--background-modifier-border-focus); outline-offset: 1px; box-shadow: none; }
-`;
 
 /**
  * Applies the property rules to every Markdown view: a stylesheet generated from the rules, Show all as a
  * body class, a switch on each Properties heading line, and folding when a note opens. Display only: it
  * never writes to a note. `detach` removes everything it added.
+ *
+ * The stylesheet follows the person's settings, so it cannot be in styles.css; each window with a note adopts one
+ * (`document.adoptedStyleSheets`), and no style element is added to the page.
  */
-type SetViewData = (this: MarkdownView, data: string, clear: boolean) => void;
-
 export class PropertyDisplay {
-  private style: HTMLStyleElement | null = null;
+  /** The windows with a note, and the stylesheet each has adopted. */
+  private readonly sheets = new Map<Document, CSSStyleSheet | null>();
+  private on = false;
+  private all = false;
   private unhook: (() => void) | null = null;
 
   constructor(
@@ -55,24 +57,34 @@ export class PropertyDisplay {
 
   update(settings: PropertySettings): void {
     this.settings = settings;
-    this.applyStyle();
+    this.on = true;
+    const css = propertyStylesheet(settings);
+    this.sheets.forEach((sheet) => sheet?.replaceSync(css));
     this.refresh();
-  }
-
-  private applyStyle(): void {
-    if (!this.style) {
-      this.style = document.head.createEl("style", { attr: { id: STYLE_ID } });
-    }
-    this.style.textContent = `${SWITCH_CSS}\n${propertyStylesheet(this.settings)}`;
   }
 
   get showAll(): boolean {
-    return document.body.hasClass(SHOW_ALL_CLASS);
+    return this.all;
   }
 
   setShowAll(on: boolean): void {
-    document.body.toggleClass(SHOW_ALL_CLASS, on);
+    this.all = on;
+    for (const doc of this.sheets.keys()) doc.body.toggleClass(SHOW_ALL_CLASS, on);
     this.refresh();
+  }
+
+  /** Bring the windows up to date: a pop-out opened since gets the rules, and a closed one is forgotten. */
+  private followWindows(): void {
+    for (const doc of [...this.sheets.keys()]) if (!doc.defaultView) this.sheets.delete(doc);
+    for (const { containerEl } of this.markdownViews()) {
+      const { doc } = containerEl;
+      if (this.sheets.has(doc)) continue;
+      const sheet = newSheet(doc);
+      sheet?.replaceSync(propertyStylesheet(this.settings));
+      if (sheet) doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
+      this.sheets.set(doc, sheet);
+      doc.body.toggleClass(SHOW_ALL_CLASS, this.all);
+    }
   }
 
   private markdownViews(): MarkdownView[] {
@@ -119,9 +131,10 @@ export class PropertyDisplay {
     for (const editor of propertyEditors(view)) editor.setCollapse(true, false);
   }
 
-  /** Add the switch where it is missing. */
+  /** Add the rules to new windows, and the switch where it is missing. */
   refresh(): void {
-    if (!this.style) this.applyStyle();
+    if (!this.on) return;
+    this.followWindows();
     for (const view of this.markdownViews()) {
       for (const container of Array.from(view.containerEl.querySelectorAll<HTMLElement>(".metadata-container"))) {
         this.decorate(container);
@@ -153,11 +166,15 @@ export class PropertyDisplay {
   detach(): void {
     this.unhook?.();
     this.unhook = null;
-    this.style?.remove();
-    this.style = null;
-    document.body.removeClass(SHOW_ALL_CLASS);
-    for (const root of [document, ...this.markdownViews().map((v) => v.containerEl)]) {
-      for (const el of Array.from(root.querySelectorAll(`.${SWITCH_CLASS}`))) el.remove();
+    for (const view of this.markdownViews()) {
+      for (const el of Array.from(view.containerEl.querySelectorAll(`.${SWITCH_CLASS}`))) el.remove();
     }
+    this.sheets.forEach((sheet, doc) => {
+      if (sheet) doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter((s) => s !== sheet);
+      doc.body.removeClass(SHOW_ALL_CLASS);
+    });
+    this.sheets.clear();
+    this.on = false;
+    this.all = false;
   }
 }

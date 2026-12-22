@@ -2,6 +2,31 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-22: Checked against Obsidian's submission guidelines (CCP-4)
+
+Read on 2026-12-22 from `obsidianmd/obsidian-developer-docs`: Plugin guidelines, Submission requirements for plugins, Developer policies, Manifest, Submit your plugin. Lint: `eslint-plugin-obsidianmd` 0.6, recommended rules, `npm run lint`.
+
+| Point | Result |
+| --- | --- |
+| Lint | 25 errors and 11 warnings found; now no errors and one warning, accepted: the settings page does not use Obsidian 1.13's declared settings (owner, CCP-35) |
+| `<style>` elements | Fixed. Static CSS is in `styles.css`, now a release file. The Properties rules depend on settings, so each window adopts a constructed stylesheet |
+| APIs newer than `minAppVersion` | Fixed. `Modal.setTitle` (1.5.1) replaced by `titleEl`. The file explorer's menu for several notes (1.4.10) is behind `requireApiVersion` |
+| Pop-out windows | Fixed. The Properties rules and Show all follow every window with a note |
+| Global `app`, `innerHTML`, default hotkeys, sample code, `Vault.modify`, `workspace.activeLeaf` | None used |
+| Console | One warning, only if drawing the block buttons fails |
+| Clean unload | Checked in the app: no buttons, stylesheets or body classes left, in the main window or a pop-out |
+| Commands | Conditional ones use check callbacks; no id contains the plugin's id |
+| UI text | Sentence case; headings use `setHeading` and none says "settings". The first group has a heading ("Essentials"), against the advice to leave general settings without one, because every group folds (owner, CCP-35) |
+| Manifest | Id lowercase with hyphens, without `obsidian` or a `plugin` ending; id and name not in the directory's list; no `fundingUrl` |
+| Description | 172 characters, starts with an action, ends with a period, no special characters |
+| README and licence | README says what the plugin is for and how to use it; MIT `LICENSE` |
+| Policies | No network, telemetry, ads, accounts, payment or files outside the vault; `main.js` is minified but not obfuscated, built from this public source, and bundles nobody else's code |
+| `isDesktopOnly: false` | Right: no Node.js or Electron API and no lookbehind in a regular expression. Not tried on a real phone (CCP-39) |
+| `minAppVersion: 1.4.4` | Right by the lint rules, with the one guarded exception. Not run on 1.4.4 |
+
+- Non-public parts of Obsidian, to mention to the reviewers: the Properties editor's `setCollapse`, the hover bar `div.embed-actions`, and `vault.getConfig` for the active theme and Show inline title. Each is checked for first, and the plugin works without it.
+- The directory's own scan runs only on submission and may be stricter than the lint, about a guarded API in particular.
+
 ## 2026-12-22: The first-use question, and doing nothing under another theme (CCP-30)
 
 - **Asked once.** Closing the question counts as having been asked (`titleAsked` in `data.json`) and keeps the theme's default. Someone who has already changed Page title is not asked. Turning the plugin off with the question open closes it unanswered, so it is asked next time.
