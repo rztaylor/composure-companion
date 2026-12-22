@@ -51,7 +51,7 @@ The theme settings page is built from `src/core/settings-contract.json`, a copy 
 
 ## Releasing
 
-The first release, 1.0.0, was published on 2026-12-22. The plugin is released independently of the theme (neither waits for the other). Pushing a version tag runs `.github/workflows/release.yml`, which checks the tag, runs `npm ci`, `npm test` and `npm run build`, and publishes a GitHub release with `main.js`, `manifest.json` and `styles.css` attached. Obsidian's directory and BRAT install from those assets. Never upload `main.js` by hand.
+The first release, 1.0.0, was published on 2026-12-22, and 1.0.1 the same day. The plugin is released independently of the theme (neither waits for the other). Pushing a version tag runs `.github/workflows/release.yml`, which checks the tag, runs `npm ci`, `npm test` and `npm run build`, and publishes a GitHub release with `main.js`, `manifest.json` and `styles.css` attached. Obsidian's directory and BRAT install from those assets. Never upload `main.js` by hand.
 
 ### A release
 
