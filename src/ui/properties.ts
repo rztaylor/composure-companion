@@ -48,6 +48,11 @@ function newSheet(doc: Document): CSSStyleSheet | null {
 export class PropertyDisplay {
   /** The windows with a note, and the stylesheet each has adopted. */
   private readonly sheets = new Map<Document, CSSStyleSheet | null>();
+  /**
+   * The Properties blocks given a switch, by view. Reading View takes a block far from the view out of the DOM
+   * and puts the same element back later, so on unload a query would miss its switch (CCP-42).
+   */
+  private readonly decorated = new WeakMap<MarkdownView, Set<HTMLElement>>();
   private on = false;
   private all = false;
   private unhook: (() => void) | null = null;
@@ -140,6 +145,8 @@ export class PropertyDisplay {
     for (const view of this.markdownViews()) {
       for (const container of Array.from(view.containerEl.querySelectorAll<HTMLElement>(".metadata-container"))) {
         this.decorate(container);
+        const known = this.decorated.get(view) ?? new Set();
+        this.decorated.set(view, known.add(container));
       }
     }
   }
@@ -170,10 +177,11 @@ export class PropertyDisplay {
     this.unhook?.();
     this.unhook = null;
     for (const view of this.markdownViews()) {
-      for (const el of Array.from(view.containerEl.querySelectorAll(`.${SWITCH_CLASS}`))) {
-        el.parentElement?.removeClass(HOST_CLASS);
-        el.remove();
+      for (const container of this.decorated.get(view) ?? []) {
+        container.removeClass(HOST_CLASS);
+        container.querySelector(`:scope > .${SWITCH_CLASS}`)?.remove();
       }
+      this.decorated.delete(view);
     }
     this.sheets.forEach((sheet, doc) => {
       if (sheet) doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter((s) => s !== sheet);
