@@ -111,7 +111,7 @@ test("every rule that hides or shows a row is switched off by Show all", () => {
 
 test("Never shown hides the property, open or folded", () => {
   const out = css({ rules: { secret: "never" } });
-  assert.match(out, /\.metadata-property\[data-property-key="secret" i\]\s*\{\s*display: none/);
+  assert.match(out, /\.metadata-property\[data-property-key="secret" i\]:not\(\[data-property-key=""\]\)\s*\{\s*display: none/);
 });
 
 test("Shown if not empty hides empty values, but never while the row is being edited", () => {
@@ -136,6 +136,19 @@ test("Always shown properties stay visible on the folded line; the others and Ad
   assert.doesNotMatch(out, /\.metadata-container\s*\{[^}]*display: flex/);
 });
 
+test("the unnamed row Add property inserts is never hidden, whatever the rules", () => {
+  // Obsidian inserts it empty and unfocused, then focuses its name field; hidden, that focus fails (CCP-47).
+  const unnamed = ':not([data-property-key=""])';
+  for (const defaultRule of ["if-not-empty", "never"] as const) {
+    const out = css({ defaultRule, rules: [{ name: "*", rule: "never" }, { name: "x*", rule: "if-not-empty" }, { name: "plain", rule: "never" }] });
+    const hiding = out.split("}").filter((b) => b.includes("display: none") && !b.includes("is-collapsed"));
+    assert.ok(hiding.length > 0);
+    for (const block of hiding) {
+      for (const selector of block.split("{")[0]!.split(",\n")) assert.ok(selector.trim().endsWith(unnamed), selector);
+    }
+  }
+});
+
 test("with nothing always shown, folding stays Obsidian's", () => {
   const out = css({ defaultRule: "if-not-empty", rules: { cssclasses: "never" } });
   assert.doesNotMatch(out, /is-collapsed/);
@@ -143,7 +156,7 @@ test("with nothing always shown, folding stays Obsidian's", () => {
 
 test("default Never shown hides every unlisted property", () => {
   const out = css({ defaultRule: "never", rules: { title: "always" } });
-  assert.match(out, /\.metadata-property:not\(\[data-property-key="title" i\]\)\s*\{\s*display: none/);
+  assert.match(out, /\.metadata-property:not\(\[data-property-key="title" i\]\):not\(\[data-property-key=""\]\)\s*\{\s*display: none/);
 });
 
 test("default Always shown keeps everything on the folded line except listed exceptions", () => {
@@ -213,7 +226,7 @@ test("the first matching rule decides; later rules leave its properties alone", 
   assert.equal(ruleFor("Wibble date", reversed), "never");
   // In the stylesheet the second rule's row excludes the first rule's pattern.
   const out = propertyStylesheet(s);
-  assert.match(out, /\.metadata-property\[data-property-key\^="Wibble " i\]:not\(\[data-property-key="Wibble date" i\]\)\s*\{\s*display: none/);
+  assert.match(out, /\.metadata-property\[data-property-key\^="Wibble " i\]:not\(\[data-property-key="Wibble date" i\]\):not\(\[data-property-key=""\]\)\s*\{\s*display: none/);
   // The always-shown rows on the folded line are those the first rule decides.
   assert.ok(out.includes(`.metadata-container.is-collapsed .metadata-property:not(:is([data-property-key="Wibble date" i]))`), out);
 });

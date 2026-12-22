@@ -2,6 +2,12 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-22: No visibility rule hides a row that has no name yet (CCP-47)
+
+- "Add property" seemed to do nothing with the default settings. Obsidian inserts the new row empty and unfocused, then focuses its name field; Shown if not empty hid the row first, and focus fails on a row that is not drawn. Default visibility Never shown, or a rule such as `*`, did the same.
+- **The unnamed row (`data-property-key=""`) is excluded from every Never shown and Shown if not empty selector.** Once the row has a name, the rules apply as before. Checked in Obsidian 1.15.1 on macOS only; the attribute is Obsidian's DOM, not public API, and if it changed the row would again be hidden, not something worse.
+- Not changed: with Default visibility Never shown, a new property is hidden as soon as it is named and left, as that rule says.
+
 ## 2026-12-22: The block button goes only on Obsidian's own callout types (CCP-46)
 
 - The owner saw "style this callout" on Patchwork collages, said it should not be there, and asked for care with callouts in general: many plugins write their own devices as callouts, and the button could interfere with them.
