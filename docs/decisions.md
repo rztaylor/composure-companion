@@ -2,6 +2,14 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-22: The block button goes only on Obsidian's own callout types (CCP-46)
+
+- The owner saw "style this callout" on Patchwork collages, said it should not be there, and asked for care with callouts in general: many plugins write their own devices as callouts, and the button could interfere with them.
+- **An allow-list, not a list of plugins.** The button is placed only on a callout whose type is one Obsidian defines (its documented types and aliases, any letter case; the list is in `src/core/blocks.ts`). Naming Patchwork's class would have fixed one plugin and left the next one to be found by a user.
+- **The editor menu and the command are unchanged.** They act only when chosen, so they cannot get in another plugin's way, and they remain the way to style a callout of a custom type.
+- **Accepted cost (owner, 2026-12-22):** a custom callout type made with a CSS snippet no longer gets the button, though Bare and Boxed do work on it; the menu and the command remain for it.
+- Not changed: single pictures Patchwork floats or centres keep the image button.
+
 ## 2026-12-22: The buttons on a callout get a backing (CCP-45)
 
 - In a bare callout the text reaches the top corner, and the hover buttons, which Obsidian backs on images but not on callouts, were drawn over it.

@@ -4,6 +4,10 @@ Notable user-facing and release changes. Format: [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Changed
+
+- The style button appears only on the kinds of callout Obsidian defines. A callout of another kind, such as a Patchwork collage or another plugin's block, no longer gets it; the right-click menu and the command still offer the options there.
+
 ### Fixed
 
 - The buttons that appear on a callout in Live Preview have a backing of their own, as they do on images, so a callout's text no longer shows through the icons where it reaches the top corner (most visibly in a bare callout).

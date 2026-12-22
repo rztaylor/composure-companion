@@ -125,7 +125,7 @@ Bare and Boxed are a pair: choosing one removes the other.
 
 ### Where to find them
 
-- **The button on the block.** In Live Preview a swatch-book button appears on each top-level callout and image while the pointer is over it (always on phones), next to Obsidian's own buttons. It opens the block's options.
+- **The button on the block.** In Live Preview a swatch-book button appears on each top-level callout and image while the pointer is over it (always on phones), next to Obsidian's own buttons. It opens the block's options. On callouts it appears only on the kinds Obsidian defines (note, tip, warning, quote and the rest of its list): a callout of another kind may be another plugin's device, such as a Patchwork collage, so it is left alone. The right-click menu and the command still offer the options there.
 - **The editor's right-click menu**, with the cursor in the block.
 - **The menu of an image** drawn in Live Preview.
 - **The command "Style this block…"**, with the cursor in a callout or on an image.
