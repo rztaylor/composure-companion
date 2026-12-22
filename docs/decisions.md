@@ -20,7 +20,7 @@ Read on 2026-12-22 from `obsidianmd/obsidian-developer-docs`: Plugin guidelines,
 | Manifest | Id lowercase with hyphens, without `obsidian` or a `plugin` ending; id and name not in the directory's list; no `fundingUrl` |
 | Description | 172 characters, starts with an action, ends with a period, no special characters |
 | README and licence | README says what the plugin is for and how to use it; MIT `LICENSE` |
-| Policies | No network, telemetry, ads, accounts, payment or files outside the vault; code is not minified to hide anything and bundles nothing from others |
+| Policies | No network, telemetry, ads, accounts, payment or files outside the vault; `main.js` is minified but not obfuscated, built from this public source, and bundles nobody else's code |
 | `isDesktopOnly: false` | Right: no Node.js or Electron API and no lookbehind in a regular expression. Not tried on a real phone (CCP-39) |
 | `minAppVersion: 1.4.4` | Right by the lint rules, with the one guarded exception. Not run on 1.4.4 |
 
