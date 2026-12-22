@@ -156,6 +156,8 @@ export class PropertyDisplay {
     this.style?.remove();
     this.style = null;
     document.body.removeClass(SHOW_ALL_CLASS);
-    for (const el of Array.from(document.querySelectorAll(`.${SWITCH_CLASS}`))) el.remove();
+    for (const root of [document, ...this.markdownViews().map((v) => v.containerEl)]) {
+      for (const el of Array.from(root.querySelectorAll(`.${SWITCH_CLASS}`))) el.remove();
+    }
   }
 }

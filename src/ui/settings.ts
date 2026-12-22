@@ -110,7 +110,7 @@ export class CompanionSettingTab extends PluginSettingTab {
     if (!this.theme.active()) {
       containerEl.createEl("p", {
         cls: "setting-item-description",
-        text: "Composure is not the active theme. Its settings below take effect when you choose Composure in Settings, Appearance, Themes.",
+        text: "Composure is not the active theme, so the plugin is doing nothing. These settings take effect when you choose Composure in Settings, Appearance, Themes.",
       });
     }
     // The theme's groups, with the plugin's Properties group after Essentials (owner, CCP-35).

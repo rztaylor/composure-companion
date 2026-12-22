@@ -2,6 +2,14 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-22: The first-use question, and doing nothing under another theme (CCP-30)
+
+- **Asked once.** Closing the question counts as having been asked (`titleAsked` in `data.json`) and keeps the theme's default. Someone who has already changed Page title is not asked. Turning the plugin off with the question open closes it unanswered, so it is asked next time.
+- **Only when the plugin loads**, not when Composure becomes the active theme later in a session: a dialog while someone is trying themes out would be in the way. They are asked at the next start.
+- **Inert under another theme.** Obsidian's public API has no way for a plugin to turn itself off, so it stays loaded and switches everything off: header and block buttons, menu items, commands, the Properties folding and rules. Before this only the theme settings were taken off. It follows the active theme through `css-change`, so nothing needs a restart. The settings page stays, and says why nothing happens.
+- The notice is shown at every load under another theme, not once: a plugin that is on and does nothing should say so.
+- The dialog mentions Obsidian's Show inline title when that is off, because the file name is then not shown at all; it does not change it.
+
 ## 2026-12-22: Checking a note's Composure classes (CCP-19)
 
 - **The old `cssclass` property.** The ticket left open whether the plugin moves its values or only reports them. It moves them, but only the Composure classes, only when that fix is applied, and other classes there stay. This is the one exception to "the plugin never changes another property". Moving everything would have switched on unrelated classes the person may have forgotten.
