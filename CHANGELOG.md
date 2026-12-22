@@ -4,14 +4,18 @@ Notable user-facing and release changes. Format: [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-22
+
+The first release. Nothing has been published before it, so this section describes the plugin as it is. It needs the [Composure](https://github.com/rztaylor/Composure) theme and does nothing under another theme.
+
 ### Added
 
 - On first use the plugin asks whether your notes take their title from the file name or from a heading you write, and sets the theme's Page title to suit. It asks once, and you can change the answer on the settings page.
 - The plugin works only while Composure is the active theme. With another theme it adds nothing, and says so when it loads.
-- Every Composure theme setting on the plugin's own settings page, in groups that fold: Essentials (page title, Properties display, light and dark palettes), open when the page opens; the plugin's Properties settings; Page elements (monochrome callouts, seamless embeds, diagram alignment); Fonts and text (sans-serif, serif, text width, line spacing); and Colours (background contrast, link colour). A folded group lists what it holds and names what is changed in it; each menu marks its default, and a changed setting can be restored with one button. A change applies at once and is kept; at its default a setting adds nothing. They apply only while Composure is the active theme and are removed when another theme is chosen or the plugin is turned off. This replaces the theme's options in the archived Style Settings plugin.
+- Every Composure theme setting on the plugin's own settings page, in groups that fold: Essentials (page title, Properties display, light and dark palettes), open when the page opens; the plugin's Properties settings; Page elements (monochrome callouts, seamless embeds, diagram alignment); Fonts and text (sans-serif, serif, text width, line spacing); and Colours (background contrast, link colour). A folded group lists what it holds and names what is changed in it; each menu marks its default, and a changed setting can be restored with one button. A change applies at once and is kept; at its default a setting adds nothing. They apply only while Composure is the active theme and are removed when another theme is chosen or the plugin is turned off.
 - Pick a note's style (Everyday, Technical, Editorial, Portfolio) and width (Standard, Wider, Full width) from two buttons in the note's header, Style and Width, each with its own menu; or from the file menu or the command palette. Everyday is a note without a style class, so choosing it removes the class. Each menu ticks the choice in effect, the note's own or, for the width, the note style's default (Technical opens Wider, the others Standard), and each button's tooltip names it ("Style: Everyday", "Width: Standard (default)"). Choosing a width writes that class even when it equals the default; the "Use the note style's default width" command removes it. Several classes of one kind are flagged and repaired only when you choose. Only the note the menu was opened for is changed, only its Composure classes in `cssclasses`, and only when you choose. A no-op, an unsupported value, unreadable properties or a failed write is reported in a notice and nothing is written. Obsidian may reformat the note's frontmatter when it writes (comments, quotes, number formats); see the README.
 - A swatch-book button on top-level callouts and images in Live Preview opens their options.
-- Visibility rules are a list in the order you choose, and the first rule that matches a property decides it. A rule's name may use `*` for any characters (`Wibble *`), so one rule covers a family of properties. Rules saved by an earlier build load in their saved order.
+- Visibility rules are a list in the order you choose, and the first rule that matches a property decides it. A rule's name may use `*` for any characters (`Wibble *`), so one rule covers a family of properties.
 - Featured quote is offered only on a callout that is not inside another.
 - Make a callout bare (an icon, a thin rule and the text) or boxed (kept in a tinted box in an Editorial note, whose callouts are otherwise bare; choosing one removes the other), a quote callout a featured quote, or an image a hero, from the editor's right-click menu, an image's menu in Live Preview or the command "Style this block…". The plugin adds or removes just that word in the note's text, as one undo step.
 - Insert a featured quote, a quotation with its source, a bare callout or an image with a caption, from the command palette or the editor's right-click menu. Selected text is wrapped, the cursor is left where the text goes, and each insertion is one undo step.
@@ -20,11 +24,6 @@ Notable user-facing and release changes. Format: [Keep a Changelog](https://keep
 - Check a note for Composure classes that do nothing or conflict, with the command "Check this note's Composure classes": the wrong case, a near miss such as `composure-wider`, several styles or widths at once, or a class in the old `cssclass` property. Each problem is listed with its fix, and nothing changes until you apply. The Style and Width menus point to it when a class does nothing.
 - Lay out one note's Properties as a list or as a strip whatever the theme's Properties display setting says, from the Style menu or the commands "Set Properties layout: List", "Strip" or "Vault setting" (which removes the class).
 - Properties stay out of the way. Notes open with Properties folded, and a rule per property chooses whether it is always shown (kept on the folded line), shown if not empty, or never shown; `cssclasses` is hidden by default. Show all, on the Properties line or as a command, brings everything back. Display only: nothing is written to a note.
-
-### Fixed
-
-- Properties visibility rules and Show all now also work in a pop-out window that was open before a rule changed, and are removed there when the plugin is turned off.
-
-### Changed
-
-- The plugin has its own repository, split from [Composure](https://github.com/rztaylor/Composure) with its history. It was renamed Composure Companion (id `composure-companion`) from the provisional Composure Presets before any release.
+- Properties visibility rules and Show all also work in pop-out windows.
+- Requires Obsidian 1.4.4 or later; setting several notes at once needs 1.4.10. The minimum is researched, not tested: only 1.15.1 is tested.
+- Tested only on macOS desktop, with Obsidian 1.15.1. Windows, Linux, Android and iOS are untested in this release; on phones it was checked only in Obsidian's mobile emulation on a desktop (commands, header buttons and menus). Sync arriving while a menu is open and screen readers are untested. The known limits are listed in the README. Please report what you find on other platforms.
