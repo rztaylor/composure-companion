@@ -3,6 +3,15 @@
 
 /* The style button on callouts and images in Live Preview (src/ui/blockButtons.ts). */
 .embed-actions .composure-companion-block-button:not(:last-child) { margin-inline-end: var(--size-2-2, 4px); }
+/* Obsidian backs the bar on images but not on callouts, where text that reaches the corner (a bare callout's
+ * first line) showed through the icons. The same backing here, opaque because what is under it is text. */
+.cm-embed-block > .embed-actions.composure-companion-actions {
+  z-index: 2;
+  padding: var(--embed-actions-padding, 2px);
+  border-radius: var(--embed-actions-radius, 5px);
+  background-color: var(--background-primary);
+  box-shadow: var(--embed-actions-shadow, none);
+}
 /* On phones and touch screens there is no hover: the button is always shown. */
 body.is-mobile .cm-content .embed-actions.composure-companion-actions { opacity: 1; pointer-events: auto; }
 @media (hover: none) {
