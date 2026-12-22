@@ -2,6 +2,11 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-22: The buttons on a callout get a backing (CCP-45)
+
+- In a bare callout the text reaches the top corner, and the hover buttons, which Obsidian backs on images but not on callouts, were drawn over it.
+- **The plugin backs the bar it has put a button in** (`styles.css`), with Obsidian's own variables for the image bar's padding, radius and shadow, and an opaque background because what is under it is text. While the pointer is over the callout the bar hides the few characters beneath it, as it does on an image; no room is reserved, so the text is laid out the same in Live Preview and Reading View.
+
 ## 2026-12-22: The README is a homepage; the reference moves to a user guide (CCP-44)
 
 - The owner asked for a README as polished as Patchwork's and Plumage's: pictures, and written to show what the plugin offers. It was one reference page of about 230 lines with no pictures.
