@@ -2,6 +2,14 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-22: Fewer warnings in the directory's scan (CCP-40)
+
+- The owner ran the community directory's scan after CCP-4. It is stricter than the lint's recommended rules. Every finding is fixed but one.
+- **Left in place:** the settings page does not use Obsidian 1.13's declared settings (`getSettingDefinitions`). Its folding groups and its order are the owner's design (CCP-35), and the owner accepted this warning on 2026-12-22 (CCP-4). The related recommendation, that `display()` is deprecated, was about the page calling it to draw itself again; it now calls its own method, and `display()` stays as the entry point older Obsidian versions need.
+- **CSS:** `:has()` is replaced by a class the plugin puts on the block or bar that holds its button, and `!important` on the panel's backdrop by a transparent background. The generated rules for hiding empty properties (`src/core/properties.ts`) still use `:has()`: whether a value is empty shows only in Obsidian's own elements. The scan does not report them.
+- **CodeMirror** is listed under `devDependencies`, at the versions Obsidian's package asks for. Obsidian provides it when the plugin runs, so it is not bundled.
+- `npm run lint` now turns on the rules the scan was seen to add, and reports what the scan reported on the earlier source.
+
 ## 2026-12-22: Checked against Obsidian's submission guidelines (CCP-4)
 
 Read on 2026-12-22 from `obsidianmd/obsidian-developer-docs`: Plugin guidelines, Submission requirements for plugins, Developer policies, Manifest, Submit your plugin. Lint: `eslint-plugin-obsidianmd` 0.6, recommended rules, `npm run lint`.

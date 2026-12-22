@@ -85,6 +85,10 @@ export class CompanionSettingTab extends PluginSettingTab {
   private readonly openGroups = new Map<string, boolean>();
 
   display(): void {
+    this.draw();
+  }
+
+  private draw(): void {
     const { containerEl } = this;
     containerEl.empty();
     const doc = containerEl.ownerDocument;
@@ -128,7 +132,7 @@ export class CompanionSettingTab extends PluginSettingTab {
     // No `instanceof HTMLElement`: the Settings window has its own HTMLElement class.
     const row = active && containerEl.contains(active) ? active.closest(".setting-item") : null;
     const at = row ? [rows().indexOf(row), row === active ? -1 : focusables(row).indexOf(active as HTMLElement)] : null;
-    this.display();
+    this.draw();
     if (!at) return;
     const again = rows()[at[0]];
     const target = again && (at[1] < 0 ? (again as HTMLElement) : focusables(again)[at[1]] ?? focusables(again)[0]);
@@ -213,26 +217,27 @@ export class CompanionSettingTab extends PluginSettingTab {
       holds: "Folded on open, Default visibility, Visibility rules",
       changed: changed.map((k) => ({ foldOnOpen: "Folded on open", defaultRule: "Default visibility", rules: "Visibility rules" })[k]),
     });
-    properties((row) =>
+    // Braces: a Setting has a `then` method, so a callback that returned one would count as returning a promise.
+    properties((row) => {
       row
         .setName("Folded on open")
         .setDesc("Unfold to edit; the note stays unfolded while it is open.")
-        .addToggle((t) => t.setValue(s.foldOnOpen).onChange((v) => change({ ...s, foldOnOpen: v }, true))),
-    );
-    properties((row) =>
+        .addToggle((t) => t.setValue(s.foldOnOpen).onChange((v) => void change({ ...s, foldOnOpen: v }, true)));
+    });
+    properties((row) => {
       row
         .setName("Default visibility")
         .setDesc("For properties no rule below matches. Notes are not changed.")
-        .addDropdown(dropdown(s.defaultRule, (r) => void change({ ...s, defaultRule: r }, true), true)),
-    );
+        .addDropdown(dropdown(s.defaultRule, (r) => void change({ ...s, defaultRule: r }, true), true));
+    });
 
     const rules = properties;
-    rules((row) =>
+    rules((row) => {
       row
         .setName("Visibility rules")
         .setDesc("The first rule that matches a property decides it; properties no rule matches follow Default visibility. * stands for any characters: Wibble * matches every property starting with Wibble.")
-        .setHeading(),
-    );
+        .setHeading();
+    });
     const list = s.rules;
     const withList = (next: PropertyRuleEntry[]) => void change({ ...s, rules: next }, true);
     list.forEach((entry, i) => {

@@ -3,6 +3,8 @@ import { propertyStylesheet, type PropertySettings } from "../core/properties.ts
 
 export const SHOW_ALL_CLASS = "composure-properties-show-all";
 const SWITCH_CLASS = "composure-properties-switch";
+/** On the Properties block that holds the switch, so styles.css needs no `:has()`. */
+const HOST_CLASS = "composure-properties-switch-host";
 
 /** Obsidian's Properties editor, as 1.15.1 has it (private API, so every use is guarded). */
 interface FoldableEditor {
@@ -27,7 +29,7 @@ type SetViewData = (this: MarkdownView, data: string, clear: boolean) => void;
 
 /** A stylesheet made in `doc`'s own window, as a document adopts no other; null where the browser has none (iOS before 16.4). */
 function newSheet(doc: Document): CSSStyleSheet | null {
-  const { CSSStyleSheet: Sheet } = doc.win as Window & typeof globalThis;
+  const { CSSStyleSheet: Sheet } = doc.win as Window & { CSSStyleSheet: typeof CSSStyleSheet };
   try {
     return "adoptedStyleSheets" in doc ? new Sheet() : null;
   } catch {
@@ -146,6 +148,7 @@ export class PropertyDisplay {
     let button = container.querySelector<HTMLButtonElement>(`:scope > .${SWITCH_CLASS}`);
     if (!button) {
       button = container.createEl("button", { cls: SWITCH_CLASS, attr: { type: "button" } });
+      container.addClass(HOST_CLASS);
       button.addEventListener("click", (evt) => {
         evt.stopPropagation();
         this.setShowAll(!this.showAll);
@@ -167,7 +170,10 @@ export class PropertyDisplay {
     this.unhook?.();
     this.unhook = null;
     for (const view of this.markdownViews()) {
-      for (const el of Array.from(view.containerEl.querySelectorAll(`.${SWITCH_CLASS}`))) el.remove();
+      for (const el of Array.from(view.containerEl.querySelectorAll(`.${SWITCH_CLASS}`))) {
+        el.parentElement?.removeClass(HOST_CLASS);
+        el.remove();
+      }
     }
     this.sheets.forEach((sheet, doc) => {
       if (sheet) doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter((s) => s !== sheet);
