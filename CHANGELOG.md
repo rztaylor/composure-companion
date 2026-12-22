@@ -4,6 +4,8 @@ Notable user-facing and release changes. Format: [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-22
+
 ### Fixed
 
 - Turning the plugin off, or choosing another theme, no longer leaves a Show all button behind in a note that was scrolled down in Reading View.

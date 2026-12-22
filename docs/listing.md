@@ -16,7 +16,7 @@ Lucide `file-sliders` on the **blue** tile, both chosen in the form (it takes on
 
 Get the most from the Composure theme: pick each note's style and width from a menu, style callouts, quotes and images, change every theme setting on one page, and keep Properties tidy.
 
-The `description` in `manifest.json`, which Obsidian's own plugin browser shows, stays as released in 1.0.0; it says the same in other words.
+The `description` in `manifest.json`, which Obsidian's own plugin browser shows, stays as released; it says the same in other words.
 
 ## Long description (914 characters)
 
