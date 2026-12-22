@@ -4,7 +4,7 @@ Decisions and deviations for Composure Companion, newest first. Each entry names
 
 ## 2026-12-22: The directory listing (CCP-41, proposed)
 
-- **Icon `swatch-book` on blue.** The owner suggested the Style button's icon. Minimal Theme Settings already has it on dark grey, so the colour tells the two apart; blue is close to the theme's link colour. The text, the icon's reasons and the pictures are in `docs/listing.md`.
+- **Icon `file-sliders` on blue.** The Style button's `swatch-book` was proposed first; the owner asked for something else, such as a note, because Minimal Theme Settings has it. The reasons and the icons not chosen are in `docs/listing.md`, with the texts and the pictures.
 - **The pictures share the theme's slide base** (`deck.css`, `deck.js` and fonts, read from the Composure repository beside this one) rather than a copy, so the two listings keep one look. The cost: they can only be rendered with both checked out. The raw captures are not kept in git, as in the theme.
 - Captured with Patchwork off, so that the image's button bar shows only Obsidian's and this plugin's buttons.
 - `manifest.json` is unchanged: its description is part of the released 1.0.0.

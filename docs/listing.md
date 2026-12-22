@@ -4,11 +4,13 @@ Text, icon and pictures for Composure Companion's entry in Obsidian's community 
 
 ## Icon and colour
 
-Lucide `swatch-book` on the **blue** tile, both chosen in the form.
+Lucide `file-sliders` on the **blue** tile, both chosen in the form (it takes only existing Lucide icons).
 
-- The icon is the one on the plugin's own Style button and block buttons, so people meet it again in the app.
-- Minimal Theme Settings, among the most popular plugins, has the same icon on the dark grey tile (seen 2026-12-22). So not dark grey: in search results the two would look like one plugin.
-- Blue is close to Composure's link colour, and the white icon is clear on it. Purple is by far the commonest tile; the icon is faint on cyan, pink and yellow; red and orange suit neither the theme nor the job.
+- A note with controls on it: what the plugin adds. It reads clearly at the search results' 20 px.
+- First proposed: `swatch-book`, the icon of the plugin's own Style button. Dropped (owner, 2026-12-22) because Minimal Theme Settings, among the most popular plugins, has it, and so does Oxygen Theme Settings. The buttons in the app keep it.
+- None of the plugins shown on the directory's Appearance and Theming pages, or among the first hundred or so most popular, had `file-sliders` (looked at 2026-12-22; not a search of the whole directory).
+- Next best: `file-type`, a page with a letter T, which says fonts more than settings. Not chosen: `notebook-*` (close to Notebook Navigator's), `sticky-note` (Easy Keep View), `notepad-text`, `file-text` and `newspaper` (a note, but nothing about changing it), and the pen icons (writing).
+- Blue is close to Composure's link colour, and the white icon is clear on it. Purple is by far the commonest tile; the icon is faint on cyan, pink and yellow.
 
 ## Short description (185 characters)
 
