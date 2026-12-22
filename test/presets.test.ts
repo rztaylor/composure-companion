@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  OWNED_CLASSES, PRESENTATION, PRESETS, PRESET_CLASS, PROPERTIES, WIDTH, applyPlan, describe, isOwned, parseCssClasses,
-  planChange, planChangeIn, type Family, type Plan, type Preset,
+  PRESENTATION, PRESETS, PRESET_CLASS, PROPERTIES, WIDTH, applyPlan, describeIn, parseCssClasses,
+  planChangeIn, type Description, type Family, type Plan, type Preset,
 } from "../src/core/presets.ts";
 
 const T = "composure-technical";
@@ -11,15 +11,15 @@ const P = "composure-portfolio";
 
 test("four note styles; the plugin owns exactly the three style classes, and Everyday has none", () => {
   assert.deepEqual([...PRESETS], ["everyday", "technical", "editorial", "portfolio"]);
-  assert.deepEqual([...OWNED_CLASSES].sort(), [E, P, T]);
+  assert.deepEqual([...PRESENTATION.owned].sort(), [E, P, T]);
   assert.equal(PRESET_CLASS.technical, T);
   assert.equal(PRESET_CLASS.everyday, null);
   // The removed Default note style's classes, and a would-be Everyday class, are not the plugin's.
-  assert.equal(isOwned("composure-everyday"), false);
-  for (const c of [T, E, P]) assert.equal(isOwned(c), true, c);
+  assert.equal(PRESENTATION.owned.has("composure-everyday"), false);
+  for (const c of [T, E, P]) assert.equal(PRESENTATION.owned.has(c), true, c);
   // Class names are case-sensitive, as in CSS: these are unrelated classes.
   for (const c of ["Composure-Technical", "COMPOSURE-PORTFOLIO", "composure-technical ", "composure-default-technical", "composure", ""]) {
-    assert.equal(isOwned(c), false, JSON.stringify(c));
+    assert.equal(PRESENTATION.owned.has(c), false, JSON.stringify(c));
   }
 });
 
@@ -73,9 +73,9 @@ test("parse does not mutate the value it reads", () => {
   assert.deepEqual(list, [T, "a"]);
 });
 
-// ---------- describe ----------
+// ---------- describeIn, for the note style ----------
 
-const describeCases: Array<[string, string[], Preset | undefined, ReturnType<typeof describe>]> = [
+const describeCases: Array<[string, string[], Preset | undefined, Description<Preset>]> = [
   ["nothing: Everyday", [], undefined, { explicit: null, effective: "everyday", conflict: false, owned: [] }],
   ["unrelated only: Everyday", ["wide"], undefined, { explicit: null, effective: "everyday", conflict: false, owned: [] }],
   ["nothing, following a Technical fallback", [], "technical", { explicit: null, effective: "technical", conflict: false, owned: [] }],
@@ -90,10 +90,10 @@ const describeCases: Array<[string, string[], Preset | undefined, ReturnType<typ
 ];
 
 for (const [name, classes, fallback, expected] of describeCases) {
-  test(`describe: ${name}`, () => assert.deepEqual(describe(classes, fallback), expected));
+  test(`describe: ${name}`, () => assert.deepEqual(describeIn(PRESENTATION, classes, fallback), expected));
 }
 
-// ---------- planChange ----------
+// ---------- planChangeIn, for the note style ----------
 
 const write = (next: string[] | undefined, removed: string[], added: string | null): Plan => ({ kind: "write", next, removed, added });
 const NOOP: Plan = { kind: "noop" };
@@ -141,13 +141,13 @@ const planCases: Array<[string, unknown, Preset, Plan]> = [
 ];
 
 for (const [name, raw, choice, expected] of planCases) {
-  test(`plan: ${name}`, () => assert.deepEqual(planChange(raw, choice), expected));
+  test(`plan: ${name}`, () => assert.deepEqual(planChangeIn(PRESENTATION, raw, choice), expected));
 }
 
 for (const [name, raw] of unsupported) {
   for (const choice of ["everyday", "technical"] as Preset[]) {
     test(`plan refuses ${name} (${choice})`, () => {
-      const plan = planChange(raw, choice);
+      const plan = planChangeIn(PRESENTATION, raw, choice);
       assert.equal(plan.kind, "refuse");
       if (plan.kind === "refuse") assert.match(plan.reason, /cssclasses/);
     });
@@ -204,7 +204,7 @@ test("every choice in every family leaves exactly its own class (none for a choi
 
 test("plan does not mutate the value it reads", () => {
   const list = ["a", E, "b"];
-  planChange(list, "technical");
+  planChangeIn(PRESENTATION, list, "technical");
   assert.deepEqual(list, ["a", E, "b"]);
 });
 
@@ -249,7 +249,7 @@ test("applyPlan writes a fresh array, not the plan's own", () => {
 test("plan + apply on a frontmatter object, end to end, for every choice", () => {
   for (const choice of PRESETS) {
     const fm: Record<string, unknown> = { title: "t", cssclasses: `wide ${E}`, cssclass: "old", date: "2026-01-01" };
-    applyPlan(fm, planChange(fm.cssclasses, choice));
+    applyPlan(fm, planChangeIn(PRESENTATION, fm.cssclasses, choice));
     assert.deepEqual(Object.keys(fm).filter((k) => k !== "cssclasses"), ["title", "cssclass", "date"]);
     assert.equal(fm.cssclass, "old");
     const cls = PRESET_CLASS[choice];

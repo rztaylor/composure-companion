@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  PRESENTATION, WIDTH, WIDTH_DEFAULT, WIDTHS, WIDTH_CLASS, applyPlan, describeIn, planChange, planChangeIn,
+  PRESENTATION, WIDTH, WIDTH_DEFAULT, WIDTHS, WIDTH_CLASS, applyPlan, describeIn, planChangeIn,
 } from "../src/core/presets.ts";
 import { menuStateIn, noteWidthDefault, outcomeMessageIn, tooltipIn } from "../src/core/menu.ts";
 
@@ -44,8 +44,8 @@ test("the note style's default width (\"default\") removes only width classes", 
 });
 
 test("note style and width are independent", () => {
-  assert.deepEqual(planChange([W, "composure-editorial"], "technical"), { kind: "write", next: [W, T], removed: ["composure-editorial"], added: T });
-  assert.deepEqual(planChange([W], "everyday"), { kind: "noop" });
+  assert.deepEqual(planChangeIn(PRESENTATION, [W, "composure-editorial"], "technical"), { kind: "write", next: [W, T], removed: ["composure-editorial"], added: T });
+  assert.deepEqual(planChangeIn(PRESENTATION, [W], "everyday"), { kind: "noop" });
   const fm: Record<string, unknown> = { cssclasses: [T] };
   const plan = planChangeIn(WIDTH, fm.cssclasses, "full");
   applyPlan(fm, plan);
