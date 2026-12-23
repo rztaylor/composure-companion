@@ -1,7 +1,7 @@
 {
   "id": "composure-companion",
   "name": "Composure Companion",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "minAppVersion": "1.4.4",
   "description": "Set the style and width of your Composure notes from a menu, change the theme's settings on one page, style or insert callouts, quotes and images, and keep Properties tidy.",
   "author": "rztaylor",

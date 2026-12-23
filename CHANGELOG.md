@@ -4,6 +4,8 @@ Notable user-facing and release changes. Format: [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-23
+
 ### Changed
 
 - The style button appears only on the kinds of callout Obsidian defines. A callout of another kind, such as a Patchwork collage or another plugin's block, no longer gets it; the right-click menu and the command still offer the options there.
