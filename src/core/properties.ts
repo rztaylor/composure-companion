@@ -144,6 +144,12 @@ export const EMPTY_VALUE = `:is(${[
 const NOTE = ":is(.markdown-preview-view, .markdown-source-view)";
 const SCOPE = `body:not(.composure-properties-show-all) ${NOTE}`;
 const ATTR = "data-property-key";
+/**
+ * A row that has a name. The row "Add property" inserts has none yet (`data-property-key=""`), and no rule
+ * may hide it: Obsidian inserts it empty and unfocused, then focuses its name field, which fails on a row
+ * that is not drawn, so the button would seem to do nothing (CCP-47).
+ */
+const NAMED = `:not([${ATTR}=""])`;
 
 /** The attribute selectors that match a rule name exactly, or null when it cannot be matched (see patternProblem). */
 function patternSelector(name: string): string | null {
@@ -182,7 +188,8 @@ const unlisted = (settings: PropertySettings) =>
 
 /**
  * The stylesheet for a set of rules. Every rule sits under `body:not(.composure-properties-show-all)`,
- * so Show all switches them all off. A row being edited is never hidden for being empty.
+ * so Show all switches them all off. A row being edited is never hidden for being empty, and a new row
+ * with no name yet is never hidden at all.
  */
 export function propertyStylesheet(settings: PropertySettings): string {
   const rows = decided(settings);
@@ -195,13 +202,13 @@ export function propertyStylesheet(settings: PropertySettings): string {
   // Never shown.
   const never = byRule("never");
   if (settings.defaultRule === "never") never.push(unlisted(settings));
-  hide(never);
+  hide(never.map((r) => `${r}${NAMED}`));
 
   // Shown if not empty.
   const empty = `:not(:focus-within)${EMPTY_VALUE}`;
   const ifNotEmpty = byRule("if-not-empty").map((r) => `${r}${empty}`);
   if (settings.defaultRule === "if-not-empty") ifNotEmpty.push(`${unlisted(settings)}${empty}`);
-  hide(ifNotEmpty);
+  hide(ifNotEmpty.map((r) => `${r}${NAMED}`));
 
   // Always shown: the folded block shows these rows (on or under its line) and nothing else.
   const always = byRule("always");
