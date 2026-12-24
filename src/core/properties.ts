@@ -126,9 +126,10 @@ export function cssString(value: string): string {
 }
 
 /**
- * A property row whose value is empty, as Obsidian 1.15.1 draws each type: text (an empty editable div),
- * number (placeholder showing), checkbox (indeterminate: no value), date and date-time (`is-empty`), and
- * list, tags and aliases (no pill). The list test is a second `:has()` on the row, because a `:has()`
+ * A property row whose value is empty, as Obsidian draws each type: text (an empty editable div),
+ * number (placeholder showing), checkbox (indeterminate: no value), date and date-time (`is-empty`, on an
+ * `input` up to 1.15 and on Obsidian's own `.date-input` from 1.16, CCP-51), and list, tags and aliases
+ * (no pill). The list test is a second `:has()` on the row, because a `:has()`
  * inside another is invalid and browsers drop it.
  */
 export const EMPTY_VALUE = `:is(${[
@@ -137,6 +138,7 @@ export const EMPTY_VALUE = `:is(${[
     'input[type="number"]:placeholder-shown',
     'input[data-indeterminate="true"]',
     "input.is-empty",
+    ".date-input.is-empty",
   ].join(", ")}))`,
   ":has(> .metadata-property-value > .multi-select-container):not(:has(.multi-select-pill))",
 ].join(", ")})`;

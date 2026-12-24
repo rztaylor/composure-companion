@@ -4,6 +4,10 @@ Notable user-facing and release changes. Format: [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Fixed
+
+- On Obsidian 1.16 an empty date or date-and-time property is hidden again under **Shown if not empty**. Obsidian 1.16 draws dates with its own date field, which the plugin did not recognise as empty, so those rows stayed visible while other empty properties were hidden. Earlier Obsidian versions are unaffected.
+
 ## [1.0.2] - 2026-12-23
 
 ### Changed
