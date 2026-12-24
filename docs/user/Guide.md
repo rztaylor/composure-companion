@@ -291,13 +291,13 @@ The plugin writes to a note in two ways only: the `cssclasses` property, for sty
 
 ## What Obsidian's serializer may change
 
-For properties the plugin changes only `cssclasses`, but Obsidian writes the whole of a note's properties back through its own YAML serializer (the same one its Properties editor uses). Observed in Obsidian 1.15.1 on the first write to a note:
+For properties the plugin changes only `cssclasses`, but Obsidian writes the whole of a note's properties back through its own YAML serializer (the same one its Properties editor uses). Observed in Obsidian 1.15.1, and again in 1.16.2, on the first write to a note:
 
 - Comments in the properties are removed (`# reviewed weekly`, trailing `# comment`).
 - Quotes that YAML does not need are dropped (`"Release runbook"` → `Release runbook`, `"yes"` → `yes`, `'single quoted'` → `single quoted`). `yes` stays a string for Obsidian (YAML 1.2), but older YAML 1.1 tools read it as true.
 - Flow lists become block lists (`[a, b]` → one `- item` per line).
 - Numbers are rewritten in their plain form: `1.0` → `1`, `0x1F` → `31`, `007` → `7`.
-- `null` becomes an empty value; a folded block (`>`) becomes a single line (same text).
+- `null` becomes an empty value; a folded block (`>`) becomes a single line (same text; 1.16.2 writes that line as a `|` block).
 - Key order, dates and date-times, long lines, literal blocks (`|`) and non-Latin text were kept.
 - When a removal (Everyday, the default width, Vault setting) removes the last property, Obsidian removes the whole, now empty, properties block.
 
@@ -305,9 +305,9 @@ Notes the plugin does not write are not touched. If a note's property formatting
 
 ## The `cssclasses` values it accepts
 
-Checked in Obsidian 1.15.1 (macOS), in Reading View and Live Preview:
+Checked in Obsidian 1.15.1 and 1.16.2 (macOS), in Reading View and Live Preview:
 
-| `cssclasses` value | What Obsidian 1.15.1 applies | What the plugin does |
+| `cssclasses` value | What Obsidian applies | What the plugin does |
 | --- | --- | --- |
 | absent | nothing | A choice adds the property at the end of the properties |
 | `cssclasses:` (empty), `""`, `[]`, only spaces | nothing | A choice writes a list; a removal (Everyday, the default width, Vault setting) leaves it alone |
@@ -315,8 +315,8 @@ Checked in Obsidian 1.15.1 (macOS), in Reading View and Live Preview:
 | one class as text (`cssclasses: composure-technical`) | that class | Read as that class; reselecting it writes nothing |
 | several classes as text, space-separated (`cssclasses: composure-technical wide`) | **nothing at all** | Read as those classes; any change writes them back as a list, which Obsidian then applies |
 | text with a comma (`a, b` or `a,b`) | `a,b` as one literal class; `a, b` nothing | Refused as ambiguous |
-| a number, true/false, a map, a list holding a non-text item | nothing | Refused with a notice; the note is not changed |
-| legacy `cssclass` (singular) | nothing (ignored by 1.15.1) | Ignored and kept, except by the class check |
+| a number, true/false, a map, a list holding a non-text item | nothing; from such a list, 1.16.2 applies the text items | Refused with a notice; the note is not changed |
+| legacy `cssclass` (singular) | nothing (ignored by 1.15.1 and 1.16.2) | Ignored and kept, except by the class check |
 
 A refused value is never overwritten: fix it in Properties or the source, then choose again.
 
@@ -354,7 +354,7 @@ Turn the plugin off, or open a note on a device without it, and nothing is lost:
 
 ## Known limits
 
-- **Platforms.** Tested on macOS desktop, Obsidian 1.15.1 only; phones only in desktop mobile emulation (commands present, the header buttons and menus reachable). iOS, Android, Windows, Linux, real sync arrival and screen readers are untested.
+- **Platforms.** Tested on macOS desktop only, with Obsidian 1.15.1 and 1.16.2 (1.16.2 with both its older and its current installer); phones only in desktop mobile emulation (commands present, the header buttons and menus reachable). iOS, Android, Windows, Linux, real sync arrival and screen readers are untested.
 - **Obsidian versions.** It needs Obsidian 1.4.4. Setting several notes at once from the file list needs 1.4.10, which added that menu. Versions before 1.15.1 are untested.
 - **Menus on macOS.** macOS uses native menus by default; Obsidian then draws the same items (ticks, greyed lines) with the system menu. The pictures here were taken with Obsidian's own menus.
 - **The file menu.** Obsidian puts plugin groups after its own items, so "Style" comes after "Delete file". Plugins cannot add submenus, so the choices are listed flat.

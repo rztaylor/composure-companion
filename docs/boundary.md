@@ -79,6 +79,6 @@ Depends on: the `obsidian` API and CodeMirror's `@codemirror/view` (types only a
 ## Relationship to the theme
 
 - Versioned and released separately from the theme (its own `manifest.json`, `versions.json` and version number). The first release is 1.0.0. The plugin and the theme are released independently: neither waits for the other.
-- `minAppVersion` is `1.4.4`, the version that introduced `FileManager.processFrontMatter`. Obsidian's lint rules find one newer API, the file explorer's menu for several notes (1.4.10), which is used only where Obsidian has it. Developed and tested against 1.15.1 only; earlier versions are untested (COM-35 set the minimums from research).
+- `minAppVersion` is `1.4.4`, the version that introduced `FileManager.processFrontMatter`. Obsidian's lint rules find one newer API, the file explorer's menu for several notes (1.4.10), which is used only where Obsidian has it. Developed against 1.15.1 and tested on 1.15.1 and 1.16.2 only; earlier versions are untested (COM-35 set the minimums from research).
 - It has its own repository, split from the Composure repository with its history (COM-39), because Obsidian's directory reads a plugin's `manifest.json` from the root of its repository.
 - The released `main.js` bundles no third-party code: `obsidian` is provided by the app, and the icons are Obsidian's own, named in code rather than shipped.

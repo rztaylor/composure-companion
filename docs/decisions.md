@@ -2,6 +2,14 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-24: The plugin is checked on Obsidian 1.16.2 (CCP-50)
+
+- Plugin 1.0.2 was run on Obsidian 1.16.2, first beside 1.15.1 on the 1.15.1 installer (Electron 43; with the theme's check, Composure COM-122), then alone on the 1.16.2 installer (Electron 45.3.4) on a copy of the test vault. By then 1.15.1 could no longer be started on this machine, so the second round has no side-by-side comparison.
+- **Works as documented:** loading with no console errors; the header buttons and their menu; Style and Width in a note's More options; every style, width and Properties layout command, with the right `cssclasses` written and nothing written when nothing changes; setting three notes at once from the file list, with the confirmation and the refusal of a note whose `cssclasses` is a number; the four insertions and their refusal inside a callout; Style this block on a callout (Bare) and an image (Hero), on and off; the editor's right-click menu in plain text (insertions) and in a callout's source (block options, with the tick); Hero image in a drawn image's menu; the fold on open; Show all; a pop-out window (buttons, menu, a choice written); phone-sized mobile emulation (buttons 44px, the menu as a sheet, a choice written); the settings page (24 rows) and a theme setting and a plugin setting reaching `body` and coming off again; Check this note's Composure classes (two fixes offered and applied); Tables and embeds… (Stripes turned on and saved).
+- **One defect, fixed in CCP-51:** an empty date was not hidden.
+- **Read again and unchanged from the guide:** what Obsidian applies for each form of `cssclasses`, and what its serializer rewrites. Two details differ or were not noticed before and are now in the guide: from a list that holds a non-text item 1.16.2 applies the text items (the plugin still refuses to edit it), and a folded block becomes one line written as a `|` block.
+- **Not checked on 1.16.2:** the editor's right-click menu on an image link in Source mode (in Live Preview 1.16.2 keeps the image drawn with the cursor in the line, so that menu is the drawn image's), the first-use question, the visibility rules editor beyond the default rule, real sync arrival, a real phone, Windows and Linux.
+
 ## 2026-12-24: An empty date is recognised in Obsidian 1.16's date field as well (CCP-51)
 
 - Obsidian 1.16 draws a date or date-time value as its own field (`div.date-input`, with one editable segment per part) instead of the browser's `input[type=date]`. An empty one is `div.date-input.is-empty`; the plugin looked for `input.is-empty`, so on 1.16.2 an empty date row stayed visible under Shown if not empty. Found while trying the plugin on 1.16.2 (CCP-50).
