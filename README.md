@@ -96,7 +96,7 @@ The [user guide](https://github.com/rztaylor/composure-companion/blob/main/docs/
 ## Known limits
 
 - **Needs the Composure theme.** Under any other theme the plugin does nothing but say so, and switches itself on when you choose Composure.
-- **Tested on macOS**, with Obsidian 1.15.1. Windows, Linux, iOS and Android have not been tried on real devices yet; on a phone it has only been checked in Obsidian's mobile emulation. If something looks wrong, please [open an issue](https://github.com/rztaylor/composure-companion/issues) with a screenshot.
+- **Tested on macOS**, with Obsidian 1.15.1 and 1.16.2. Windows, Linux, iOS and Android have not been tried on real devices yet; on a phone it has only been checked in Obsidian's mobile emulation. If something looks wrong, please [open an issue](https://github.com/rztaylor/composure-companion/issues) with a screenshot.
 - **Needs Obsidian 1.4.4 or later**, and 1.4.10 for setting several notes at once.
 - **Block buttons are for editing.** They appear in Live Preview, not in Reading View. A callout inside another callout has no button: use the right-click menu or the command **Style this block…**.
 - **A captioned image is HTML**, so Obsidian does not update its path when the image is renamed or moved.
