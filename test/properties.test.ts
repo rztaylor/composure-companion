@@ -72,7 +72,9 @@ test("the empty-value selector covers every property type Obsidian draws", () =>
     ":has(> .metadata-property-value > .multi-select-container):not(:has(.multi-select-pill))",
     'input[type="number"]:placeholder-shown',
     'input[data-indeterminate="true"]',
+    // Dates: an input up to Obsidian 1.15, Obsidian's own date field from 1.16 (CCP-51).
     "input.is-empty",
+    ".date-input.is-empty",
   ]) {
     assert.ok(EMPTY_VALUE.includes(part), part);
   }

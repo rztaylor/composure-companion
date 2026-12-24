@@ -2,6 +2,12 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-24: An empty date is recognised in Obsidian 1.16's date field as well (CCP-51)
+
+- Obsidian 1.16 draws a date or date-time value as its own field (`div.date-input`, with one editable segment per part) instead of the browser's `input[type=date]`. An empty one is `div.date-input.is-empty`; the plugin looked for `input.is-empty`, so on 1.16.2 an empty date row stayed visible under Shown if not empty. Found while trying the plugin on 1.16.2 (CCP-50).
+- **The empty-value selector has both forms**, `input.is-empty` and `.date-input.is-empty`. Nothing is removed, so what Obsidian 1.15 and earlier draw matches as before. A row with the keyboard focus in one of the field's segments is still never hidden (`:focus-within`).
+- Checked in Obsidian 1.16.2 on macOS (the 1.16.2 installer, Electron 45), Reading View and Live Preview: empty date and date-time hidden, a date with a value shown, an empty checkbox, number, text and list hidden as before, Show all brings every row back. Not run again on 1.15.1, which this machine can no longer start; the old form is held by the unit test. The class names are Obsidian's DOM, not public API.
+
 ## 2026-12-22: No visibility rule hides a row that has no name yet (CCP-47)
 
 - "Add property" seemed to do nothing with the default settings. Obsidian inserts the new row empty and unfocused, then focuses its name field; Shown if not empty hid the row first, and focus fails on a row that is not drawn. Default visibility Never shown, or a rule such as `*`, did the same.
