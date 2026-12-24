@@ -1,6 +1,6 @@
 {
   "name": "composure-companion",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Composure Companion: set the style and width of your Composure notes from a menu, change the theme's settings on one page, style or insert callouts, quotes and images, and keep Properties tidy.",
   "private": true,
   "license": "MIT",

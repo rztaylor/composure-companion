@@ -4,6 +4,8 @@ Notable user-facing and release changes. Format: [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-24
+
 ### Changed
 
 - Checked on Obsidian 1.16.2 as well as 1.15.1 (macOS desktop): the style, width and Properties commands and menus, setting several notes at once, the four insertions, the block options, the Properties fold and visibility rules, the class check, Tables and embeds, the settings page, a pop-out window and phone-sized mobile emulation. The guide's tables of what Obsidian does with `cssclasses` values and how it rewrites properties were read again on 1.16.2.
