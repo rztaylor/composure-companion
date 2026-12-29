@@ -4,6 +4,10 @@ Notable user-facing and release changes. Format: [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Changed
+
+- Visibility rules are edited where they stand. Every rule's name is a text box, and a + button beside the Visibility rules heading adds an empty rule at the end, ready to type in; the separate "Add a rule" row is gone. A rule that does nothing says why: an unsupported pattern, or a name that a rule above it already has. A rule left without a name is not kept.
+
 ### Fixed
 
 - On the settings page the group headings start at the page's edge and the settings of a group are indented under them. It was the other way round. The visibility rules are indented under their own heading, so they no longer look like a separate group.

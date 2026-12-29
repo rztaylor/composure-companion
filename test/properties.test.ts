@@ -8,7 +8,9 @@ import {
   normalizePropertySettings,
   propertyStylesheet,
   ruleFor,
+  namedRules,
   patternProblem,
+  ruleProblem,
   matchesPattern,
   type PropertyRule,
   type PropertyRuleEntry,
@@ -248,4 +250,27 @@ test("each pattern becomes the attribute selectors that match it exactly", () =>
 test("a rule CSS cannot match is left out of the stylesheet rather than matching something else", () => {
   const out = propertyStylesheet(settings({ rules: [{ name: "a*b*c", rule: "never" }] }));
   assert.doesNotMatch(out, /\[data-property-key[^\]]*"a/);
+});
+
+// The rules are edited in place (CCP-56), so a list can hold a rule that does nothing: each says why.
+test("a rule says why it does nothing: no name, a pattern that cannot be matched, a name an earlier rule has", () => {
+  const rules: PropertyRuleEntry[] = [
+    { name: "status", rule: "always" },
+    { name: "  ", rule: "always" },
+    { name: "a*b*c", rule: "never" },
+    { name: " Status ", rule: "never" },
+    { name: "Wibble *", rule: "never" },
+    { name: "wibble **", rule: "always" },
+  ];
+  const said = rules.map((_, i) => ruleProblem(rules, i));
+  assert.equal(said[0], null, "the first of two equal names is the one that works");
+  assert.match(said[1] ?? "", /name/);
+  assert.equal(said[2], patternProblem("a*b*c"));
+  assert.match(said[3] ?? "", /rule above/);
+  assert.equal(said[4], null);
+  assert.match(said[5] ?? "", /rule above/, "repeated * count as one");
+});
+
+test("rules without a name are not kept, and names lose the space around them", () => {
+  assert.deepEqual(namedRules([{ name: "", rule: "always" }, { name: " status ", rule: "never" }, { name: "  ", rule: "never" }]), [{ name: "status", rule: "never" }]);
 });

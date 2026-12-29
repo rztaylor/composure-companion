@@ -100,6 +100,19 @@ export function patternProblem(name: string): string | null {
   return typeof p === "string" ? p : null;
 }
 
+/** Why the rule at `i` does nothing, or null when it works: no name, a pattern CSS cannot test, or a name an earlier rule has. */
+export function ruleProblem(rules: readonly PropertyRuleEntry[], i: number): string | null {
+  const key = (e: PropertyRuleEntry) => e.name.trim().replace(/\*+/g, "*").toLowerCase();
+  const own = key(rules[i]);
+  if (!own) return "Type a property name, or a pattern such as Wibble *.";
+  return patternProblem(rules[i].name) ?? (rules.slice(0, i).some((e) => key(e) === own) ? "A rule above has the same name." : null);
+}
+
+/** The rules to keep: those with a name, less the space around it. */
+export function namedRules(rules: readonly PropertyRuleEntry[]): PropertyRuleEntry[] {
+  return rules.flatMap((e) => (e.name.trim() ? [{ name: e.name.trim(), rule: e.rule }] : []));
+}
+
 /** Whether a property name matches a rule name, without regard to case. False for a name that cannot be matched. */
 export function matchesPattern(name: string, key: string): boolean {
   const p = parsePattern(name);

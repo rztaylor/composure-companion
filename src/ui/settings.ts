@@ -1,9 +1,15 @@
-import { PluginSettingTab, Setting, setIcon, type App, type DropdownComponent, type Plugin } from "obsidian";
-import { changedPropertySettings, DEFAULT_PROPERTY_SETTINGS, patternProblem, PROPERTY_RULES, RULE_LABEL, type PropertyRule, type PropertyRuleEntry, type PropertySettings } from "../core/properties.ts";
+import { ExtraButtonComponent, PluginSettingTab, Setting, setIcon, type App, type DropdownComponent, type Plugin } from "obsidian";
+import { changedPropertySettings, DEFAULT_PROPERTY_SETTINGS, namedRules, PROPERTY_RULES, RULE_LABEL, ruleProblem, type PropertyRule, type PropertyRuleEntry, type PropertySettings } from "../core/properties.ts";
 import { changedTitles, CONTRACT, optionLabel, shownValue, type ContractSetting, type ThemeValues } from "../core/themeSettings.ts";
 
 /** Adds one setting to a group, or to `inside`, a container within the group. */
 type AddSetting = (cb: (setting: Setting) => void, inside?: HTMLElement) => void;
+
+/** What a folded group says of itself: read when it folds, because a rule is edited without drawing the page again. */
+interface GroupSummary {
+  holds: string;
+  changed: string[];
+}
 
 interface SettingsGroup {
   body: HTMLElement;
@@ -20,7 +26,7 @@ function foldingGroup(
   containerEl: HTMLElement,
   heading: string,
   open: boolean,
-  summary: { holds: string; changed: string[] },
+  summary: () => GroupSummary,
   onToggle: (open: boolean) => void,
 ): SettingsGroup {
   const head = new Setting(containerEl).setName(heading).setHeading();
@@ -35,8 +41,8 @@ function foldingGroup(
     body.toggle(isOpen);
     el.setAttr("aria-expanded", String(isOpen));
     setIcon(icon, isOpen ? "chevron-down" : "chevron-right");
-    const changed = summary.changed.length > 0 ? ` Changed: ${summary.changed.join(", ")}.` : "";
-    head.setDesc(isOpen ? "" : `${summary.holds}.${changed}`);
+    const { holds, changed } = summary();
+    head.setDesc(isOpen ? "" : `${holds}.${changed.length > 0 ? ` Changed: ${changed.join(", ")}.` : ""}`);
   };
   let isOpen = open;
   const toggle = () => {
@@ -53,6 +59,17 @@ function foldingGroup(
   });
   show(isOpen);
   return { body, add: (cb, inside = body) => cb(new Setting(inside)) };
+}
+
+/** An icon button with a tooltip. The click handler returns nothing: one that returned a Setting froze Obsidian 1.15.1 (CCP-37). */
+function iconButton(parent: HTMLElement, icon: string, tooltip: string, onClick: () => void, disabled = false): void {
+  new ExtraButtonComponent(parent)
+    .setIcon(icon)
+    .setTooltip(tooltip)
+    .setDisabled(disabled)
+    .onClick(() => {
+      onClick();
+    });
 }
 
 /** Only Essentials is open when the page first opens (owner, CCP-35); the others are folded. */
@@ -89,7 +106,11 @@ export class CompanionSettingTab extends PluginSettingTab {
   /** Which groups are open, by id, for as long as the plugin runs; a group not listed is as at first. */
   private readonly openGroups = new Map<string, boolean>();
 
+  /** The visibility rules as edited on the page, unnamed ones included; read again each time it opens. */
+  private rules?: PropertyRuleEntry[];
+
   display(): void {
+    this.rules = undefined;
     this.draw();
   }
 
@@ -110,10 +131,10 @@ export class CompanionSettingTab extends PluginSettingTab {
     // The theme's groups, with the plugin's Properties group after Essentials (owner, CCP-35).
     const values = this.theme.get();
     CONTRACT.sections.forEach((section, i) => {
-      const { add } = this.group(containerEl, section.id, section.title, {
+      const { add } = this.group(containerEl, section.id, section.title, () => ({
         holds: section.settings.map((x) => x.title).join(", "),
         changed: changedTitles(values, section.settings),
-      });
+      }));
       for (const s of section.settings) add((row) => this.themeRow(row, s, values));
       if (i === 0) this.displayProperties(containerEl);
     });
@@ -144,7 +165,7 @@ export class CompanionSettingTab extends PluginSettingTab {
     target?.focus();
   }
 
-  private group(containerEl: HTMLElement, id: string, heading: string, summary: { holds: string; changed: string[] }): SettingsGroup {
+  private group(containerEl: HTMLElement, id: string, heading: string, summary: () => GroupSummary): SettingsGroup {
     const open = this.openGroups.get(id) ?? OPEN_AT_FIRST.has(id);
     return foldingGroup(containerEl, heading, open, summary, (isOpen) => this.openGroups.set(id, isOpen));
   }
@@ -206,8 +227,8 @@ export class CompanionSettingTab extends PluginSettingTab {
 
   private displayProperties(containerEl: HTMLElement): void {
     const s = this.get();
-    const change = async (next: PropertySettings, redraw = false) => {
-      await this.save(next);
+    const change = async (next: Partial<PropertySettings>, redraw = false) => {
+      await this.save({ ...this.get(), ...next });
       if (redraw) this.redraw();
     };
 
@@ -217,94 +238,96 @@ export class CompanionSettingTab extends PluginSettingTab {
       d.setValue(value).onChange((v) => onChange(v as PropertyRule));
     };
 
-    const changed = changedPropertySettings(s);
-    const { body, add: properties } = this.group(containerEl, PROPERTIES_GROUP, "Properties", {
+    const LABEL = { foldOnOpen: "Folded on open", defaultRule: "Default visibility", rules: "Visibility rules" } as const;
+    const { body, add: properties } = this.group(containerEl, PROPERTIES_GROUP, "Properties", () => ({
       holds: "Folded on open, Default visibility, Visibility rules",
-      changed: changed.map((k) => ({ foldOnOpen: "Folded on open", defaultRule: "Default visibility", rules: "Visibility rules" })[k]),
-    });
+      changed: changedPropertySettings(this.get()).map((k) => LABEL[k]),
+    }));
     // Braces: a Setting has a `then` method, so a callback that returned one would count as returning a promise.
     properties((row) => {
       row
         .setName("Folded on open")
         .setDesc("Unfold to edit; the note stays unfolded while it is open.")
-        .addToggle((t) => t.setValue(s.foldOnOpen).onChange((v) => void change({ ...s, foldOnOpen: v }, true)));
+        .addToggle((t) => t.setValue(s.foldOnOpen).onChange((v) => void change({ foldOnOpen: v }, true)));
     });
     properties((row) => {
       row
         .setName("Default visibility")
         .setDesc("For properties no rule below matches. Notes are not changed.")
-        .addDropdown(dropdown(s.defaultRule, (r) => void change({ ...s, defaultRule: r }, true), true));
+        .addDropdown(dropdown(s.defaultRule, (r) => void change({ defaultRule: r }, true), true));
     });
+    this.displayRules(body, properties, dropdown, (rules, redraw) => change({ rules }, redraw));
+  }
 
-    properties((row) => {
+  /**
+   * The visibility rules, edited where they stand (owner, CCP-56): a heading with a button that adds an empty rule
+   * at the end, then a row for each rule with its name in a text box. The page keeps its own list while it is
+   * open, because a rule without a name yet is shown but never saved.
+   */
+  private displayRules(
+    groupEl: HTMLElement,
+    add: AddSetting,
+    dropdown: (value: PropertyRule, onChange: (r: PropertyRule) => void) => (d: DropdownComponent) => void,
+    save: (rules: PropertyRuleEntry[], redraw?: boolean) => Promise<void>,
+  ): void {
+    const list = (this.rules ??= this.get().rules.map((e) => ({ ...e })));
+    const store = (redraw = false) => void save(namedRules(list), redraw);
+    add((row) => {
       row
         .setName("Visibility rules")
         .setDesc("The first rule that matches a property decides it; properties no rule matches follow Default visibility. * stands for any characters: Wibble * matches every property starting with Wibble.")
         .setHeading();
-    });
-    // The rules sit in a container of their own, indented under their heading (owner, CCP-53).
-    const rulesEl = body.createDiv({ cls: "composure-companion-rules" });
-    const rules = (cb: (row: Setting) => void) => properties(cb, rulesEl);
-    const list = s.rules;
-    const withList = (next: PropertyRuleEntry[]) => void change({ ...s, rules: next }, true);
-    list.forEach((entry, i) => {
-      rules((row) => {
-        row.setName(entry.name);
-        const problem = patternProblem(entry.name);
-        if (problem) row.setDesc(`Not applied: ${problem}`);
-        row.addDropdown(dropdown(entry.rule, (r) => withList(list.map((e, j) => (j === i ? { ...e, rule: r } : e)))));
-        const move = (to: number) => {
-          const next = [...list];
-          next.splice(to, 0, ...next.splice(i, 1));
-          withList(next);
-        };
-        row.addExtraButton((b) => {
-          b.setIcon("arrow-up").setTooltip(`Move ${entry.name} up`).onClick(() => move(i - 1));
-          b.setDisabled(i === 0);
-        });
-        row.addExtraButton((b) => {
-          b.setIcon("arrow-down").setTooltip(`Move ${entry.name} down`).onClick(() => move(i + 1));
-          b.setDisabled(i === list.length - 1);
-        });
-        row.addExtraButton((b) =>
-          b
-            .setIcon("trash")
-            .setTooltip(`Remove the rule for ${entry.name}`)
-            .onClick(() => withList(list.filter((_, j) => j !== i))),
-        );
+      row.settingEl.addClass("composure-companion-rules-heading");
+      iconButton(row.nameEl, "plus", "Add a rule", () => {
+        list.push({ name: "", rule: "always" });
+        this.redraw();
+        const boxes = this.containerEl.querySelectorAll<HTMLInputElement>(".composure-companion-rule input");
+        boxes[boxes.length - 1]?.focus();
       });
     });
 
-    let draft = "";
-    let draftRule: PropertyRule = "always";
-    rules((row) => {
-      const explain = (text: string) => row.setDesc(text);
-      const plain = "A property name, as in Properties, or a pattern with *. A new rule goes at the end of the list.";
-      row
-        .setName("Add a rule")
-        .setDesc(plain)
-        .addText((t) =>
-          t.setPlaceholder("status or Wibble *").onChange((v) => {
-            draft = v.trim();
-            const problem = draft ? patternProblem(draft) : null;
-            explain(problem ? `Cannot add: ${problem}` : plain);
-          }),
-        )
-        .addDropdown(dropdown(draftRule, (r) => (draftRule = r)))
-        .addButton((b) =>
-          b.setButtonText("Add").onClick(() => {
-            if (!draft) return;
-            const problem = patternProblem(draft);
-            // Return nothing: a click handler that returned this row froze Obsidian 1.15.1 (CCP-37).
-            if (problem) {
-              explain(`Cannot add: ${problem}`);
-              return;
-            }
-            // The same name again replaces its rule where it stands, so the order is kept.
-            const at = list.findIndex((e) => e.name.toLowerCase() === draft.toLowerCase());
-            withList(at >= 0 ? list.map((e, j) => (j === at ? { name: draft, rule: draftRule } : e)) : [...list, { name: draft, rule: draftRule }]);
-          }),
-        );
+    // In a container of their own, indented under their heading (owner, CCP-53).
+    const rulesEl = groupEl.createDiv({ cls: "composure-companion-rules" });
+    /** Says in each row what is wrong with its rule. Run while typing, so it must not draw the rows again. */
+    const checks: (() => void)[] = [];
+    const checkAll = () => checks.forEach((check) => check());
+    list.forEach((entry, i) => {
+      add((row) => {
+        row.settingEl.addClass("composure-companion-rule");
+        row.addText((t) => {
+          t.setPlaceholder("status or Wibble *").setValue(entry.name);
+          t.inputEl.setAttr("aria-label", `Property name or pattern of rule ${i + 1}`);
+          t.onChange((v) => {
+            entry.name = v;
+            checkAll();
+            store();
+          });
+          checks.push(() => {
+            const problem = ruleProblem(list, i);
+            row.setDesc(problem && entry.name.trim() ? `Not applied. ${problem}` : problem ?? "");
+            row.infoEl.toggle(problem !== null);
+            t.inputEl.setAttr("aria-invalid", String(problem !== null));
+          });
+        });
+        row.addDropdown((d) => {
+          dropdown(entry.rule, (r) => {
+            entry.rule = r;
+            store(true);
+          })(d);
+          d.selectEl.setAttr("aria-label", `Visibility of rule ${i + 1}`);
+        });
+        const move = (to: number) => {
+          list.splice(to, 0, ...list.splice(i, 1));
+          store(true);
+        };
+        iconButton(row.controlEl, "arrow-up", "Move up", () => move(i - 1), i === 0);
+        iconButton(row.controlEl, "arrow-down", "Move down", () => move(i + 1), i === list.length - 1);
+        iconButton(row.controlEl, "trash", "Remove this rule", () => {
+          list.splice(i, 1);
+          store(true);
+        });
+      }, rulesEl);
     });
+    checkAll();
   }
 }

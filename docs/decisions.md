@@ -2,6 +2,13 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-29: Visibility rules are edited in the list, with an add button in the heading (CCP-56)
+
+- Asked for by the owner, who found that the "Add a rule" row looked like one more setting. Every rule's name is now a text box. The + button beside the heading's text adds an empty rule at the end and puts the cursor in it.
+- **A change applies as it is typed**, like the page's other controls, and the page is not drawn again while typing, so the cursor stays. A half-typed name can match other properties for a moment; the rules only change what is shown.
+- **A rule that does nothing stays, and says why** in its row: an unsupported pattern, or the name of a rule above it. Before, the form refused a bad pattern and a repeated name changed the listed rule. Refusing or merging while someone types would take the text away from under them.
+- **A rule without a name is not saved.** The page keeps its own list while it is open, and saves only the named rules.
+
 ## 2026-12-29: On the settings page, what a heading holds is indented under it (CCP-53)
 
 - Reported by the owner. Obsidian insets a heading row by the padding of a setting's box (16px), and the fold arrow added 20px, so a group's name stood 36px in while the boxes under it started at 0.

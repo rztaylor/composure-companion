@@ -224,7 +224,7 @@ Settings → Composure Companion → **Properties**. (The theme's own Properties
 
 It is display only: a hidden property stays in the note, in Source mode and in Obsidian's own Properties panel, and nothing is written to a note.
 
-<img src="../media/guide/guide-rules-light.jpg" width="640" alt="The Properties group: Folded on open, Default visibility, and the Visibility rules list with cssclasses set to Never shown, above Add a rule">
+<img src="../media/guide/guide-rules-light.jpg" width="640" alt="The Properties group: Folded on open, Default visibility, and the Visibility rules heading with its add button, above one rule: cssclasses, Never shown">
 
 ### Folded on open
 
@@ -242,9 +242,10 @@ A list of rules, each **Always shown**, **Shown if not empty** or **Never shown*
 | **Shown if not empty** | Hidden while it has no value (empty text, list, tags, number, date or an unset checkbox), except while you are editing it |
 | **Never shown** | Hidden, open or folded |
 
-- **`*` in a name stands for any characters.** `Wibble *` matches Wibble size, Wibble colour and Wibble date; `* date` matches every name ending in " date"; `*draft*` every name containing "draft". Use `*` once (at the start, in the middle or at the end) or at both ends; other patterns are refused when you add them.
+- **`*` in a name stands for any characters.** `Wibble *` matches Wibble size, Wibble colour and Wibble date; `* date` matches every name ending in " date"; `*draft*` every name containing "draft". Use `*` once (at the start, in the middle or at the end) or at both ends; a rule with any other pattern is not applied, and says so.
 - **The first rule that matches a property decides it.** Put a specific rule above a broader one, with **Move up** and **Move down**: `Wibble date: Always shown` above `Wibble *: Never shown` keeps the date in sight and hides the rest.
-- A new rule goes at the end. Adding a name that is already listed changes its rule where it stands.
+- **+** beside the Visibility rules heading adds an empty rule at the end of the list; type the property's name in it. Any rule's name can be edited where it stands, and a change applies as you type.
+- If two rules have the same name, the upper one counts and the lower one says that it is not applied. A rule left without a name is not kept.
 
 ### Show all
 
