@@ -2,7 +2,7 @@ import { Notice, type App, type TFile } from "obsidian";
 import { applyRepair, planRepair, repairMessage, type RepairPlan } from "../core/check.ts";
 import { outcomeMessageIn } from "../core/menu.ts";
 import { applyPlan, planChangeIn, type Family, type Plan } from "../core/presets.ts";
-import { planToggles, type Toggle } from "../core/toggles.ts";
+import { planToggles, type Toggle, type Vault } from "../core/toggles.ts";
 
 /** Thrown inside processFrontMatter's callback to leave the file untouched (a no-op or a refusal). */
 class NoWrite<P> extends Error {
@@ -96,8 +96,8 @@ const togglesMessage = (plan: Plan): string =>
   plan.kind === "refuse" ? plan.reason : plan.kind === "noop" ? "Tables and embeds: nothing changed" : "Tables and embeds: saved";
 
 /** Write all the panel's toggles into the note's `cssclasses` in one write, then say briefly what happened. */
-export async function togglesAndNotify(app: App, file: TFile, wanted: Readonly<Record<Toggle, boolean>>): Promise<WriteResult> {
-  const result = await writePlanned(app, file, (fm) => planToggles(fm.cssclasses, wanted), applyPlan);
+export async function togglesAndNotify(app: App, file: TFile, wanted: Readonly<Record<Toggle, boolean>>, vault: Vault): Promise<WriteResult> {
+  const result = await writePlanned(app, file, (fm) => planToggles(fm.cssclasses, wanted, vault), applyPlan);
   notify(result, resultMessage(result, togglesMessage, "tables and embeds"));
   return result;
 }

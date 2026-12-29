@@ -120,6 +120,20 @@ A confirmation counts what will happen, and nothing is written until you confirm
 - The switches combine freely, and apply to every table in the note.
 - On a phone the panel is a sheet at the bottom of the screen.
 
+### The same look in every note of a style
+
+To give all your technical notes gridlines and stripes, say, open **Settings → Composure Companion → Tables and embeds**, choose Technical under **Note style**, and switch them on. Each note style has its own switches, and the menu says how many are on for each. They apply at once to every note of that style, including notes that have it from the [default note style](#a-default-note-style), and nothing is written to any note.
+
+<img src="../media/guide/guide-style-looks-light.jpg" width="640" alt="The Tables and embeds settings: Note style set to Technical, marked 2 on, with Stripes and Gridlines switched on">
+
+The panel on a note then starts from what the note really has, and says which switches are on for all notes of its style. Changing one there changes that note alone:
+
+- A look the style does not have is added to the note's `cssclasses`, as always.
+- Switching off a look the style has writes `composure-table-plain`, which leaves the vault's table looks out of this note, and the classes of the looks you keep. For seamless embeds it is `composure-embed-framed`.
+- Switching it on again takes those classes away.
+
+A note with `composure-table-plain` no longer follows later changes to its style's table looks. These settings need a version of the Composure theme later than 1.0.1.
+
 ## Block options
 
 One word in a block's own Markdown turns on one of the theme's options for that block:
@@ -207,19 +221,20 @@ A note with such a class also shows a greyed line in the Style or Width menu and
 
 ## Theme settings
 
-Settings → Composure Companion holds every Composure theme setting and the plugin's own, in five groups:
+Settings → Composure Companion holds every Composure theme setting and the plugin's own, in six groups:
 
 | Group | Settings |
 | --- | --- |
 | **Essentials** (open when the page opens) | [Default note style](#a-default-note-style), Page title, Properties display (List or Strip), Light palette, Dark palette |
 | **Properties** (the plugin's own) | Folded on open, Default visibility, Visibility rules; see [Properties display](#properties-display) |
-| **Page elements** | Monochrome callouts, Seamless embedded notes, Diagram alignment |
+| **Tables and embeds** | A note style, and for that style: Row numbers, Stripes, Gridlines, Aligned figures, Small text, No wrapping, Centred (Technical only), Seamless embeds; see [The same look in every note of a style](#the-same-look-in-every-note-of-a-style) |
+| **Page elements** | Monochrome callouts, Diagram alignment |
 | **Fonts and text** | Sans-serif, Serif, Text width, Line spacing |
 | **Colours** | Light and Dark background contrast, Link colour |
 
 <img src="../media/guide/settings-light.jpg" width="640" alt="The settings page: Essentials open, with Default note style, Page title, Properties display, Light palette and Dark palette, and the other groups folded">
 
-Every group but Essentials starts folded. Click its heading, or press Enter or Space on it, to unfold it; folded, it lists what it holds and names any setting changed in it. Each menu marks its default, and a changed setting has a button that restores the default.
+Every group but Essentials starts folded. Click its heading, or press Enter or Space on it, to unfold it; folded, it lists what it holds and names any setting changed in it, with the note styles for Tables and embeds. Each menu marks its default, and a changed setting has a button that restores the default.
 
 - A change applies at once and is saved with the plugin's settings. Nothing is written to notes.
 - A setting at its default adds nothing to the page, so an untouched install looks exactly like the theme alone.
@@ -353,6 +368,8 @@ Everything the plugin writes, for typing by hand or for search:
 | | List | `composure-properties-list` |
 | | Strip | `composure-properties-strip` |
 | Tables and embeds | Each switch | See [Tables and embeds](#tables-and-embeds) |
+| | Without the style's table looks | `composure-table-plain` |
+| | Without the style's seamless embeds | `composure-embed-framed` |
 
 Exactly these spellings; class names are case-sensitive, so a menu choice leaves `Composure-Technical` alone, and only the class check, on your say, corrects it.
 

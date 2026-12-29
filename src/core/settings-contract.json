@@ -1,7 +1,7 @@
 {
   "$comment": "Composure settings contract. See docs/dev/guides/Settings-contract.md.",
   "theme": "Composure",
-  "version": 1,
+  "version": 2,
   "sections": [
     {
       "id": "composure-section-essentials",
@@ -111,6 +111,105 @@
       ]
     },
     {
+      "id": "composure-section-tables-embeds",
+      "title": "Tables and embeds",
+      "settings": [
+        {
+          "id": "composure-style-table-numbers",
+          "title": "Row numbers",
+          "kind": "style-toggle",
+          "description": "A row number at the start of each row.",
+          "classes": {
+            "everyday": "composure-everyday-table-numbers",
+            "technical": "composure-technical-table-numbers",
+            "editorial": "composure-editorial-table-numbers",
+            "portfolio": "composure-portfolio-table-numbers"
+          }
+        },
+        {
+          "id": "composure-style-table-striped",
+          "title": "Stripes",
+          "kind": "style-toggle",
+          "description": "Every other row lightly shaded.",
+          "classes": {
+            "everyday": "composure-everyday-table-striped",
+            "technical": "composure-technical-table-striped",
+            "editorial": "composure-editorial-table-striped",
+            "portfolio": "composure-portfolio-table-striped"
+          }
+        },
+        {
+          "id": "composure-style-table-grid",
+          "title": "Gridlines",
+          "kind": "style-toggle",
+          "description": "A border around every cell.",
+          "classes": {
+            "everyday": "composure-everyday-table-grid",
+            "technical": "composure-technical-table-grid",
+            "editorial": "composure-editorial-table-grid",
+            "portfolio": "composure-portfolio-table-grid"
+          }
+        },
+        {
+          "id": "composure-style-table-tabular",
+          "title": "Aligned figures",
+          "kind": "style-toggle",
+          "description": "Figures of equal width, so columns of numbers line up.",
+          "classes": {
+            "everyday": "composure-everyday-table-tabular",
+            "technical": "composure-technical-table-tabular",
+            "editorial": "composure-editorial-table-tabular",
+            "portfolio": "composure-portfolio-table-tabular"
+          }
+        },
+        {
+          "id": "composure-style-table-small",
+          "title": "Small text",
+          "kind": "style-toggle",
+          "description": "Smaller text and tighter cells, to fit more columns.",
+          "classes": {
+            "everyday": "composure-everyday-table-small",
+            "technical": "composure-technical-table-small",
+            "editorial": "composure-editorial-table-small",
+            "portfolio": "composure-portfolio-table-small"
+          }
+        },
+        {
+          "id": "composure-style-table-nowrap",
+          "title": "No wrapping",
+          "kind": "style-toggle",
+          "description": "Cells never wrap; a table too wide for the note scrolls sideways.",
+          "classes": {
+            "everyday": "composure-everyday-table-nowrap",
+            "technical": "composure-technical-table-nowrap",
+            "editorial": "composure-editorial-table-nowrap",
+            "portfolio": "composure-portfolio-table-nowrap"
+          }
+        },
+        {
+          "id": "composure-style-table-center",
+          "title": "Centred",
+          "kind": "style-toggle",
+          "description": "A table narrower than the text is centred, as in the other styles.",
+          "classes": {
+            "technical": "composure-technical-table-center"
+          }
+        },
+        {
+          "id": "composure-style-embed-seamless",
+          "title": "Seamless embeds",
+          "kind": "style-toggle",
+          "description": "Embedded notes read as part of the page, with no rule, indent or label.",
+          "classes": {
+            "everyday": "composure-everyday-embed-seamless",
+            "technical": "composure-technical-embed-seamless",
+            "editorial": "composure-editorial-embed-seamless",
+            "portfolio": "composure-portfolio-embed-seamless"
+          }
+        }
+      ]
+    },
+    {
       "id": "composure-section-page",
       "title": "Page elements",
       "settings": [
@@ -120,14 +219,6 @@
           "kind": "toggle",
           "description": "Every callout type in the muted ink; icons and titles still differ.",
           "class": "composure-callouts-monochrome",
-          "default": false
-        },
-        {
-          "id": "composure-embed-seamless",
-          "title": "Seamless embedded notes",
-          "kind": "toggle",
-          "description": "Embeds read as part of the page; point at one to see its outline.",
-          "class": "composure-embed-seamless",
           "default": false
         },
         {

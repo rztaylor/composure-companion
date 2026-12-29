@@ -23,8 +23,8 @@ import { PRESETS } from "../src/core/presets.ts";
 
 const clone = () => structuredClone(CONTRACT) as unknown as Record<string, any>;
 
-test("the pinned contract parses and is version 1", () => {
-  assert.equal(CONTRACT.version, 1);
+test("the pinned contract parses and is version 2", () => {
+  assert.equal(CONTRACT.version, 2);
   assert.ok(allSettings(CONTRACT).length > 0);
 });
 
@@ -34,7 +34,7 @@ test("a contract the plugin would apply wrongly is refused", () => {
     edit(c);
     assert.throws(() => parseContract(c), why);
   };
-  bad((c) => (c.version = 2), /version 2/);
+  bad((c) => (c.version = 1), /version 1/);
   bad((c) => (c.sections[0].settings[0].kind = "slider"), /unknown kind/);
   bad((c) => (c.sections[0].settings[0].default = "composure-nope"), /not an option/);
   bad((c) => c.sections[0].settings.push({ ...c.sections[0].settings[0] }), /duplicate id/);
@@ -51,6 +51,7 @@ test("every setting at its default adds no class or variable", () => {
   for (const s of allSettings(CONTRACT)) {
     if (s.kind === "choice" || s.kind === "variable-choice") values = withValue(values, s, s.default);
     if (s.kind === "toggle") values = withValue(values, s, false);
+    if (s.kind === "style-toggle") values = withValue(values, s, []);
     if (s.kind === "themed-colour") values = withValue(values, s, { light: s.default.light.toUpperCase(), dark: s.default.dark });
   }
   assert.deepEqual(values, {});
@@ -110,7 +111,7 @@ test("stored values are cleaned: unknown ids, bad values and defaults dropped", 
     "not-a-setting": "x",
     "composure-body-size-info": "x",
   };
-  assert.deepEqual(normalizeThemeValues(raw), { "composure-font": "composure-font-system", "composure-embed-seamless": true });
+  assert.deepEqual(normalizeThemeValues(raw), { "composure-font": "composure-font-system", "composure-style-embed-seamless": [...PRESETS] });
   assert.deepEqual(normalizeThemeValues(null), {});
   assert.equal(shownValue({}, font), font.default);
   assert.equal(shownValue({}, spacing), "0");
@@ -141,6 +142,7 @@ test("every name the plugin can apply is in the contract", () => {
     if (s.kind === "choice") values[s.id] = s.options.find((o) => o.value !== s.default)!.value;
     if (s.kind === "variable-choice") values[s.id] = s.options.find((o) => o.value !== s.default)!.value;
     if (s.kind === "toggle") values[s.id] = true;
+    if (s.kind === "style-toggle") values[s.id] = PRESETS.filter((p) => s.classes[p]);
     if (s.kind === "themed-colour") values[s.id] = { light: "#111111", dark: "#222222" };
   }
   for (const mode of ["light", "dark"] as const) {
@@ -164,6 +166,25 @@ test("a value stored for the first Default note style setting (before COM-92) is
     assert.deepEqual(bodyState(values, mode).classes, ["composure-serif-font-system"]);
     assert.ok(!bodyState(normalizeThemeValues({ "composure-default": "composure-default-portfolio" }), mode).classes.some((c) => c.startsWith("composure-default")));
   }
+});
+
+test("a style toggle keeps the note styles it is on for, each with its own class on body", () => {
+  const grid = settingById("composure-style-table-grid");
+  const centre = settingById("composure-style-table-center");
+  let values = withValue({}, grid, ["editorial", "technical", "bogus", "technical"]);
+  assert.deepEqual(values, { "composure-style-table-grid": ["technical", "editorial"] });
+  values = withValue(values, centre, ["technical", "portfolio"]);
+  assert.deepEqual(values["composure-style-table-center"], ["technical"], "only a style the theme offers it for");
+  assert.deepEqual(bodyState(values, "light").classes, ["composure-technical-table-grid", "composure-editorial-table-grid", "composure-technical-table-center"]);
+  assert.deepEqual(changedTitles(values, [grid, centre]), ["Gridlines (Technical, Editorial)", "Centred (Technical)"]);
+  assert.deepEqual(withValue(values, grid, []), { "composure-style-table-center": ["technical"] });
+  assert.deepEqual(normalizeThemeValues({ "composure-style-table-grid": true, "composure-style-table-small": "technical" }), {});
+});
+
+test("Seamless embedded notes, saved as one switch, is on for every note style; a later choice per style wins", () => {
+  assert.deepEqual(normalizeThemeValues({ "composure-embed-seamless": true }), { "composure-style-embed-seamless": [...PRESETS] });
+  assert.deepEqual(normalizeThemeValues({ "composure-embed-seamless": false }), {});
+  assert.deepEqual(normalizeThemeValues({ "composure-embed-seamless": true, "composure-style-embed-seamless": ["technical"] }), { "composure-style-embed-seamless": ["technical"] });
 });
 
 test("the default note style comes from the theme's setting; Everyday when it is not set", () => {
@@ -211,7 +232,8 @@ test("a group names the settings changed in it, in order", () => {
 test("the contract's groups are the owner's arrangement (CCP-35)", () => {
   assert.deepEqual(CONTRACT.sections.map((s) => [s.title, s.settings.map((x) => x.title)]), [
     ["Essentials", ["Default note style", "Page title", "Properties display", "Light palette", "Dark palette"]],
-    ["Page elements", ["Monochrome callouts", "Seamless embedded notes", "Diagram alignment"]],
+    ["Tables and embeds", ["Row numbers", "Stripes", "Gridlines", "Aligned figures", "Small text", "No wrapping", "Centred", "Seamless embeds"]],
+    ["Page elements", ["Monochrome callouts", "Diagram alignment"]],
     ["Fonts and text", ["Sans-serif", "Serif", "Text width", "Line spacing"]],
     ["Colours", ["Light background contrast", "Dark background contrast", "Link colour"]],
   ]);

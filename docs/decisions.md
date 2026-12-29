@@ -2,6 +2,15 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-29: Table looks and seamless embeds per note style, and what the panel writes beside them (CCP-55, with Composure COM-127)
+
+- Asked for by the owner: gridlines and stripes on for technical notes, without a class in each, with a menu to pick the style. The theme's contract is version 2 and has a new kind of setting, a switch for each note style. The page shows one style's switches at a time, starting at the default note style; the menu counts what is on for each, so nothing set for another style is hidden.
+- **A value is the list of styles a look is on for.** Centred is offered for Technical only, because the contract names only that style: the others centre their tables already.
+- **The panel shows what the note has, not only its classes.** A switch that was off while the table on screen had gridlines would be wrong. It says "On for all Technical notes" under a switch the vault sets.
+- **Switching one of the vault's looks off for a note** writes the theme's opt-out and the looks the note keeps. The theme has one opt-out for all table looks, so the note stops following later changes to its style's table looks; the guide says so. When the looks the vault switches on are all on again, the opt-out and the classes that stood beside it go. A class the note named without an opt-out stays, and so does an opt-out while the vault switches nothing on: both were typed by hand.
+- **Seamless embedded notes**, saved as one switch, is read as on for all four styles.
+- A unit test applies every combination of switches to twelve `cssclasses` values under three vaults, and checks that the note ends with exactly what was wanted and that nothing else changed.
+
 ## 2026-12-29: A default note style, and when Everyday is a class (CCP-54, with Composure COM-126)
 
 - Asked for by the owner for a vault of mostly technical notes. The theme has the setting again (it was removed in COM-92); the page offers it first in Essentials, as its contract has it.

@@ -1,6 +1,7 @@
 import { ExtraButtonComponent, PluginSettingTab, Setting, setIcon, type App, type DropdownComponent, type Plugin } from "obsidian";
 import { changedPropertySettings, DEFAULT_PROPERTY_SETTINGS, namedRules, PROPERTY_RULES, RULE_LABEL, ruleProblem, type PropertyRule, type PropertyRuleEntry, type PropertySettings } from "../core/properties.ts";
-import { changedTitles, CONTRACT, optionLabel, shownValue, type ContractSetting, type ThemeValues } from "../core/themeSettings.ts";
+import { PRESENTATION, PRESETS, type Preset } from "../core/presets.ts";
+import { changedTitles, CONTRACT, defaultStyleOf, optionLabel, shownValue, type ContractSection, type ContractSetting, type ThemeValues } from "../core/themeSettings.ts";
 
 /** Adds one setting to a group, or to `inside`, a container within the group. */
 type AddSetting = (cb: (setting: Setting) => void, inside?: HTMLElement) => void;
@@ -135,7 +136,12 @@ export class CompanionSettingTab extends PluginSettingTab {
         holds: section.settings.map((x) => x.title).join(", "),
         changed: changedTitles(values, section.settings),
       }));
-      for (const s of section.settings) add((row) => this.themeRow(row, s, values));
+      const style = this.styleRow(add, section, values);
+      for (const s of section.settings) {
+        // A look that a note style has anyway is not offered for it (Centred, in all but Technical).
+        if (s.kind === "style-toggle" && !s.classes[style]) continue;
+        add((row) => this.themeRow(row, s, values, style));
+      }
       if (i === 0) this.displayProperties(containerEl);
     });
   }
@@ -170,7 +176,33 @@ export class CompanionSettingTab extends PluginSettingTab {
     return foldingGroup(containerEl, heading, open, summary, (isOpen) => this.openGroups.set(id, isOpen));
   }
 
-  private themeRow(row: Setting, s: ContractSetting, values: ThemeValues): void {
+  /** The note style whose switches are shown, for as long as the plugin runs; the vault's default at first. */
+  private shownStyle?: Preset;
+
+  /** For a section with a switch per note style: the menu that picks the style. Returns the style shown. */
+  private styleRow(add: AddSetting, section: ContractSection, values: ThemeValues): Preset {
+    const style = this.shownStyle ?? defaultStyleOf(values);
+    const toggles = section.settings.filter((s) => s.kind === "style-toggle");
+    if (toggles.length === 0) return style;
+    add((row) => {
+      row
+        .setName("Note style")
+        .setDesc("Each note style has its own settings here, and they apply to every note of that style.")
+        .addDropdown((d) => {
+          for (const p of PRESETS) {
+            const on = toggles.filter((s) => shownValue(values, s).includes(p)).length;
+            d.addOption(p, on > 0 ? `${PRESENTATION.label[p]} (${on} on)` : PRESENTATION.label[p]);
+          }
+          d.setValue(style).onChange((v) => {
+            this.shownStyle = v as Preset;
+            this.redraw();
+          });
+        });
+    });
+    return style;
+  }
+
+  private themeRow(row: Setting, s: ContractSetting, values: ThemeValues, style: Preset): void {
     row.setName(s.title);
     if (s.description) row.setDesc(s.description);
     const set = (value: unknown, redraw = false) =>
@@ -190,6 +222,17 @@ export class CompanionSettingTab extends PluginSettingTab {
         row.addToggle((t) => t.setValue(shownValue(values, s)).onChange((v) => set(v, true)));
         this.resetButton(row, s, values, set);
         break;
+      case "style-toggle": {
+        const on = shownValue(values, s);
+        row.addToggle((t) =>
+          t.setValue(on.includes(style)).onChange((v) => {
+            // Once a switch is used the page stays on its style, whatever the default becomes.
+            this.shownStyle = style;
+            set(v ? [...on, style] : on.filter((p) => p !== style), true);
+          }),
+        );
+        break;
+      }
       case "themed-colour": {
         const colour = { ...shownValue(values, s) };
         for (const mode of ["light", "dark"] as const) {

@@ -28,7 +28,7 @@ test("edit distance counts insertions, deletions, replacements and swaps", () =>
 });
 
 test("every Composure class is known as written, and found in the wrong case, with underscores or with one slip", () => {
-  assert.equal(NOTE_CLASSES.length, 17);
+  assert.equal(NOTE_CLASSES.length, 19);
   for (const cls of NOTE_CLASSES) {
     assert.equal(intendedClass(cls), null, cls);
     assert.equal(intendedClass(cls.toUpperCase()), cls);
