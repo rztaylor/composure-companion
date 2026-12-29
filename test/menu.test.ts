@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { effectiveIn, menuStateIn, outcomeMessageIn, tooltipIn, type MenuState } from "../src/core/menu.ts";
-import { PRESENTATION, type Plan, type Preset } from "../src/core/presets.ts";
+import { PRESENTATION, PRESENTATION_BY_DEFAULT, type Plan, type Preset } from "../src/core/presets.ts";
 
 const T = "composure-technical";
 const E = "composure-editorial";
@@ -66,6 +66,19 @@ test("tooltips name the style in effect; Everyday is shown without (default)", (
   assert.equal(tooltipIn(PRESENTATION, undefined, "everyday"), "Style: Everyday");
   assert.equal(tooltipIn(PRESENTATION, [E], "everyday"), "Style: Editorial");
   assert.equal(tooltipIn(PRESENTATION, "a, b", "everyday"), "Style");
+});
+
+test("with Technical as the vault's default, a note without a class shows it as the default, and Everyday as its own", () => {
+  const fam = PRESENTATION_BY_DEFAULT.technical;
+  const D = "composure-everyday";
+  assert.equal(tooltipIn(fam, undefined, "technical"), "Style: Technical (default)");
+  assert.equal(tooltipIn(fam, [T], "technical"), "Style: Technical");
+  assert.equal(tooltipIn(fam, [D], "technical"), "Style: Everyday");
+  const ticked = (raw: unknown) => menuStateIn(fam, raw, "technical").entries.filter((e) => e.checked).map((e) => e.choice);
+  assert.deepEqual(ticked(undefined), ["technical"]);
+  assert.deepEqual(ticked([D]), ["everyday"]);
+  assert.equal(outcomeMessageIn(fam, { kind: "write", next: undefined, removed: [E], added: null }, "default", "technical"), "Style: the vault's default (Technical)");
+  assert.equal(outcomeMessageIn(fam, { kind: "noop" }, "default", "technical"), "Style already the vault's default (Technical); nothing changed");
 });
 
 // ---------- outcome messages ----------

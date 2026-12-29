@@ -14,6 +14,8 @@ To install it, open Settings, Community plugins, search for **Composure Companio
 
 **Style** and **Width** sit in the header of every note. Pick Everyday, Technical, Editorial or Portfolio from one, and Standard, Wider or Full width from the other; the menu ticks what the note has now. There are no class names to remember, and any width goes with any style.
 
+Mostly technical notes? Make Technical the default note style on the settings page, and every note that has not chosen a style follows it, with nothing written to the notes.
+
 ![The Style menu open on an essay, with Editorial ticked, and the Width menu open on a release checklist, with Wider ticked](https://raw.githubusercontent.com/rztaylor/composure-companion/main/docs/media/listing/02-style-and-width.jpg)
 
 ## A whole folder at once

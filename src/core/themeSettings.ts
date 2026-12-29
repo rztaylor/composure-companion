@@ -1,3 +1,4 @@
+import { PRESETS, type Preset } from "./presets.ts";
 import CONTRACT_JSON from "./settings-contract.json" with { type: "json" };
 
 /**
@@ -267,6 +268,15 @@ export function settingById(id: string, contract: Contract = CONTRACT): Contract
   const s = allSettings(contract).find((x) => x.id === id);
   if (!s) throw new Error(`No Composure setting ${id}`);
   return s;
+}
+
+/** The theme setting that names the note style of notes without a style class (Composure COM-126). */
+export const DEFAULT_STYLE_SETTING = "composure-default-style";
+
+/** The vault's default note style: the one the setting's class names, `composure-default-<style>`. */
+export function defaultStyleOf(values: ThemeValues): Preset {
+  const value = values[DEFAULT_STYLE_SETTING];
+  return PRESETS.find((p) => value === `composure-default-${p}`) ?? "everyday";
 }
 
 /** The label a setting's menu shows for an option: the default marked, unless its own label already says so. */

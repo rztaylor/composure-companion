@@ -1,22 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  PRESENTATION, PRESETS, PRESET_CLASS, PROPERTIES, WIDTH, applyPlan, describeIn, parseCssClasses,
+  PRESENTATION, PRESENTATION_BY_DEFAULT, PRESETS, PRESET_CLASS, PROPERTIES, WIDTH, applyPlan, describeIn, parseCssClasses,
   planChangeIn, type Description, type Family, type Plan, type Preset,
 } from "../src/core/presets.ts";
 
+const D = "composure-everyday";
 const T = "composure-technical";
 const E = "composure-editorial";
 const P = "composure-portfolio";
 
-test("four note styles; the plugin owns exactly the three style classes, and Everyday has none", () => {
+test("four note styles; the plugin owns exactly their four classes", () => {
   assert.deepEqual([...PRESETS], ["everyday", "technical", "editorial", "portfolio"]);
-  assert.deepEqual([...PRESENTATION.owned].sort(), [E, P, T]);
+  assert.deepEqual([...PRESENTATION.owned].sort(), [E, D, P, T].sort());
   assert.equal(PRESET_CLASS.technical, T);
-  assert.equal(PRESET_CLASS.everyday, null);
-  // The removed Default note style's classes, and a would-be Everyday class, are not the plugin's.
-  assert.equal(PRESENTATION.owned.has("composure-everyday"), false);
-  for (const c of [T, E, P]) assert.equal(PRESENTATION.owned.has(c), true, c);
+  assert.equal(PRESET_CLASS.everyday, D);
+  // The default note style's classes go on body, never on a note.
+  for (const c of [D, T, E, P]) assert.equal(PRESENTATION.owned.has(c), true, c);
   // Class names are case-sensitive, as in CSS: these are unrelated classes.
   for (const c of ["Composure-Technical", "COMPOSURE-PORTFOLIO", "composure-technical ", "composure-default-technical", "composure", ""]) {
     assert.equal(PRESENTATION.owned.has(c), false, JSON.stringify(c));
@@ -113,6 +113,9 @@ const planCases: Array<[string, unknown, Preset, Plan]> = [
   ["Everyday keeps unrelated and other families in order", ["a", E, "composure-wide"], "everyday", write(["a", "composure-wide"], [E], null)],
   ["Everyday clears a conflict", [P, "a", T], "everyday", write(["a"], [P, T], null)],
   ["Everyday on a scalar with several classes", `a ${P} b`, "everyday", write(["a", "b"], [P], null)],
+  ["Everyday leaves a note that names it alone", ["a", D], "everyday", NOOP],
+  ["Everyday beside another style's class: both go", [D, "a", T], "everyday", write(["a"], [D, T], null)],
+  ["another style replaces Everyday's class", ["a", D], "technical", write(["a", T], [D], T)],
   // Choosing a note style with a class
   ["missing + Technical", undefined, "technical", write([T], [], T)],
   ["empty + Technical", null, "technical", write([T], [], T)],
@@ -144,6 +147,32 @@ for (const [name, raw, choice, expected] of planCases) {
   test(`plan: ${name}`, () => assert.deepEqual(planChangeIn(PRESENTATION, raw, choice), expected));
 }
 
+// ---------- a vault whose default note style is not Everyday (Composure COM-126) ----------
+
+test("under another default, Everyday is written as its class, and only the default command removes one", () => {
+  const fam = PRESENTATION_BY_DEFAULT.technical;
+  const cases: Array<[unknown, Preset | "default", Plan]> = [
+    [undefined, "everyday", write([D], [], D)],
+    [["a", T], "everyday", write(["a", D], [T], D)],
+    [[D], "everyday", NOOP],
+    // The default's own style is written too, so the note keeps it if the default changes.
+    [undefined, "technical", write([T], [], T)],
+    [[D, "a"], "default", write(["a"], [D], null)],
+    [[E], "default", write(undefined, [E], null)],
+    [["a"], "default", NOOP],
+  ];
+  for (const [raw, choice, expected] of cases) assert.deepEqual(planChangeIn(fam, raw, choice), expected, `${JSON.stringify(raw)} ${choice}`);
+});
+
+test("each default describes a note without a class as itself, and Everyday's class gives way to the others", () => {
+  for (const p of PRESETS) {
+    const fam = PRESENTATION_BY_DEFAULT[p];
+    assert.equal(describeIn(fam, ["a"]).effective, p);
+    assert.deepEqual(describeIn(fam, [D]), { explicit: "everyday", effective: "everyday", conflict: false, owned: [D] });
+    assert.deepEqual(describeIn(fam, [D, E]), { explicit: "editorial", effective: "editorial", conflict: true, owned: [D, E] });
+  }
+});
+
 for (const [name, raw] of unsupported) {
   for (const choice of ["everyday", "technical"] as Preset[]) {
     test(`plan refuses ${name} (${choice})`, () => {
@@ -156,19 +185,18 @@ for (const [name, raw] of unsupported) {
 
 // ---------- every family: note style, width, Properties layout ----------
 
-const FAMILIES: ReadonlyArray<Family<string>> = [PRESENTATION, WIDTH, PROPERTIES];
+const FAMILIES: ReadonlyArray<Family<string>> = [PRESENTATION, PRESENTATION_BY_DEFAULT.technical, WIDTH, PROPERTIES];
 const classesOf = (fam: Family<string>) => fam.keys.map((k) => fam.classOf[k]).filter((c): c is string => c !== null);
 
 test("each family owns exactly its classed choices, and no class belongs to two families", () => {
   const seen = new Set<string>();
-  for (const fam of FAMILIES) {
+  for (const fam of FAMILIES.filter((f) => f !== PRESENTATION_BY_DEFAULT.technical)) {
     assert.deepEqual([...fam.owned].sort(), classesOf(fam).sort(), fam.name);
     // The priority lists every classed choice once; a choice with no class can't be "in effect" by its class.
     assert.deepEqual([...fam.priority].sort(), fam.keys.filter((k) => fam.classOf[k] !== null).sort(), fam.name);
-    // At most one choice has no class, and it is what a note without the family's class shows.
-    const bare = fam.keys.filter((k) => fam.classOf[k] === null);
-    assert.ok(bare.length <= 1, fam.name);
-    if (bare.length) assert.equal(fam.themeDefault, bare[0], fam.name);
+    // A bare choice is what a note without the family's class shows; a choice without a class is always bare.
+    if (fam.bare !== null) assert.equal(fam.themeDefault, fam.bare, fam.name);
+    for (const k of fam.keys) if (fam.classOf[k] === null) assert.equal(k, fam.bare, fam.name);
     for (const c of fam.owned) {
       assert.ok(!seen.has(c), c);
       seen.add(c);
@@ -176,8 +204,9 @@ test("each family owns exactly its classed choices, and no class belongs to two 
   }
 });
 
-test("every choice in every family leaves exactly its own class (none for a choice without one), and nothing else changes", () => {
-  const [st, wd, pr] = FAMILIES.map(classesOf);
+test("every choice in every family leaves exactly its own class (none for the bare choice), and nothing else changes", () => {
+  const st = [T, E, P];
+  const [wd, pr] = [WIDTH, PROPERTIES].map(classesOf);
   const inputs: unknown[] = [
     undefined, null, [], "", "a", `${st[0]} ${wd[0]}`, [st[1], st[2]], [wd[0], wd[1], pr[0], pr[1]],
     ["a", st[0], "b", wd[2], pr[1], st[1], "a"], [pr[0], pr[0], "x"], ["Composure-Technical", st[2]],
@@ -190,7 +219,7 @@ test("every choice in every family leaves exactly its own class (none for a choi
         const before = parseCssClasses(raw);
         assert.ok(before.ok);
         const after = plan.kind === "write" ? (plan.next ?? []) : before.classes;
-        const cls = choice === "default" ? null : fam.classOf[choice];
+        const cls = choice === "default" || choice === fam.bare ? null : fam.classOf[choice];
         assert.deepEqual(after.filter((c) => fam.owned.has(c)), cls === null ? [] : [cls], at);
         // Every other class, the other families' included, keeps its order, case and duplicates.
         const others = (list: readonly string[]) => list.filter((c) => !fam.owned.has(c));
@@ -252,7 +281,6 @@ test("plan + apply on a frontmatter object, end to end, for every choice", () =>
     applyPlan(fm, planChangeIn(PRESENTATION, fm.cssclasses, choice));
     assert.deepEqual(Object.keys(fm).filter((k) => k !== "cssclasses"), ["title", "cssclass", "date"]);
     assert.equal(fm.cssclass, "old");
-    const cls = PRESET_CLASS[choice];
-    assert.deepEqual(fm.cssclasses, cls === null ? ["wide"] : ["wide", cls]);
+    assert.deepEqual(fm.cssclasses, choice === "everyday" ? ["wide"] : ["wide", PRESET_CLASS[choice]]);
   }
 });

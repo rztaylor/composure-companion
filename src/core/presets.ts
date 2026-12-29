@@ -1,13 +1,12 @@
 // The Composure classes a note can carry (a note style, a width and a Properties layout) and the rules for
 // changing a note's `cssclasses`. Pure logic: no Obsidian, DOM or file access, so it can be unit-tested in Node.
 
-/** Everyday is the note style of a note with no style class (Composure COM-92); it has no class of its own. */
 export const PRESETS = ["everyday", "technical", "editorial", "portfolio"] as const;
 export type Preset = (typeof PRESETS)[number];
 
-/** Each note style's class; Everyday's is none: choosing it removes the style class. */
-export const PRESET_CLASS: Readonly<Record<Preset, string | null>> = {
-  everyday: null,
+/** Each note style's class. Everyday's is needed only while the vault's default note style is another (Composure COM-126). */
+export const PRESET_CLASS: Readonly<Record<Preset, string>> = {
+  everyday: "composure-everyday",
   technical: "composure-technical",
   editorial: "composure-editorial",
   portfolio: "composure-portfolio",
@@ -30,15 +29,19 @@ export interface Family<K extends string> {
   /** Its name on its button, in tooltips and in notices ("Style", "Width"). */
   readonly name: string;
   readonly keys: readonly K[];
-  /** Each choice's class; null for the choice that is no class at all (Everyday, the vault's Properties setting). */
+  /** Each choice's class; null for the choice that has none (the vault's Properties setting). */
   readonly classOf: Readonly<Record<K, string | null>>;
   readonly label: Readonly<Record<K, string>>;
+  /** The choice written by removing the family's classes, because a note without one has it anyway; null when every choice is a class. */
+  readonly bare: K | null;
   /** The classes this family adds or removes. Case-sensitive, like CSS classes. */
   readonly owned: ReadonlySet<string>;
   /** When a note carries several of the family's classes, the theme applies the first of these (classed choices only). */
   readonly priority: readonly K[];
   /** What a note without a class of the family follows when nothing else says otherwise. */
   readonly themeDefault: K;
+  /** What the "default" command follows, as its notice says it. */
+  readonly defaultNoun: string;
   /** "Several … classes" in a conflict line. */
   readonly conflictNoun: string;
 }
@@ -49,18 +52,32 @@ const family = <K extends string>(f: Omit<Family<K>, "owned">): Family<K> => ({
 });
 
 /**
- * With several style classes the theme shows Portfolio, then Technical, then Editorial (CSS source order). A note
- * without one is Everyday; the theme has no vault-wide default note style.
+ * The note styles in a vault whose default note style is `vaultDefault` (Composure COM-126). With several style
+ * classes the theme shows Portfolio, then Technical, then Editorial, then Everyday. A note without one has the
+ * default. Everyday is written as no class where it is the default, so an ordinary vault's notes stay clean;
+ * under another default it needs its class, or the note would change with the vault.
  */
-export const PRESENTATION: Family<Preset> = family({
+const presentation = (vaultDefault: Preset): Family<Preset> => family({
   name: "Style",
   keys: PRESETS,
   classOf: PRESET_CLASS,
   label: { everyday: "Everyday", technical: "Technical", editorial: "Editorial", portfolio: "Portfolio" },
-  priority: ["portfolio", "technical", "editorial"],
-  themeDefault: "everyday",
+  bare: vaultDefault === "everyday" ? "everyday" : null,
+  priority: ["portfolio", "technical", "editorial", "everyday"],
+  themeDefault: vaultDefault,
+  defaultNoun: "the vault's default",
   conflictNoun: "style",
 });
+
+/** The note style family for each default note style a vault can have. */
+export const PRESENTATION_BY_DEFAULT: Readonly<Record<Preset, Family<Preset>>> = {
+  everyday: presentation("everyday"),
+  technical: presentation("technical"),
+  editorial: presentation("editorial"),
+  portfolio: presentation("portfolio"),
+};
+/** The note styles as the theme has them with nothing set: the default is Everyday. */
+export const PRESENTATION = PRESENTATION_BY_DEFAULT.everyday;
 
 /** Full over Wider over Standard, as the theme's source order (`src/35-presets.css`, Widths). */
 export const WIDTH: Family<Width> = family({
@@ -68,8 +85,10 @@ export const WIDTH: Family<Width> = family({
   keys: WIDTHS,
   classOf: WIDTH_CLASS,
   label: { standard: "Standard", wide: "Wider", full: "Full width" },
+  bare: null,
   priority: ["full", "wide", "standard"],
   themeDefault: "standard",
+  defaultNoun: "the note style's default",
   conflictNoun: "width",
 });
 
@@ -92,8 +111,10 @@ export const PROPERTIES: Family<PropertiesLayout> = family({
   keys: PROPERTIES_LAYOUTS,
   classOf: { vault: null, list: "composure-properties-list", strip: "composure-properties-strip" },
   label: { vault: "Vault setting", list: "List", strip: "Strip" },
+  bare: "vault",
   priority: ["strip", "list"],
   themeDefault: "vault",
+  defaultNoun: "the vault's setting",
   conflictNoun: "Properties layout",
 });
 
@@ -143,7 +164,7 @@ export function parseCssClasses(raw: unknown): Parsed {
 export interface Description<K extends string> {
   /** The family's class written on the note (the one in effect if there are several), or null. */
   explicit: K | null;
-  /** What the note looks like: the explicit choice, or the default (Everyday for the note style). */
+  /** What the note looks like: the explicit choice, or the default. */
   effective: K;
   /** More than one different class of the family is present. */
   conflict: boolean;
@@ -153,7 +174,7 @@ export interface Description<K extends string> {
 
 /**
  * A note's state in one family. `fallback` is what a note without a class of the family follows: the family's
- * own default (Everyday, Vault setting), or for the width the note style's default width.
+ * own default (the vault's note style, Vault setting), or for the width the note style's default width.
  */
 export function describeIn<K extends string>(fam: Family<K>, classes: readonly string[], fallback: K = fam.themeDefault): Description<K> {
   const owned = [...new Set(classes.filter((c) => fam.owned.has(c)))];
@@ -178,8 +199,9 @@ const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.
  * are unrelated classes here.
  * - A choice replaces every class of its family with exactly one, at the place of the first Composure
  *   class (appended if there was none). Unrelated classes keep their order, duplicates and case.
- * - "default", or a choice with no class (Everyday), removes only the family's classes; the property is
- *   deleted when nothing is left.
+ * - "default", or the family's bare choice (Everyday where it is the vault's default), removes only the
+ *   family's classes; the property is deleted when nothing is left. A note that already names the bare
+ *   choice by its class is left alone.
  * - Nothing to change is a no-op, also for an empty property. A scalar with several classes is
  *   rewritten as a list (Obsidian ignores such a scalar) unless "default" finds nothing to remove.
  */
@@ -191,7 +213,10 @@ export function planChangeIn<K extends string>(fam: Family<K>, raw: unknown, cho
 
   const removedSet = new Set<string>();
   const next: string[] = [];
-  const target = choice === "default" ? null : fam.classOf[choice];
+  const target = choice === "default" || choice === fam.bare ? null : fam.classOf[choice];
+  if (choice !== "default" && choice === fam.bare && classes.some(isOwned) && classes.every((c) => !isOwned(c) || c === fam.classOf[choice])) {
+    return { kind: "noop" };
+  }
   let placed = false;
   for (const cls of classes) {
     if (!isOwned(cls)) {

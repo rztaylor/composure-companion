@@ -4,6 +4,11 @@ Notable user-facing and release changes. Format: [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Added
+
+- **Default note style**, the first setting in Essentials: Everyday, Technical, Editorial or Portfolio for every note that names no style. Nothing is written to notes, and a note's own style still wins. Under a default other than Everyday, choosing Everyday for a note writes `composure-everyday`, and the Style button's tooltip marks a note that follows the default ("Style: Technical (default)"). It needs a Composure theme later than 1.0.1.
+- The command **Use the default note style** removes a note's style class, so that it follows the default.
+
 ### Changed
 
 - Visibility rules are edited where they stand. Every rule's condition is a text box, and a + button beside the Visibility rules heading adds an empty rule at the end, ready to type in; the separate "Add a rule" row is gone. A rule left without a condition is not kept.
