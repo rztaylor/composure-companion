@@ -11,8 +11,9 @@ export const RULE_LABEL: Readonly<Record<PropertyRule, string>> = {
   never: "Never shown",
 };
 
-/** One visibility rule: a property name, where `*` stands for any characters, and what to do with it. */
+/** One visibility rule: a condition, and what to do with the properties that match it. */
 export interface PropertyRuleEntry {
+  /** The condition: a property name, where `*` stands for any characters. Saved under this key since the first version. */
   name: string;
   rule: PropertyRule;
 }
@@ -22,7 +23,7 @@ export interface PropertySettings {
   foldOnOpen: boolean;
   /** The rule for properties no rule matches. */
   defaultRule: PropertyRule;
-  /** Rules in order: the first that matches a property decides it (CCP-37). Names match without regard to case, as Obsidian's do. */
+  /** The rules as listed; the most specific one that matches a property decides it (see bySpecificity). Conditions match without regard to case, as Obsidian's names do. */
   rules: PropertyRuleEntry[];
 }
 
@@ -33,7 +34,7 @@ export const DEFAULT_PROPERTY_SETTINGS: Readonly<PropertySettings> = Object.free
   rules: Object.freeze([Object.freeze({ name: "cssclasses", rule: "never" })]) as PropertyRuleEntry[],
 });
 
-/** Which of the Properties settings differ from the defaults (the rules as a whole, names compared without case). */
+/** Which of the Properties settings differ from the defaults (the rules as a whole, conditions compared without case). */
 export function changedPropertySettings(s: PropertySettings): ("foldOnOpen" | "defaultRule" | "rules")[] {
   const d = DEFAULT_PROPERTY_SETTINGS;
   const norm = (r: PropertyRuleEntry[]) => JSON.stringify(r.map((e) => [e.name.toLowerCase(), e.rule]));
@@ -69,55 +70,56 @@ export function normalizePropertySettings(raw: unknown): PropertySettings {
   };
 }
 
-// ---- Patterns ---------------------------------------------------------------------------------------
+// ---- Conditions -------------------------------------------------------------------------------------
+
+/** A condition's text around its `*`s: one part is a whole property name. Repeated `*` count as one. */
+const partsOf = (condition: string): string[] => condition.trim().replace(/\*+/g, "*").split("*");
+
+/** Whether a condition matches a property, without regard to case. An empty condition matches nothing. */
+export function matchesCondition(condition: string, key: string): boolean {
+  if (!condition.trim()) return false;
+  const k = key.toLowerCase();
+  const [start, ...rest] = partsOf(condition.toLowerCase()) as [string, ...string[]];
+  const end = rest.pop();
+  if (end === undefined) return k === start;
+  const limit = k.length - end.length;
+  if (start.length > limit || !k.startsWith(start) || !k.endsWith(end)) return false;
+  let at = start.length;
+  for (const part of rest) {
+    const found = k.indexOf(part, at);
+    if (found < 0 || found + part.length > limit) return false;
+    at = found + part.length;
+  }
+  return true;
+}
+
+/** The first rule above rule `i` with the same condition, which decides instead of it; null when there is none. */
+export function sameAs(rules: readonly PropertyRuleEntry[], i: number): number | null {
+  const key = (e: PropertyRuleEntry) => partsOf(e.name.toLowerCase()).join("*");
+  const own = key(rules[i]);
+  const above = own ? rules.slice(0, i).findIndex((e) => key(e) === own) : -1;
+  return above < 0 ? null : above;
+}
 
 /**
- * A rule name as the parts CSS attribute selectors can test: the whole name, or a start and an end with
- * anything between (`a*`, `*b`, `a*b`, `*`), or a part anywhere (`*c*`). Repeated `*` count as one.
+ * The rules with the most specific condition first, so that a rule for one property is an exception to a broader
+ * one wherever it stands in the list (owner, CCP-56). More specific is more characters other than `*`, then fewer
+ * `*`. A condition that matches only some of what another matches always comes before it: it has all the other's
+ * characters, and with no more than those it can only have fewer `*`. The list's order settles a tie.
  */
-type Pattern = { kind: "exact"; text: string } | { kind: "ends"; start: string; end: string } | { kind: "contains"; text: string };
-
-function parsePattern(name: string): Pattern | string {
-  const n = name.trim().replace(/\*+/g, "*");
-  if (!n) return "Type a property name.";
-  const parts = n.split("*");
-  if (parts.length === 1) return { kind: "exact", text: n };
-  if (parts.length === 2) {
-    const [start, end] = parts as [string, string];
-    const a = start.toLowerCase(), b = end.toLowerCase();
-    for (let k = 1; k <= Math.min(a.length, b.length); k++) {
-      if (a.endsWith(b.slice(0, k))) return `"${start}" and "${end}" share letters where they meet, so a shorter name would match too.`;
-    }
-    return { kind: "ends", start, end };
-  }
-  if (parts.length === 3 && parts[0] === "" && parts[2] === "") return { kind: "contains", text: parts[1] };
-  return "Use * once (at the start, in the middle or at the end), or at both ends (*draft*).";
+export function bySpecificity(rules: readonly PropertyRuleEntry[]): PropertyRuleEntry[] {
+  const size = (e: PropertyRuleEntry) => partsOf(e.name).join("").length;
+  return [...rules].sort((a, b) => size(b) - size(a) || partsOf(a.name).length - partsOf(b.name).length);
 }
 
-/** Why a rule name cannot be matched exactly, or null when it can. */
-export function patternProblem(name: string): string | null {
-  const p = parsePattern(name);
-  return typeof p === "string" ? p : null;
+/** The rules to keep: those with a condition, less the space around it. */
+export function completeRules(rules: readonly PropertyRuleEntry[]): PropertyRuleEntry[] {
+  return rules.flatMap((e) => (e.name.trim() ? [{ name: e.name.trim(), rule: e.rule }] : []));
 }
 
-/** Whether a property name matches a rule name, without regard to case. False for a name that cannot be matched. */
-export function matchesPattern(name: string, key: string): boolean {
-  const p = parsePattern(name);
-  if (typeof p === "string") return false;
-  const k = key.toLowerCase();
-  switch (p.kind) {
-    case "exact":
-      return k === p.text.toLowerCase();
-    case "ends":
-      return k.length >= p.start.length + p.end.length && k.startsWith(p.start.toLowerCase()) && k.endsWith(p.end.toLowerCase());
-    case "contains":
-      return k.includes(p.text.toLowerCase());
-  }
-}
-
-/** The rule that decides a property: the first that matches it, or the default. */
+/** The rule that decides a property: the most specific that matches it, or the default. */
 export function ruleFor(key: string, settings: PropertySettings): PropertyRule {
-  return settings.rules.find((e) => matchesPattern(e.name, key))?.rule ?? settings.defaultRule;
+  return bySpecificity(settings.rules).find((e) => matchesCondition(e.name, key))?.rule ?? settings.defaultRule;
 }
 
 /** A CSS string literal for any property name. */
@@ -153,48 +155,65 @@ const ATTR = "data-property-key";
  */
 const NAMED = `:not([${ATTR}=""])`;
 
-/** The attribute selectors that match a rule name exactly, or null when it cannot be matched (see patternProblem). */
-function patternSelector(name: string): string | null {
-  const p = parsePattern(name);
-  if (typeof p === "string") return null;
-  const at = (op: string, v: string) => `[${ATTR}${op}=${cssString(v)} i]`;
-  switch (p.kind) {
-    case "exact":
-      return at("", p.text);
-    case "contains":
-      return p.text ? at("*", p.text) : `[${ATTR}]`;
-    case "ends":
-      return `${p.start ? at("^", p.start) : ""}${p.end ? at("$", p.end) : ""}` || `[${ATTR}]`;
-  }
+const attr = (op: string, v: string) => `[${ATTR}${op}=${cssString(v)} i]`;
+
+/**
+ * The attribute selectors that match a condition exactly, or null when CSS has none: it can test how a name starts
+ * and ends and what it contains, but not that one part comes after another, or that two parts do not overlap
+ * ("aba" starts with "ab" and ends with "ba", and `ab*ba` does not match it).
+ */
+function selectorOf(condition: string): string | null {
+  const [start, ...rest] = partsOf(condition) as [string, ...string[]];
+  const end = rest.pop();
+  if (end === undefined) return attr("", start);
+  if (rest.length === 1 && !start && !end) return attr("*", rest[0]);
+  if (rest.length > 0) return null;
+  const a = start.toLowerCase(), b = end.toLowerCase();
+  for (let k = 1; k <= Math.min(a.length, b.length); k++) if (a.endsWith(b.slice(0, k))) return null;
+  return `${start ? attr("^", start) : ""}${end ? attr("$", end) : ""}` || `[${ATTR}]`;
+}
+
+/** Whether a rule has a condition CSS cannot test, so that the stylesheet needs the vault's property names. */
+export const needsNames = (settings: PropertySettings): boolean => settings.rules.some((e) => e.name.trim() !== "" && selectorOf(e.name) === null);
+
+/** The rows a condition matches: by its own selector, or by the names among `names` it matches; null when there are none. */
+function rowsMatching(condition: string, names: readonly string[]): string | null {
+  if (!condition.trim()) return null;
+  const sel = selectorOf(condition);
+  if (sel !== null) return sel;
+  const matched = [...new Set(names.map((n) => n.toLowerCase()))].filter((n) => matchesCondition(condition, n)).sort();
+  return matched.length ? `:is(${matched.map((n) => attr("", n)).join(", ")})` : null;
 }
 
 /**
- * The rules CSS can match, each with the selector of the rows it decides: its own pattern, less the patterns
- * of every rule above it, so the first matching rule wins.
+ * The rules that match something, each with the selector of the rows it decides: those its condition matches, less
+ * those of every rule before it. `settings.rules` are sorted, most specific first.
  */
-function decided(settings: PropertySettings): { rule: PropertyRule; row: string }[] {
-  const above: string[] = [];
+function decided(settings: PropertySettings, names: readonly string[]): { rule: PropertyRule; row: string }[] {
+  const before: string[] = [];
   const out: { rule: PropertyRule; row: string }[] = [];
   for (const e of settings.rules) {
-    const sel = patternSelector(e.name);
+    const sel = rowsMatching(e.name, names);
     if (sel === null) continue;
-    out.push({ rule: e.rule, row: `.metadata-property${sel}${above.map((a) => `:not(${a})`).join("")}` });
-    above.push(sel);
+    out.push({ rule: e.rule, row: `.metadata-property${sel}${before.map((a) => `:not(${a})`).join("")}` });
+    before.push(sel);
   }
   return out;
 }
 
 /** A row no rule matches, which follows Default visibility. */
-const unlisted = (settings: PropertySettings) =>
-  `.metadata-property${settings.rules.map((e) => patternSelector(e.name)).filter((s) => s !== null).map((s) => `:not(${s})`).join("")}`;
+const unlisted = (settings: PropertySettings, names: readonly string[]) =>
+  `.metadata-property${settings.rules.map((e) => rowsMatching(e.name, names)).filter((s) => s !== null).map((s) => `:not(${s})`).join("")}`;
 
 /**
  * The stylesheet for a set of rules. Every rule sits under `body:not(.composure-properties-show-all)`,
  * so Show all switches them all off. A row being edited is never hidden for being empty, and a new row
- * with no name yet is never hidden at all.
+ * with no name yet is never hidden at all. `names` are the vault's property names, for the conditions CSS
+ * cannot test by itself (see needsNames).
  */
-export function propertyStylesheet(settings: PropertySettings): string {
-  const rows = decided(settings);
+export function propertyStylesheet(saved: PropertySettings, names: readonly string[] = []): string {
+  const settings = { ...saved, rules: bySpecificity(saved.rules) };
+  const rows = decided(settings, names);
   const byRule = (rule: PropertyRule) => rows.filter((r) => r.rule === rule).map((r) => r.row);
   const blocks: string[] = [];
   const hide = (selectors: string[]) => {
@@ -203,13 +222,13 @@ export function propertyStylesheet(settings: PropertySettings): string {
 
   // Never shown.
   const never = byRule("never");
-  if (settings.defaultRule === "never") never.push(unlisted(settings));
+  if (settings.defaultRule === "never") never.push(unlisted(settings, names));
   hide(never.map((r) => `${r}${NAMED}`));
 
   // Shown if not empty.
   const empty = `:not(:focus-within)${EMPTY_VALUE}`;
   const ifNotEmpty = byRule("if-not-empty").map((r) => `${r}${empty}`);
-  if (settings.defaultRule === "if-not-empty") ifNotEmpty.push(`${unlisted(settings)}${empty}`);
+  if (settings.defaultRule === "if-not-empty") ifNotEmpty.push(`${unlisted(settings, names)}${empty}`);
   hide(ifNotEmpty.map((r) => `${r}${NAMED}`));
 
   // Always shown: the folded block shows these rows (on or under its line) and nothing else.
