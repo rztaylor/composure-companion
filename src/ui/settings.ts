@@ -71,6 +71,12 @@ function iconButton(parent: HTMLElement, icon: string, tooltip: string, onClick:
     });
 }
 
+/** A description in which each part between backticks is set as code. */
+const withCode = (text: string): DocumentFragment =>
+  createFragment((f) => {
+    text.split("`").forEach((part, i) => (i % 2 ? f.createEl("code", { text: part }) : f.appendText(part)));
+  });
+
 /** Only Essentials is open when the page first opens (owner, CCP-35); the others are folded. */
 const OPEN_AT_FIRST = new Set(["composure-section-essentials"]);
 const PROPERTIES_GROUP = "composure-companion-properties";
@@ -274,7 +280,11 @@ export class CompanionSettingTab extends PluginSettingTab {
     add((row) => {
       row
         .setName("Visibility rules")
-        .setDesc("Each rule has a condition: a property name, in which * stands for any characters. “project*” matches every property starting with “project”. The most specific rule wins, so “project-status” is an exception to “project*”. Properties no rule matches follow Default visibility.")
+        .setDesc(
+          withCode(
+            "Each rule has a condition: a property name, in which `*` stands for any characters. `project*` matches every property starting with project. The most specific rule wins, so `project-status` is an exception to `project*`. Properties no rule matches follow Default visibility.",
+          ),
+        )
         .setHeading();
       row.settingEl.addClass("composure-companion-rules-heading");
       iconButton(row.nameEl, "plus", "Add a rule", () => {
