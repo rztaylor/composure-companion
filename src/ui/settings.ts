@@ -317,7 +317,7 @@ export class CompanionSettingTab extends PluginSettingTab {
     add((row) => {
       row
         .setName("Visibility rules")
-        .setDesc("Each rule has a condition, a property name in which * stands for any characters: Wibble * matches every property starting with Wibble. The most specific rule wins, so Wibble date is an exception to Wibble *. Properties no rule matches follow Default visibility.")
+        .setDesc("Each rule has a condition: a property name, in which * stands for any characters. “project*” matches every property starting with “project”. The most specific rule wins, so “project-status” is an exception to “project*”. Properties no rule matches follow Default visibility.")
         .setHeading();
       row.settingEl.addClass("composure-companion-rules-heading");
       iconButton(row.nameEl, "plus", "Add a rule", () => {
@@ -337,7 +337,7 @@ export class CompanionSettingTab extends PluginSettingTab {
       add((row) => {
         row.settingEl.addClass("composure-companion-rule");
         const box = row.controlEl.createDiv({ cls: "composure-companion-condition" });
-        const text = new TextComponent(box).setPlaceholder("status or Wibble *").setValue(entry.name);
+        const text = new TextComponent(box).setPlaceholder("status or project*").setValue(entry.name);
         text.inputEl.setAttr("aria-label", `Condition of rule ${i + 1}`);
         text.onChange((v) => {
           entry.name = v;
