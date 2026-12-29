@@ -4,10 +4,12 @@ Decisions and deviations for Composure Companion, newest first. Each entry names
 
 ## 2026-12-29: Visibility rules are edited in the list, with an add button in the heading (CCP-56)
 
-- Asked for by the owner, who found that the "Add a rule" row looked like one more setting. Every rule's name is now a text box. The + button beside the heading's text adds an empty rule at the end and puts the cursor in it.
-- **A change applies as it is typed**, like the page's other controls, and the page is not drawn again while typing, so the cursor stays. A half-typed name can match other properties for a moment; the rules only change what is shown.
-- **A rule that does nothing stays, and says why** in its row: an unsupported pattern, or the name of a rule above it. Before, the form refused a bad pattern and a repeated name changed the listed rule. Refusing or merging while someone types would take the text away from under them.
-- **A rule without a name is not saved.** The page keeps its own list while it is open, and saves only the named rules.
+- Asked for by the owner, who found that the "Add a rule" row looked like one more setting. Every rule's condition is now a text box. The + button beside the heading's text adds an empty rule at the end and puts the cursor in it.
+- **What a rule matches is its condition** (owner), not its name. The settings, the guide and the code say so. It is still saved under the key `name`, so that saved rules and older versions of the plugin keep working.
+- **A change applies as it is typed**, like the page's other controls, and the page is not drawn again while typing, so the cursor stays. A half-typed condition can match other properties for a moment; the rules only change what is shown.
+- **A rule without a condition is not saved.** The page keeps its own list while it is open, and saves only the complete rules. An empty rule shows no message: its example text says what to type.
+- **Any number of `*`.** The rules are applied by CSS, so that a hidden property is never drawn first. CSS can test how a name starts and ends and what it contains, but not that one part comes after another, which was why `a*b*c` was refused. For such a condition the stylesheet now lists the property names in the vault that match it, read from Obsidian's metadata cache, and a name that first appears later is added when its note is saved. The names are collected only while a rule needs them. Checked in Obsidian 1.16.2: for twelve conditions and 363 names, the rows CSS hides are those the condition matches.
+- **The only warning left is for a rule that can never apply**, because one above it matches everything it matches: the same condition again, or a narrower one below a broader one. The first version put a line of text under each rule with a problem, which the owner found heavy. Now the condition is greyed, with an icon inside its box whose tooltip names the rule above; selecting it goes to that rule, which also serves a phone, where there is no tooltip. It is not shown while the condition is being typed. Only single rules above are compared: two rules that cover a third between them are not found.
 
 ## 2026-12-29: On the settings page, what a heading holds is indented under it (CCP-53)
 

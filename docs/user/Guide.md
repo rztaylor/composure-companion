@@ -234,7 +234,7 @@ On by default. Each note opens with Properties folded, in Reading View and Live 
 
 ### Visibility rules
 
-A list of rules, each **Always shown**, **Shown if not empty** or **Never shown**, plus a rule for every property no rule matches (**Default visibility**, Shown if not empty by default). The default list has `cssclasses` as Never shown. Names match without regard to case, as Obsidian treats them.
+A list of rules, each **Always shown**, **Shown if not empty** or **Never shown**, plus a rule for every property no rule matches (**Default visibility**, Shown if not empty by default). The default list has `cssclasses` as Never shown. Each rule has a condition: a property's name, or a pattern that several names match. Case makes no difference, as in Obsidian.
 
 | Rule | What it means |
 | --- | --- |
@@ -242,10 +242,11 @@ A list of rules, each **Always shown**, **Shown if not empty** or **Never shown*
 | **Shown if not empty** | Hidden while it has no value (empty text, list, tags, number, date or an unset checkbox), except while you are editing it |
 | **Never shown** | Hidden, open or folded |
 
-- **`*` in a name stands for any characters.** `Wibble *` matches Wibble size, Wibble colour and Wibble date; `* date` matches every name ending in " date"; `*draft*` every name containing "draft". Use `*` once (at the start, in the middle or at the end) or at both ends; a rule with any other pattern is not applied, and says so.
+- **`*` in a condition stands for any characters.** `Wibble *` matches Wibble size, Wibble colour and Wibble date; `* date` matches every name ending in " date"; `*draft*` every name containing "draft". Use as many as you like: `project*due*` matches a name that starts with "project" and has "due" somewhere after it.
 - **The first rule that matches a property decides it.** Put a specific rule above a broader one, with **Move up** and **Move down**: `Wibble date: Always shown` above `Wibble *: Never shown` keeps the date in sight and hides the rest.
-- **+** beside the Visibility rules heading adds an empty rule at the end of the list; type the property's name in it. Any rule's name can be edited where it stands, and a change applies as you type.
-- If two rules have the same name, the upper one counts and the lower one says that it is not applied. A rule left without a name is not kept.
+- **+** beside the Visibility rules heading adds an empty rule at the end of the list; type its condition, a property's name or a pattern with `*`. Any rule's condition can be edited where it stands, and a change applies as you type.
+- A rule that can never apply, because one above it matches the same properties first (`Wibble date` below `Wibble *`, or the same condition twice), is greyed and has a warning icon in its box. Hover over the icon to see which rule, or select it to go there. Move the rule up, or remove it.
+- A rule left without a condition is not kept.
 
 ### Show all
 
