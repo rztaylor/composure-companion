@@ -243,9 +243,9 @@ A list of rules, each **Always shown**, **Shown if not empty** or **Never shown*
 | **Never shown** | Hidden, open or folded |
 
 - **`*` in a condition stands for any characters.** `Wibble *` matches Wibble size, Wibble colour and Wibble date; `* date` matches every name ending in " date"; `*draft*` every name containing "draft". Use as many as you like: `project*due*` matches a name that starts with "project" and has "due" somewhere after it.
-- **The first rule that matches a property decides it.** Put a specific rule above a broader one, with **Move up** and **Move down**: `Wibble date: Always shown` above `Wibble *: Never shown` keeps the date in sight and hides the rest.
+- **The most specific rule wins**, wherever it stands in the list. `Wibble *: Never shown` with `Wibble date: Always shown` hides every Wibble property except the date. More specific means more characters besides the `*`, so a property's whole name beats any pattern. If two patterns match a property and the wrong one wins, add a rule for that property's name.
 - **+** beside the Visibility rules heading adds an empty rule at the end of the list; type its condition, a property's name or a pattern with `*`. Any rule's condition can be edited where it stands, and a change applies as you type.
-- A rule that can never apply, because one above it matches the same properties first (`Wibble date` below `Wibble *`, or the same condition twice), is greyed and has a warning icon in its box. Hover over the icon to see which rule, or select it to go there. Move the rule up, or remove it.
+- If two rules have the same condition, the upper one counts. The lower one is greyed and has a warning icon in its box; select the icon to go to the other rule.
 - A rule left without a condition is not kept.
 
 ### Show all

@@ -1,5 +1,5 @@
 import { ExtraButtonComponent, PluginSettingTab, Setting, setIcon, TextComponent, type App, type DropdownComponent, type Plugin } from "obsidian";
-import { changedPropertySettings, DEFAULT_PROPERTY_SETTINGS, completeRules, coveredBy, PROPERTY_RULES, RULE_LABEL, type PropertyRule, type PropertyRuleEntry, type PropertySettings } from "../core/properties.ts";
+import { changedPropertySettings, DEFAULT_PROPERTY_SETTINGS, completeRules, sameAs, PROPERTY_RULES, RULE_LABEL, type PropertyRule, type PropertyRuleEntry, type PropertySettings } from "../core/properties.ts";
 import { changedTitles, CONTRACT, optionLabel, shownValue, type ContractSetting, type ThemeValues } from "../core/themeSettings.ts";
 
 /** Adds one setting to a group, or to `inside`, a container within the group. */
@@ -62,11 +62,10 @@ function foldingGroup(
 }
 
 /** An icon button with a tooltip. The click handler returns nothing: one that returned a Setting froze Obsidian 1.15.1 (CCP-37). */
-function iconButton(parent: HTMLElement, icon: string, tooltip: string, onClick: () => void, disabled = false): ExtraButtonComponent {
+function iconButton(parent: HTMLElement, icon: string, tooltip: string, onClick: () => void): ExtraButtonComponent {
   return new ExtraButtonComponent(parent)
     .setIcon(icon)
     .setTooltip(tooltip)
-    .setDisabled(disabled)
     .onClick(() => {
       onClick();
     });
@@ -275,7 +274,7 @@ export class CompanionSettingTab extends PluginSettingTab {
     add((row) => {
       row
         .setName("Visibility rules")
-        .setDesc("Each rule has a condition, a property name in which * stands for any characters: Wibble * matches every property starting with Wibble. The first rule that matches a property decides it; the others follow Default visibility.")
+        .setDesc("Each rule has a condition, a property name in which * stands for any characters: Wibble * matches every property starting with Wibble. The most specific rule wins, so Wibble date is an exception to Wibble *. Properties no rule matches follow Default visibility.")
         .setHeading();
       row.settingEl.addClass("composure-companion-rules-heading");
       iconButton(row.nameEl, "plus", "Add a rule", () => {
@@ -288,7 +287,7 @@ export class CompanionSettingTab extends PluginSettingTab {
 
     // In a container of their own, indented under their heading (owner, CCP-53).
     const rulesEl = groupEl.createDiv({ cls: "composure-companion-rules" });
-    /** Marks each rule that never decides anything. Run while typing, so it must not draw the rows again. */
+    /** Marks each rule whose condition a rule above has already. Run while typing, so it must not draw the rows again. */
     const checks: (() => void)[] = [];
     const checkAll = () => checks.forEach((check) => check());
     list.forEach((entry, i) => {
@@ -303,16 +302,12 @@ export class CompanionSettingTab extends PluginSettingTab {
           store();
         });
         // Inside the box, so nothing moves; styles.css leaves it out while the condition is being typed.
-        const unused = iconButton(box, "alert-triangle", "", () => {
-          const above = this.containerEl.querySelectorAll<HTMLInputElement>(".composure-companion-condition input")[coveredBy(list, i) ?? i];
+        iconButton(box, "alert-triangle", "Never used: a rule above has the same condition", () => {
+          const above = this.containerEl.querySelectorAll<HTMLInputElement>(".composure-companion-condition input")[sameAs(list, i) ?? i];
           above.focus();
           above.select();
         });
-        checks.push(() => {
-          const above = coveredBy(list, i);
-          box.toggleClass("is-unused", above !== null);
-          if (above !== null) unused.setTooltip(`Never used. “${list[above].name.trim()}” above it matches the same properties first.`);
-        });
+        checks.push(() => box.toggleClass("is-unused", sameAs(list, i) !== null));
         row.addDropdown((d) => {
           dropdown(entry.rule, (r) => {
             entry.rule = r;
@@ -320,12 +315,6 @@ export class CompanionSettingTab extends PluginSettingTab {
           })(d);
           d.selectEl.setAttr("aria-label", `Visibility of rule ${i + 1}`);
         });
-        const move = (to: number) => {
-          list.splice(to, 0, ...list.splice(i, 1));
-          store(true);
-        };
-        iconButton(row.controlEl, "arrow-up", "Move up", () => move(i - 1), i === 0);
-        iconButton(row.controlEl, "arrow-down", "Move down", () => move(i + 1), i === list.length - 1);
         iconButton(row.controlEl, "trash", "Remove this rule", () => {
           list.splice(i, 1);
           store(true);

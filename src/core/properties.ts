@@ -23,7 +23,7 @@ export interface PropertySettings {
   foldOnOpen: boolean;
   /** The rule for properties no rule matches. */
   defaultRule: PropertyRule;
-  /** Rules in order: the first that matches a property decides it (CCP-37). Conditions match without regard to case, as Obsidian's names do. */
+  /** The rules as listed; the most specific one that matches a property decides it (see bySpecificity). Conditions match without regard to case, as Obsidian's names do. */
   rules: PropertyRuleEntry[];
 }
 
@@ -93,15 +93,23 @@ export function matchesCondition(condition: string, key: string): boolean {
   return true;
 }
 
-/**
- * The first rule above rule `i` that matches everything it matches, so that rule `i` never decides anything;
- * null when there is none. A condition covers another when it matches the other's text, `*` read as any character.
- */
-export function coveredBy(rules: readonly PropertyRuleEntry[], i: number): number | null {
-  const own = partsOf(rules[i].name).join("*");
-  if (!own) return null;
-  const above = rules.slice(0, i).findIndex((e) => matchesCondition(e.name, own));
+/** The first rule above rule `i` with the same condition, which decides instead of it; null when there is none. */
+export function sameAs(rules: readonly PropertyRuleEntry[], i: number): number | null {
+  const key = (e: PropertyRuleEntry) => partsOf(e.name.toLowerCase()).join("*");
+  const own = key(rules[i]);
+  const above = own ? rules.slice(0, i).findIndex((e) => key(e) === own) : -1;
   return above < 0 ? null : above;
+}
+
+/**
+ * The rules with the most specific condition first, so that a rule for one property is an exception to a broader
+ * one wherever it stands in the list (owner, CCP-56). More specific is more characters other than `*`, then fewer
+ * `*`. A condition that matches only some of what another matches always comes before it: it has all the other's
+ * characters, and with no more than those it can only have fewer `*`. The list's order settles a tie.
+ */
+export function bySpecificity(rules: readonly PropertyRuleEntry[]): PropertyRuleEntry[] {
+  const size = (e: PropertyRuleEntry) => partsOf(e.name).join("").length;
+  return [...rules].sort((a, b) => size(b) - size(a) || partsOf(a.name).length - partsOf(b.name).length);
 }
 
 /** The rules to keep: those with a condition, less the space around it. */
@@ -109,9 +117,9 @@ export function completeRules(rules: readonly PropertyRuleEntry[]): PropertyRule
   return rules.flatMap((e) => (e.name.trim() ? [{ name: e.name.trim(), rule: e.rule }] : []));
 }
 
-/** The rule that decides a property: the first that matches it, or the default. */
+/** The rule that decides a property: the most specific that matches it, or the default. */
 export function ruleFor(key: string, settings: PropertySettings): PropertyRule {
-  return settings.rules.find((e) => matchesCondition(e.name, key))?.rule ?? settings.defaultRule;
+  return bySpecificity(settings.rules).find((e) => matchesCondition(e.name, key))?.rule ?? settings.defaultRule;
 }
 
 /** A CSS string literal for any property name. */
@@ -179,16 +187,16 @@ function rowsMatching(condition: string, names: readonly string[]): string | nul
 
 /**
  * The rules that match something, each with the selector of the rows it decides: those its condition matches, less
- * those of every rule above it, so the first matching rule wins.
+ * those of every rule before it. `settings.rules` are sorted, most specific first.
  */
 function decided(settings: PropertySettings, names: readonly string[]): { rule: PropertyRule; row: string }[] {
-  const above: string[] = [];
+  const before: string[] = [];
   const out: { rule: PropertyRule; row: string }[] = [];
   for (const e of settings.rules) {
     const sel = rowsMatching(e.name, names);
     if (sel === null) continue;
-    out.push({ rule: e.rule, row: `.metadata-property${sel}${above.map((a) => `:not(${a})`).join("")}` });
-    above.push(sel);
+    out.push({ rule: e.rule, row: `.metadata-property${sel}${before.map((a) => `:not(${a})`).join("")}` });
+    before.push(sel);
   }
   return out;
 }
@@ -203,7 +211,8 @@ const unlisted = (settings: PropertySettings, names: readonly string[]) =>
  * with no name yet is never hidden at all. `names` are the vault's property names, for the conditions CSS
  * cannot test by itself (see needsNames).
  */
-export function propertyStylesheet(settings: PropertySettings, names: readonly string[] = []): string {
+export function propertyStylesheet(saved: PropertySettings, names: readonly string[] = []): string {
+  const settings = { ...saved, rules: bySpecificity(saved.rules) };
   const rows = decided(settings, names);
   const byRule = (rule: PropertyRule) => rows.filter((r) => r.rule === rule).map((r) => r.row);
   const blocks: string[] = [];
