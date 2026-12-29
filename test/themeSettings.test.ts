@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
+import { DEFAULT_STYLE_SETTING, defaultStyleOf,
   allSettings,
   bodyChanges,
   bodyState,
@@ -151,20 +151,28 @@ test("every name the plugin can apply is in the contract", () => {
 });
 
 // COM-113: no setting overrides a note style's own width, so the plugin reads none.
-test("the contract has no per-style width setting and no default note style", () => {
+test("the contract has no per-style width setting, nor the default note style's first id", () => {
   for (const id of ["composure-default", "composure-default-width", ...PRESETS.map((p) => `composure-width-${p}`)]) {
     assert.throws(() => settingById(id), id);
   }
 });
 
-test("a stored value for the removed Default note style is dropped, so nothing adds composure-default-* to body", () => {
+test("a value stored for the first Default note style setting (before COM-92) is dropped, so an old choice does not come back", () => {
   const values = normalizeThemeValues({ "composure-default": "composure-default-technical", "composure-serif-font": "composure-serif-font-system" });
   assert.deepEqual(values, { "composure-serif-font": "composure-serif-font-system" });
   for (const mode of ["light", "dark"] as const) {
     assert.deepEqual(bodyState(values, mode).classes, ["composure-serif-font-system"]);
     assert.ok(!bodyState(normalizeThemeValues({ "composure-default": "composure-default-portfolio" }), mode).classes.some((c) => c.startsWith("composure-default")));
   }
-  assert.ok(![...contractNames().classes].some((c) => c.startsWith("composure-default")));
+});
+
+test("the default note style comes from the theme's setting; Everyday when it is not set", () => {
+  assert.equal(settingById(DEFAULT_STYLE_SETTING).kind, "choice");
+  assert.equal(defaultStyleOf({}), "everyday");
+  const setting = settingById(DEFAULT_STYLE_SETTING);
+  assert.ok(setting.kind === "choice");
+  assert.deepEqual(setting.options.map((o) => defaultStyleOf(withValue({}, setting, o.value))).sort(), [...PRESETS].sort());
+  assert.deepEqual(bodyState(withValue({}, setting, "composure-default-technical"), "light").classes, ["composure-default-technical"]);
 });
 
 test("stored values for settings the theme removed are dropped; the others keep their values", () => {
@@ -202,7 +210,7 @@ test("a group names the settings changed in it, in order", () => {
 
 test("the contract's groups are the owner's arrangement (CCP-35)", () => {
   assert.deepEqual(CONTRACT.sections.map((s) => [s.title, s.settings.map((x) => x.title)]), [
-    ["Essentials", ["Page title", "Properties display", "Light palette", "Dark palette"]],
+    ["Essentials", ["Default note style", "Page title", "Properties display", "Light palette", "Dark palette"]],
     ["Page elements", ["Monochrome callouts", "Seamless embedded notes", "Diagram alignment"]],
     ["Fonts and text", ["Sans-serif", "Serif", "Text width", "Line spacing"]],
     ["Colours", ["Light background contrast", "Dark background contrast", "Link colour"]],

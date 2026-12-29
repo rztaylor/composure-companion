@@ -49,7 +49,7 @@ Every Markdown note has two buttons in its header: **Style** (the swatch-book ic
 
 ### The Style menu
 
-- **Everyday, Technical, Editorial, Portfolio.** Everyday is the note style of a note with no style class, so choosing it removes `composure-technical`, `composure-editorial` or `composure-portfolio` from `cssclasses` (and the property itself if nothing is left). A note without a style class shows Everyday ticked.
+- **Everyday, Technical, Editorial, Portfolio.** A note with no style class has the vault's default note style, which is Everyday unless you [change it](#a-default-note-style), and shows that one ticked. While the default is Everyday, choosing Everyday removes the style class from `cssclasses` (and the property itself if nothing is left).
 - **Properties: Vault setting, List, Strip.** List (`composure-properties-list`) or Strip (`composure-properties-strip`) lays out this note's Properties that way whatever the theme's Properties display setting says. Vault setting removes both classes, so the note follows that setting. A note has at most one of the two.
 - **Tables and embeds…** opens [the panel](#tables-and-embeds).
 
@@ -64,15 +64,27 @@ Every Markdown note has two buttons in its header: **Style** (the swatch-book ic
 ### Good to know
 
 - Choosing what the note already has writes nothing.
-- Each button's tooltip names what is in effect, with "(default)" when the width comes from the note style's default: "Style: Everyday", "Style: Technical", "Width: Standard (default)".
+- Each button's tooltip names what is in effect, with "(default)" when the note has no class for it and follows a default: "Style: Technical", "Style: Technical (default)", "Width: Standard (default)". Everyday as the default is shown without it.
 - After a choice a short notice says what happened: "Style: Technical", "Width: Wider", "Properties: Strip", "Style already Technical; nothing changed", or why nothing was written.
-- **Conflicts.** Several classes of one family in a note are shown as a greyed line at the top of that menu, for example "Several style classes: Portfolio is in effect", "Several width classes: Full width is in effect" or "Several Properties layout classes: Strip is in effect". The conflict is repaired only when you choose in that family. The theme shows Portfolio, then Technical, then Editorial; Full width, then Wider, then Standard; and Strip over List. The plugin reports the same.
+- **Conflicts.** Several classes of one family in a note are shown as a greyed line at the top of that menu, for example "Several style classes: Portfolio is in effect", "Several width classes: Full width is in effect" or "Several Properties layout classes: Strip is in effect". The conflict is repaired only when you choose in that family. The theme shows Portfolio, then Technical, then Editorial, then Everyday; Full width, then Wider, then Standard; and Strip over List. The plugin reports the same.
 - **Classes that do nothing**, such as `composure-wider`, are shown as a greyed line too, with **Check this note's classes…** under it (see [Checking a note's classes](#checking-a-notes-classes)).
 - **The file menu** (right-click a note in the file list, or the note's More options menu) has the note style and width choices in a group at the end, under "Style" and "Width" labels. The Properties layout is in the Style button's menu and the commands only.
 
+### A default note style
+
+If most of your notes are technical, say, set **Settings → Composure Companion → Essentials → Default note style** to Technical. Every note that names no style is then Technical, its width included, and nothing is written to any note. A note's own style still wins.
+
+While the default is not Everyday:
+
+- a note without a style class shows "Style: Technical (default)" in the button's tooltip;
+- choosing **Everyday** writes `composure-everyday`, because a note without a class would follow the default;
+- the command **Use the default note style** removes the style class, so the note follows the default again.
+
+The setting needs a version of the Composure theme later than 1.0.1.
+
 ## Several notes at once
 
-Select notes in the file list and right-click: the menu has the same Style and Width choices, Everyday included (which removes the style class).
+Select notes in the file list and right-click: the menu has the same Style and Width choices, Everyday included (which removes the style class, or writes `composure-everyday` under another [default](#a-default-note-style)).
 
 <img src="../media/guide/guide-several-dark-menu.jpg" width="640" alt="Five notes selected in the file list; their right-click menu ends with Style and Width choices">
 
@@ -199,13 +211,13 @@ Settings → Composure Companion holds every Composure theme setting and the plu
 
 | Group | Settings |
 | --- | --- |
-| **Essentials** (open when the page opens) | Page title, Properties display (List or Strip), Light palette, Dark palette |
+| **Essentials** (open when the page opens) | [Default note style](#a-default-note-style), Page title, Properties display (List or Strip), Light palette, Dark palette |
 | **Properties** (the plugin's own) | Folded on open, Default visibility, Visibility rules; see [Properties display](#properties-display) |
 | **Page elements** | Monochrome callouts, Seamless embedded notes, Diagram alignment |
 | **Fonts and text** | Sans-serif, Serif, Text width, Line spacing |
 | **Colours** | Light and Dark background contrast, Link colour |
 
-<img src="../media/guide/settings-light.jpg" width="640" alt="The settings page: Essentials open, with Page title, Properties display, Light palette and Dark palette, and the other groups folded">
+<img src="../media/guide/settings-light.jpg" width="640" alt="The settings page: Essentials open, with Default note style, Page title, Properties display, Light palette and Dark palette, and the other groups folded">
 
 Every group but Essentials starts folded. Click its heading, or press Enter or Space on it, to unfold it; folded, it lists what it holds and names any setting changed in it. Each menu marks its default, and a changed setting has a button that restores the default.
 
@@ -213,7 +225,7 @@ Every group but Essentials starts folded. Click its heading, or press Enter or S
 - A setting at its default adds nothing to the page, so an untouched install looks exactly like the theme alone.
 - The settings apply only while Composure is the active theme. Choosing another theme, or turning the plugin off, removes everything the plugin added.
 - **Link colour** has a light and a dark colour; the one for the current mode is used. The reset button restores both defaults.
-- **No setting changes a note style's own width, headings, callout layout or table alignment**: a note chooses its width with the Width menu. The theme has no default note style setting: a note without a style class is Everyday.
+- **No setting changes a note style's own width, headings, callout layout or table alignment**: a note chooses its width with the Width menu.
 - The settings replace the theme's old Style Settings options. See [Known limits](#known-limits) if that plugin is still enabled.
 - Obsidian's settings search does not list these settings: it reads only settings pages declared through Obsidian 1.13's API, and the plugin supports Obsidian 1.4.4.
 - The page lists exactly the settings the theme declares in its settings contract, which the plugin carries a copy of. A new theme setting reaches the page in a new plugin version; the plugin never fetches anything.
@@ -262,8 +274,9 @@ All are in the command palette under "Composure Companion", and are offered only
 | Command | What it does |
 | --- | --- |
 | Choose note style and width… | Opens both groups in one menu |
-| Set note style: Everyday | Removes the style class |
+| Set note style: Everyday | Removes the style class, or writes `composure-everyday` under another [default](#a-default-note-style) |
 | Set note style: Technical, Editorial, Portfolio | Sets that note style |
+| Use the default note style | Removes the style class |
 | Set width: Standard, Wider, Full width | Sets that width |
 | Use the note style's default width | Removes the width class |
 | Set Properties layout: Vault setting | Removes the Properties layout class |
@@ -300,7 +313,7 @@ For properties the plugin changes only `cssclasses`, but Obsidian writes the who
 - Numbers are rewritten in their plain form: `1.0` → `1`, `0x1F` → `31`, `007` → `7`.
 - `null` becomes an empty value; a folded block (`>`) becomes a single line (same text; 1.16.2 writes that line as a `|` block).
 - Key order, dates and date-times, long lines, literal blocks (`|`) and non-Latin text were kept.
-- When a removal (Everyday, the default width, Vault setting) removes the last property, Obsidian removes the whole, now empty, properties block.
+- When a removal (Everyday or another default, the default width, Vault setting) removes the last property, Obsidian removes the whole, now empty, properties block.
 
 Notes the plugin does not write are not touched. If a note's property formatting matters, edit `cssclasses` by hand instead.
 
@@ -327,7 +340,8 @@ Everything the plugin writes, for typing by hand or for search:
 
 | Family | Choice | Class in `cssclasses` |
 | --- | --- | --- |
-| Note style | Everyday | none |
+| Note style | The vault's default | none |
+| | Everyday | `composure-everyday`, only while the default is another style |
 | | Technical | `composure-technical` |
 | | Editorial | `composure-editorial` |
 | | Portfolio | `composure-portfolio` |
@@ -362,7 +376,7 @@ Turn the plugin off, or open a note on a device without it, and nothing is lost:
 - **Captioned images.** A captioned image is HTML, so Obsidian does not treat its path as a link: renaming or moving the image does not update it. In Live Preview the credit under a plain quotation shows as typed (`- Source`), as the theme's guide explains.
 - **Right-click on a drawn callout.** The editor's right-click menu has the block options only in a callout or on an image, and the insertions only outside them. In Live Preview, right-clicking a callout as it is drawn opens Obsidian's own callout menu, which plugins cannot add to; use the swatch-book button on the callout, click into the callout first, or use **Style this block…**. An image drawn in Live Preview has Hero in its own menu.
 - **The block buttons** sit in Obsidian's hover bar on a drawn block, which is not something Obsidian promises to keep. If a future Obsidian changes the bar, the buttons may be placed differently or missing; the menu and the command still work.
-- **Unreadable properties.** When a note's properties cannot be parsed, the menus tick what a note without classes has (Everyday, its default width, Vault setting); choosing anything then shows a notice and writes nothing.
+- **Unreadable properties.** When a note's properties cannot be parsed, the menus tick what a note without classes has (the default note style, its default width, Vault setting); choosing anything then shows a notice and writes nothing.
 - **Remembered folds.** Obsidian saves a note's fold itself when the note switches between Reading View and Live Preview while folded. A note folded by the plugin and then switched may therefore stay remembered as folded after the plugin is disabled; unfold it once to reset.
 - **Folding on open** relies on a part of Obsidian that is not public. The plugin checks for it first, so on a version without it notes simply open as Obsidian leaves them.
 - **Visibility rules on old iPhones and iPads.** The rules need iOS 16.4 or later. Without it every property is shown, and folding still works. Every desktop Obsidian the plugin supports is fine.

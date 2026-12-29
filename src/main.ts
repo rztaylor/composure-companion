@@ -3,8 +3,8 @@ import { MarkdownView, Menu, Notice, Plugin, requireApiVersion, TFile } from "ob
 import { INSERT_KINDS, INSERT_LABEL } from "./core/insert.ts";
 import { tooltipIn } from "./core/menu.ts";
 import { normalizePropertySettings, type PropertySettings } from "./core/properties.ts";
-import { PRESENTATION, PROPERTIES, WIDTH, type Family, type Preset, type PropertiesLayout, type Width } from "./core/presets.ts";
-import { normalizeThemeValues, settingById, withValue, type ContractSetting, type ThemeValues } from "./core/themeSettings.ts";
+import { PRESENTATION_BY_DEFAULT, PROPERTIES, WIDTH, type Family, type Preset, type PropertiesLayout, type Width } from "./core/presets.ts";
+import { defaultStyleOf, normalizeThemeValues, settingById, withValue, type ContractSetting, type ThemeValues } from "./core/themeSettings.ts";
 import { shouldAskTitle, TITLE_SETTING } from "./core/titleQuestion.ts";
 import { readWidthDefault } from "./ui/env.ts";
 import { addBlockItems, addImageItems, BlockOptionsModal, optionsAt } from "./ui/blocks.ts";
@@ -73,7 +73,7 @@ export default class ComposureCompanionPlugin extends Plugin {
     this.themeValues = normalizeThemeValues(data?.theme);
     this.titleAsked = data?.titleAsked === true;
     this.setUpThemeSettings();
-    this.addChoiceCommands(this.style, "", (label) => `Set note style: ${label}`);
+    this.addChoiceCommands(this.style, "", (label, choice) => (choice === "default" ? "Use the default note style" : `Set note style: ${label}`), true);
     this.addChoiceCommands(
       this.width,
       "width-",
@@ -173,7 +173,7 @@ export default class ComposureCompanionPlugin extends Plugin {
               );
             }
           };
-          group(PRESENTATION);
+          group(this.style.fam);
           group(WIDTH);
         }),
       );
@@ -250,9 +250,11 @@ export default class ComposureCompanionPlugin extends Plugin {
   private setThemeValue(setting: ContractSetting, value: unknown): void {
     this.themeValues = withValue(this.themeValues, setting, value);
     this.themeBody?.apply();
+    // A note without a style class follows the default note style, and its width with it.
+    this.viewActions?.refreshLabels();
   }
 
-  /** "Style: Everyday", "Width: Standard (default)", or the plain name when the view has no note. */
+  /** "Style: Everyday", "Style: Technical (default)", "Width: Standard (default)", or the plain name when the view has no note. */
   private buttonLabel(view: MarkdownView, id: ButtonId): string {
     const file = view.file;
     const label = <K extends string>({ fam, fallback }: Picker<K>) =>
@@ -337,10 +339,10 @@ export default class ComposureCompanionPlugin extends Plugin {
   }
 
   /**
-   * "Set note style: Everyday", "Set note style: Technical", …; "Use the note style's default width", "Set width:
-   * Standard", …; "Set Properties layout: Vault setting", … Everyday and Vault setting remove their family's class;
-   * the width has a separate "default" command (`withDefault`), as its menu has no such item.
-   * Ids: `use-everyday`, `use-technical`, …; `use-width-default`, `use-width-standard`, …; `use-properties-vault`, …
+   * "Use the default note style", "Set note style: Everyday", …; "Use the note style's default width", "Set width:
+   * Standard", …; "Set Properties layout: Vault setting", … The two "default" commands (`withDefault`) remove their
+   * family's class, as Vault setting does, and Everyday where it is the vault's default.
+   * Ids: `use-default`, `use-everyday`, `use-technical`, …; `use-width-default`, `use-width-standard`, …; `use-properties-vault`, …
    */
   private addChoiceCommands<K extends string>(
     picker: Picker<K>,
@@ -379,12 +381,22 @@ export default class ComposureCompanionPlugin extends Plugin {
     });
   }
 
-  /** A note without a style class is Everyday. */
-  private readonly style: Picker<Preset> = fixedPicker(PRESENTATION);
+  /** The vault's default note style, from the theme's settings (Composure COM-126). */
+  private readonly defaultStyle = (): Preset => defaultStyleOf(this.themeValues);
+  /** The note styles; a note without a style class follows the vault's default, so the family changes with it. */
+  private readonly style: Picker<Preset> = (() => {
+    const { defaultStyle } = this;
+    return {
+      get fam() {
+        return PRESENTATION_BY_DEFAULT[defaultStyle()];
+      },
+      fallback: defaultStyle,
+    };
+  })();
   /** A note without a Properties class follows the vault's Properties display setting. */
   private readonly properties: Picker<PropertiesLayout> = fixedPicker(PROPERTIES);
   /** The width `file` follows without a width class: its note style's default width (CCP-27). */
-  private readonly width: Picker<Width> = { fam: WIDTH, fallback: (file) => readWidthDefault(cachedCssClasses(this.app, file)) };
+  private readonly width: Picker<Width> = { fam: WIDTH, fallback: (file) => readWidthDefault(cachedCssClasses(this.app, file), this.defaultStyle()) };
 
   /** Write `choice` to exactly `file`, then say what happened. */
   private choose<K extends string>({ fam, fallback }: Picker<K>, file: TFile, choice: K | "default"): void {

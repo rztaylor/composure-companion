@@ -73,6 +73,10 @@ test("a note's default width follows its effective note style", () => {
   assert.equal(noteWidthDefault([T, "composure-portfolio"]), "standard");
   // Unreadable cssclasses: Everyday's width.
   assert.equal(noteWidthDefault(3), "standard");
+  // Without a style class the note has the vault's default note style, and its width.
+  assert.equal(noteWidthDefault(undefined, "technical"), "wide");
+  assert.equal(noteWidthDefault(["composure-everyday"], "technical"), "standard");
+  assert.equal(noteWidthDefault(3, "technical"), "wide");
 });
 
 test("the width menu ticks the note style's default width for a note without a width class", () => {

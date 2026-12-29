@@ -2,6 +2,15 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-29: A default note style, and when Everyday is a class (CCP-54, with Composure COM-126)
+
+- Asked for by the owner for a vault of mostly technical notes. The theme has the setting again (it was removed in COM-92); the page offers it first in Essentials, as its contract has it.
+- **Everyday is written as `composure-everyday` only while the default is another style.** Under the Everyday default it still removes the style class, so nothing changes for a vault that does not use the setting, and its notes stay clean. A note that already has `composure-everyday` keeps it when Everyday is chosen there: it is not wrong, and it matters again if the default changes.
+- **Choosing the default's own style writes its class**, as choosing a width does, so the note keeps it if the default changes.
+- **Going back to the default is a command**, "Use the default note style", as for the width. The menu keeps its four styles.
+- The tooltip and notices say "(default)" for a style that comes from a default other than Everyday. Everyday as the default is shown as before.
+- An older theme ignores the setting's class, so the notes would stay Everyday while the menu ticks the default. The guide names the theme version the setting needs; the plugin does not check the theme's version.
+
 ## 2026-12-29: Visibility rules are edited in the list, with an add button in the heading (CCP-56)
 
 - Asked for by the owner, who found that the "Add a rule" row looked like one more setting. Every rule's name is now a text box. The + button beside the heading's text adds an empty rule at the end and puts the cursor in it.

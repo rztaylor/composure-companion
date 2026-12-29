@@ -1,16 +1,16 @@
 // What the note style, width and Properties layout menus and buttons show and what the plugin says after a choice.
 // Pure logic: the Obsidian side passes in the note's `cssclasses` value and the body classes.
 
-import { describeIn, parseCssClasses, PRESENTATION, WIDTH_DEFAULT, type Family, type Plan, type Width } from "./presets.ts";
+import { describeIn, parseCssClasses, PRESENTATION, WIDTH_DEFAULT, type Family, type Plan, type Preset, type Width } from "./presets.ts";
 
 /**
  * The width a note without a width class follows: its note style's own width (Technical Wider, the others
  * Standard; fixed in the theme since COM-113). The style is the note's own style class or, without one (or when
- * its `cssclasses` can't be read), Everyday.
+ * its `cssclasses` can't be read), the vault's default note style.
  */
-export function noteWidthDefault(raw: unknown): Width {
+export function noteWidthDefault(raw: unknown, vaultDefault: Preset = PRESENTATION.themeDefault): Width {
   const parsed = parseCssClasses(raw);
-  return WIDTH_DEFAULT[parsed.ok ? describeIn(PRESENTATION, parsed.classes).effective : PRESENTATION.themeDefault];
+  return WIDTH_DEFAULT[parsed.ok ? describeIn(PRESENTATION, parsed.classes, vaultDefault).effective : vaultDefault];
 }
 
 export interface MenuEntry<K extends string> {
@@ -30,8 +30,8 @@ export interface MenuState<K extends string> {
 export interface InEffect<K extends string> {
   choice: K;
   /**
-   * True when the note has no class of the family and follows a default that is itself a class's look (a width).
-   * False for a choice that is the absence of a class (Everyday): that is the note's own state, not a default.
+   * True when the note has no class of the family and follows a default it could also name with a class (a width,
+   * the vault's default note style). False for the family's bare choice (Everyday where it is the default).
    */
   fromDefault: boolean;
 }
@@ -41,7 +41,7 @@ export function effectiveIn<K extends string>(fam: Family<K>, raw: unknown, fall
   const parsed = parseCssClasses(raw);
   if (!parsed.ok) return null;
   const d = describeIn(fam, parsed.classes, fallback);
-  return { choice: d.effective, fromDefault: d.explicit === null && fam.classOf[d.effective] !== null };
+  return { choice: d.effective, fromDefault: d.explicit === null && d.effective !== fam.bare };
 }
 
 /** A header button's tooltip: "Style: Everyday", "Width: Standard (default)", or just the family's name. */
@@ -53,8 +53,8 @@ export function tooltipIn<K extends string>(fam: Family<K>, raw: unknown, fallba
 
 /**
  * One family's menu: its choices, the one in effect ticked, and lines about a conflict or an unsupported
- * value. A choice with no class (Everyday, the vault's Properties setting) removes the family's classes; the
- * width menu has no such entry, and its command removes the class.
+ * value. A family's bare choice (Everyday where it is the default, the vault's Properties setting) removes the
+ * family's classes; where there is none, a command does ("Use the note style's default width").
  */
 export function menuStateIn<K extends string>(fam: Family<K>, raw: unknown, fallback: K): MenuState<K> {
   const parsed = parseCssClasses(raw);
@@ -81,11 +81,11 @@ export function menuStateIn<K extends string>(fam: Family<K>, raw: unknown, fall
 
 /**
  * The short notice after a choice: what is in place now, that nothing changed, or why nothing was written.
- * "default" is offered only for the width, where it is the note style's default width.
+ * "default" is offered for the note style (the vault's default) and the width (the note style's default).
  */
 export function outcomeMessageIn<K extends string>(fam: Family<K>, plan: Plan, choice: K | "default", fallback: K): string {
   if (plan.kind === "refuse") return plan.reason;
-  const named = choice === "default" ? `the note style's default (${fam.label[fallback]})` : fam.label[choice];
+  const named = choice === "default" ? `${fam.defaultNoun} (${fam.label[fallback]})` : fam.label[choice];
   if (plan.kind === "noop") return `${fam.name} already ${named}; nothing changed`;
   return `${fam.name}: ${named}`;
 }

@@ -8,6 +8,31 @@
       "title": "Essentials",
       "settings": [
         {
+          "id": "composure-default-style",
+          "title": "Default note style",
+          "kind": "choice",
+          "description": "For notes that name no style. A note's own style always wins.",
+          "default": "composure-default-everyday",
+          "options": [
+            {
+              "label": "Everyday",
+              "value": "composure-default-everyday"
+            },
+            {
+              "label": "Technical",
+              "value": "composure-default-technical"
+            },
+            {
+              "label": "Editorial",
+              "value": "composure-default-editorial"
+            },
+            {
+              "label": "Portfolio",
+              "value": "composure-default-portfolio"
+            }
+          ]
+        },
+        {
           "id": "composure-title",
           "title": "Page title",
           "kind": "choice",
