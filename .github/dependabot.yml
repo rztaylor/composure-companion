@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    # The obsidian package requires exact CodeMirror versions, and Obsidian supplies its own copy at run time.
+    # Update these by hand, with obsidian, to the versions in its peerDependencies.
+    ignore:
+      - dependency-name: "@codemirror/*"
   - package-ecosystem: github-actions
     directory: /
     schedule:
