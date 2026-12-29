@@ -2,6 +2,12 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-29: On the settings page, what a heading holds is indented under it (CCP-53)
+
+- Reported by the owner. Obsidian insets a heading row by the padding of a setting's box (16px), and the fold arrow added 20px, so a group's name stood 36px in while the boxes under it started at 0.
+- Headings now start at the page's edge. A group's settings are indented by the arrow and its gap, so the boxes start in line with the heading's text. The Visibility rules heading lines up with the boxes of its group, and the rules are indented by the same step again.
+- Measured in Obsidian 1.16.2 (macOS), light and dark. Not checked on earlier versions, which draw settings without boxes: there the settings are indented the same way.
+
 ## 2026-12-24: The plugin is checked on Obsidian 1.16.2 (CCP-50)
 
 - Plugin 1.0.2 was run on Obsidian 1.16.2, first beside 1.15.1 on the 1.15.1 installer (Electron 43; with the theme's check, Composure COM-122), then alone on the 1.16.2 installer (Electron 45.3.4) on a copy of the test vault. By then 1.15.1 could no longer be started on this machine, so the second round has no side-by-side comparison.

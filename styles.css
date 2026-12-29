@@ -51,6 +51,11 @@ body.is-mobile .cm-content .embed-actions.composure-companion-actions { opacity:
 
 /* The folding headings of the settings page (src/ui/settings.ts). */
 .composure-companion-group-heading { cursor: pointer; }
+/* Obsidian insets a heading by the padding of a setting's box, so the headings stood further in than the settings
+ * under them (CCP-53). The arrow starts at the page's edge instead, and what a heading holds starts in line with
+ * the heading's text: the settings of a group, and the rules under Visibility rules. */
+.setting-item.composure-companion-group-heading, .composure-companion-group .setting-item-heading { padding-inline-start: 0; }
+.composure-companion-group, .composure-companion-rules { margin-inline-start: calc(var(--icon-s, 16px) + var(--size-2-2, 4px)); }
 .composure-companion-group-heading .setting-item-name { display: flex; align-items: center; gap: var(--size-2-2, 4px); }
 .composure-companion-fold-icon { display: inline-flex; color: var(--icon-color); }
 .composure-companion-group-heading .setting-item-description { padding-inline-start: calc(var(--icon-s, 16px) + var(--size-2-2, 4px)); }
