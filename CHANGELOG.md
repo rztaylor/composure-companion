@@ -4,6 +4,10 @@ Notable user-facing and release changes. Format: [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Fixed
+
+- On the settings page the group headings start at the page's edge and the settings of a group are indented under them. It was the other way round. The visibility rules are indented under their own heading, so they no longer look like a separate group.
+
 ## [1.0.3] - 2026-12-24
 
 ### Changed

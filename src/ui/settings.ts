@@ -2,8 +2,13 @@ import { PluginSettingTab, Setting, setIcon, type App, type DropdownComponent, t
 import { changedPropertySettings, DEFAULT_PROPERTY_SETTINGS, patternProblem, PROPERTY_RULES, RULE_LABEL, type PropertyRule, type PropertyRuleEntry, type PropertySettings } from "../core/properties.ts";
 import { changedTitles, CONTRACT, optionLabel, shownValue, type ContractSetting, type ThemeValues } from "../core/themeSettings.ts";
 
-/** Adds one setting to a group. */
-type AddSetting = (cb: (setting: Setting) => void) => void;
+/** Adds one setting to a group, or to `inside`, a container within the group. */
+type AddSetting = (cb: (setting: Setting) => void, inside?: HTMLElement) => void;
+
+interface SettingsGroup {
+  body: HTMLElement;
+  add: AddSetting;
+}
 
 /**
  * A group of settings that folds: a heading row, then its settings in a container that is hidden while folded.
@@ -17,7 +22,7 @@ function foldingGroup(
   open: boolean,
   summary: { holds: string; changed: string[] },
   onToggle: (open: boolean) => void,
-): AddSetting {
+): SettingsGroup {
   const head = new Setting(containerEl).setName(heading).setHeading();
   const body = containerEl.createDiv({ cls: "composure-companion-group" });
   const icon = createSpan({ cls: "composure-companion-fold-icon" });
@@ -47,7 +52,7 @@ function foldingGroup(
     }
   });
   show(isOpen);
-  return (cb) => cb(new Setting(body));
+  return { body, add: (cb, inside = body) => cb(new Setting(inside)) };
 }
 
 /** Only Essentials is open when the page first opens (owner, CCP-35); the others are folded. */
@@ -105,7 +110,7 @@ export class CompanionSettingTab extends PluginSettingTab {
     // The theme's groups, with the plugin's Properties group after Essentials (owner, CCP-35).
     const values = this.theme.get();
     CONTRACT.sections.forEach((section, i) => {
-      const add = this.group(containerEl, section.id, section.title, {
+      const { add } = this.group(containerEl, section.id, section.title, {
         holds: section.settings.map((x) => x.title).join(", "),
         changed: changedTitles(values, section.settings),
       });
@@ -139,7 +144,7 @@ export class CompanionSettingTab extends PluginSettingTab {
     target?.focus();
   }
 
-  private group(containerEl: HTMLElement, id: string, heading: string, summary: { holds: string; changed: string[] }): AddSetting {
+  private group(containerEl: HTMLElement, id: string, heading: string, summary: { holds: string; changed: string[] }): SettingsGroup {
     const open = this.openGroups.get(id) ?? OPEN_AT_FIRST.has(id);
     return foldingGroup(containerEl, heading, open, summary, (isOpen) => this.openGroups.set(id, isOpen));
   }
@@ -213,7 +218,7 @@ export class CompanionSettingTab extends PluginSettingTab {
     };
 
     const changed = changedPropertySettings(s);
-    const properties = this.group(containerEl, PROPERTIES_GROUP, "Properties", {
+    const { body, add: properties } = this.group(containerEl, PROPERTIES_GROUP, "Properties", {
       holds: "Folded on open, Default visibility, Visibility rules",
       changed: changed.map((k) => ({ foldOnOpen: "Folded on open", defaultRule: "Default visibility", rules: "Visibility rules" })[k]),
     });
@@ -231,13 +236,15 @@ export class CompanionSettingTab extends PluginSettingTab {
         .addDropdown(dropdown(s.defaultRule, (r) => void change({ ...s, defaultRule: r }, true), true));
     });
 
-    const rules = properties;
-    rules((row) => {
+    properties((row) => {
       row
         .setName("Visibility rules")
         .setDesc("The first rule that matches a property decides it; properties no rule matches follow Default visibility. * stands for any characters: Wibble * matches every property starting with Wibble.")
         .setHeading();
     });
+    // The rules sit in a container of their own, indented under their heading (owner, CCP-53).
+    const rulesEl = body.createDiv({ cls: "composure-companion-rules" });
+    const rules = (cb: (row: Setting) => void) => properties(cb, rulesEl);
     const list = s.rules;
     const withList = (next: PropertyRuleEntry[]) => void change({ ...s, rules: next }, true);
     list.forEach((entry, i) => {
