@@ -1,5 +1,5 @@
 import type { Extension } from "@codemirror/state";
-import { MarkdownView, Menu, Notice, Plugin, requireApiVersion, TFile } from "obsidian";
+import { MarkdownView, Menu, Notice, Plugin, requireApiVersion, TFile, type CachedMetadata } from "obsidian";
 import { INSERT_KINDS, INSERT_LABEL } from "./core/insert.ts";
 import { tooltipIn } from "./core/menu.ts";
 import { normalizePropertySettings, type PropertySettings } from "./core/properties.ts";
@@ -292,7 +292,10 @@ export default class ComposureCompanionPlugin extends Plugin {
   }
 
   private setUpProperties(): void {
-    const display = new PropertyDisplay(this.app.workspace, this.propertySettings);
+    const { metadataCache, vault } = this.app;
+    const namesIn = (cache: CachedMetadata | null) => Object.keys(cache?.frontmatter ?? {});
+    const display = new PropertyDisplay(this.app.workspace, this.propertySettings, () => vault.getMarkdownFiles().flatMap((f) => namesIn(metadataCache.getFileCache(f))));
+    this.registerEvent(metadataCache.on("changed", (_file, _data, cache) => display.learnNames(namesIn(cache))));
     this.propertyDisplay = display;
     this.register(() => display.detach());
     // After Obsidian has drawn the note (its Properties editor is filled in after the open event).

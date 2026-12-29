@@ -8,10 +8,10 @@ import {
   normalizePropertySettings,
   propertyStylesheet,
   ruleFor,
-  namedRules,
-  patternProblem,
-  ruleProblem,
-  matchesPattern,
+  completeRules,
+  coveredBy,
+  matchesCondition,
+  needsNames,
   type PropertyRule,
   type PropertyRuleEntry,
   type PropertySettings,
@@ -189,11 +189,11 @@ test("the Properties group names what differs from the defaults", () => {
 });
 
 
-// ---- Patterns and order (CCP-37) --------------------------------------------------------------------
+// ---- Conditions and order (CCP-37) --------------------------------------------------------------------
 
 test("* matches any characters, including none; without it a rule matches the exact name; case is ignored", () => {
-  const yes = (p: string, k: string) => assert.equal(matchesPattern(p, k), true, `${p} ~ ${k}`);
-  const no = (p: string, k: string) => assert.equal(matchesPattern(p, k), false, `${p} !~ ${k}`);
+  const yes = (p: string, k: string) => assert.equal(matchesCondition(p, k), true, `${p} ~ ${k}`);
+  const no = (p: string, k: string) => assert.equal(matchesCondition(p, k), false, `${p} !~ ${k}`);
   yes("status", "Status");
   no("status", "status2");
   yes("Wibble *", "wibble size");
@@ -208,17 +208,18 @@ test("* matches any characters, including none; without it a rule matches the ex
   no("a*z", "a to y");
   yes("*", "anything");
   yes("**", "anything");
-});
-
-test("a pattern CSS cannot match exactly is refused with a reason", () => {
-  assert.equal(patternProblem("Wibble *"), null);
-  assert.equal(patternProblem("*draft*"), null);
-  assert.equal(patternProblem("a*z"), null);
-  assert.match(patternProblem("a*b*c") ?? "", /\*/);
-  assert.match(patternProblem("*a*b") ?? "", /\*/);
-  // A prefix and suffix that could overlap would match too short a name ("aba" for "ab*ba").
-  assert.match(patternProblem("ab*ba") ?? "", /overlap|share/i);
-  assert.match(patternProblem("  ") ?? "", /name/i);
+  no("  ", "");
+  // Any number of *, with the parts in order and none sharing letters (CCP-56).
+  yes("a*b*c", "a to b to c");
+  yes("a*b*c", "abc");
+  no("a*b*c", "a to c");
+  yes("*start*date*", "The start of a date");
+  no("*start*date*", "date of start");
+  no("ab*ba", "aba");
+  yes("ab*ba", "abba");
+  no("Wibble*b*date", "Wibble date");
+  yes("Wibble*b*date", "Wibble big date");
+  no("*aa*aa*", "aaa");
 });
 
 test("the first matching rule decides; later rules leave its properties alone", () => {
@@ -247,30 +248,48 @@ test("each pattern becomes the attribute selectors that match it exactly", () =>
   assert.ok(out('say "hi" \\ *').includes(`[data-property-key^="say \\"hi\\" \\\\ " i]`), out('say "hi" \\ *'));
 });
 
-test("a rule CSS cannot match is left out of the stylesheet rather than matching something else", () => {
-  const out = propertyStylesheet(settings({ rules: [{ name: "a*b*c", rule: "never" }] }));
-  assert.doesNotMatch(out, /\[data-property-key[^\]]*"a/);
+test("a condition CSS cannot test is matched against the vault's property names", () => {
+  const names = ["A big cat", "a cat", "Abc", "abc", 'a "b" c', "tags"];
+  const s = (name: string) => settings({ rules: [{ name, rule: "never" }, { name: "a cat", rule: "always" }] });
+  for (const c of ["a*b*c", "*a*b*", "ab*ba", "a * b * c"]) assert.equal(needsNames(s(c)), true, c);
+  for (const c of ["status", "a*", "*a", "a*z", "*a*", "*", "**a**", "", " "]) assert.equal(needsNames(s(c)), false, c);
+  const out = propertyStylesheet(s("a*b*c"), names);
+  assert.ok(out.includes(`.metadata-property:is([data-property-key="a \\"b\\" c" i], [data-property-key="abc" i]):not([data-property-key=""])`), out);
+  assert.ok(out.includes(`[data-property-key="a cat" i]:not(:is([data-property-key="a \\"b\\" c" i], [data-property-key="abc" i]))`), "a rule below leaves them alone");
+  // No such property in the vault: the rule adds nothing, and the others work.
+  const none = propertyStylesheet(s("a*b*c"), ["tags"]);
+  assert.doesNotMatch(none, /:is\(\)|:not\(\)/);
+  assert.equal(none, propertyStylesheet(settings({ rules: [{ name: "a cat", rule: "always" }] })));
 });
 
-// The rules are edited in place (CCP-56), so a list can hold a rule that does nothing: each says why.
-test("a rule says why it does nothing: no name, a pattern that cannot be matched, a name an earlier rule has", () => {
-  const rules: PropertyRuleEntry[] = [
-    { name: "status", rule: "always" },
-    { name: "  ", rule: "always" },
-    { name: "a*b*c", rule: "never" },
-    { name: " Status ", rule: "never" },
-    { name: "Wibble *", rule: "never" },
-    { name: "wibble **", rule: "always" },
-  ];
-  const said = rules.map((_, i) => ruleProblem(rules, i));
-  assert.equal(said[0], null, "the first of two equal names is the one that works");
-  assert.match(said[1] ?? "", /name/);
-  assert.equal(said[2], patternProblem("a*b*c"));
-  assert.match(said[3] ?? "", /rule above/);
-  assert.equal(said[4], null);
-  assert.match(said[5] ?? "", /rule above/, "repeated * count as one");
+// The rules are edited in place (CCP-56), so a list can hold a rule that never applies.
+test("a rule that one above it covers never applies: the same condition, or a broader one", () => {
+  const above = (...names: string[]) => coveredBy(names.map((name) => ({ name, rule: "always" }) as PropertyRuleEntry), names.length - 1);
+  assert.equal(above("tags", "status", " Status "), 1);
+  assert.equal(above("Wibble *", "wibble **"), 0, "repeated * count as one");
+  assert.equal(above("tags", "Wibble *", "Wibble date"), 1);
+  assert.equal(above("*b*", "a*b*c"), 0);
+  assert.equal(above("*", "a*"), 0);
+  assert.equal(above("Wibble date", "Wibble *"), null, "the narrower rule first is how it is meant to be used");
+  assert.equal(above("a*c", "a*"), null);
+  assert.equal(above("a", "a*"), null);
+  assert.equal(above("", "status"), null);
+  assert.equal(above("*", " "), null, "a rule being added has nothing to say yet");
+  assert.equal(above("status"), null);
 });
 
-test("rules without a name are not kept, and names lose the space around them", () => {
-  assert.deepEqual(namedRules([{ name: "", rule: "always" }, { name: " status ", rule: "never" }, { name: "  ", rule: "never" }]), [{ name: "status", rule: "never" }]);
+test("whatever a covered rule matches, the rule above it matches", () => {
+  const conditions = ["a", "a*", "*a", "a*b", "*a*", "*ab*", "ab*ba", "a*b*a", "*a*b*", "*", "aba", "b*"];
+  const names = [""];
+  for (let n = 0; n < 5; n++) names.push(...names.filter((x) => x.length === n).flatMap((x) => ["a", "b", "c"].map((c) => x + c)));
+  for (const p of conditions) {
+    for (const q of conditions) {
+      if (coveredBy([{ name: p, rule: "never" }, { name: q, rule: "always" }], 1) === null) continue;
+      for (const k of names) if (matchesCondition(q, k)) assert.ok(matchesCondition(p, k), `${p} covers ${q}: ${k}`);
+    }
+  }
+});
+
+test("rules without a condition are not kept, and conditions lose the space around them", () => {
+  assert.deepEqual(completeRules([{ name: "", rule: "always" }, { name: " status ", rule: "never" }, { name: "  ", rule: "never" }]), [{ name: "status", rule: "never" }]);
 });
