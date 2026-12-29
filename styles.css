@@ -63,7 +63,7 @@ body.is-mobile .cm-content .embed-actions.composure-companion-actions { opacity:
 .composure-companion-group-heading:focus-visible { box-shadow: 0 0 0 2px var(--background-modifier-border-focus); border-radius: var(--radius-s); }
 
 /* The visibility rules (src/ui/settings.ts): the add button beside the heading's text; a rule's condition fills
- * the row. A rule that never applies is muted, with an icon in its box that says why, but not while it is being typed. */
+ * the row. A rule that repeats a condition is muted, with an icon in its box that says why, but not while it is being typed. */
 .composure-companion-rules-heading .setting-item-name { display: flex; align-items: center; gap: var(--size-2-2, 4px); }
 .composure-companion-rule { flex-wrap: wrap; }
 .composure-companion-rule .setting-item-control { flex: 1 1 100%; justify-content: flex-start; }
