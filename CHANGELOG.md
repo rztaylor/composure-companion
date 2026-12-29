@@ -13,7 +13,7 @@ Notable user-facing and release changes. Format: [Keep a Changelog](https://keep
 
 - Visibility rules are edited where they stand. Every rule's condition is a text box, and a + button beside the Visibility rules heading adds an empty rule at the end, ready to type in; the separate "Add a rule" row is gone. A rule left without a condition is not kept.
 - A visibility rule's condition can have any number of `*` (`project*due*`). Before, one `*`, or one at each end, was the limit.
-- The most specific visibility rule wins, wherever it stands: `Wibble *` as Never shown with `Wibble date` as Always shown hides every Wibble property except the date. Before, the first matching rule in the list won. **Move up** and **Move down** are gone, as the order no longer matters. A list with its specific rules above its broader ones works as before; if two patterns match the same property, a different one may win now.
+- The most specific visibility rule wins, wherever it stands: `project*` as Never shown with `project-status` as Always shown hides every project property except the status. Before, the first matching rule in the list won. **Move up** and **Move down** are gone, as the order no longer matters. A list with its specific rules above its broader ones works as before; if two patterns match the same property, a different one may win now.
 - A rule with the same condition as one above it has a warning icon in its box.
 
 ### Fixed
