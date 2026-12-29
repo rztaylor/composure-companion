@@ -40,6 +40,8 @@ A featured quote, a credited quotation, a bare callout or a captioned image, fro
 
 Row numbers, stripes, gridlines, aligned figures, small text and more. Flip a switch and the note behind the panel changes at once, so you choose by looking. Nothing is written until you press **Done**, and **Cancel** puts the note back exactly as it was.
 
+Want every technical note to have gridlines and stripes? Switch them on once for that style on the settings page.
+
 ![The Tables and embeds panel beside a note, with Row numbers and Stripes switched on and the note's table already showing both](https://raw.githubusercontent.com/rztaylor/composure-companion/main/docs/media/guide/tables-dark.jpg)
 
 ## The whole theme on one page

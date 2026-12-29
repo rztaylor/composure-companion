@@ -8,9 +8,12 @@ Notable user-facing and release changes. Format: [Keep a Changelog](https://keep
 
 - **Default note style**, the first setting in Essentials: Everyday, Technical, Editorial or Portfolio for every note that names no style. Nothing is written to notes, and a note's own style still wins. Under a default other than Everyday, choosing Everyday for a note writes `composure-everyday`, and the Style button's tooltip marks a note that follows the default ("Style: Technical (default)"). It needs a Composure theme later than 1.0.1.
 - The command **Use the default note style** removes a note's style class, so that it follows the default.
+- **Tables and embeds**, a new group on the settings page: choose a note style, then switch on row numbers, stripes, gridlines, aligned figures, small text, no wrapping, centred tables (Technical) or seamless embeds for every note of that style. Nothing is written to notes. It needs a Composure theme later than 1.0.1.
+- The Tables and embeds panel on a note starts from what the note really has, the settings included, and can switch any of it off for that note alone. It then writes `composure-table-plain` or `composure-embed-framed`, which the class check knows too.
 
 ### Changed
 
+- **Seamless embedded notes** has moved from Page elements to Tables and embeds and is set per note style. If you had it on, it is on for all four.
 - Visibility rules are edited where they stand. Every rule's condition is a text box, and a + button beside the Visibility rules heading adds an empty rule at the end, ready to type in; the separate "Add a rule" row is gone. A rule left without a condition is not kept.
 - A visibility rule's condition can have any number of `*` (`project*due*`). Before, one `*`, or one at each end, was the limit.
 - The most specific visibility rule wins, wherever it stands: `project*` as Never shown with `project-status` as Always shown hides every project property except the status. Before, the first matching rule in the list won. **Move up** and **Move down** are gone, as the order no longer matters. A list with its specific rules above its broader ones works as before; if two patterns match the same property, a different one may win now.

@@ -2,13 +2,13 @@
 // conflict, and planning their repair. Pure logic, like presets.ts: no Obsidian, DOM or file access.
 
 import { describeIn, parseCssClasses, PRESENTATION, PROPERTIES, WIDTH, type Family } from "./presets.ts";
-import { TOGGLE_CLASS, TOGGLES } from "./toggles.ts";
+import { OPT_OUT_CLASS, TOGGLE_CLASS, TOGGLES } from "./toggles.ts";
 
 /** The families of which a note carries at most one class; the table and embed classes combine freely. */
 const FAMILIES: ReadonlyArray<Family<string>> = [PRESENTATION, WIDTH, PROPERTIES];
 
 /** Every class the theme reads on a note. */
-export const NOTE_CLASSES: readonly string[] = [...FAMILIES.flatMap((f) => [...f.owned]), ...TOGGLES.map((t) => TOGGLE_CLASS[t])];
+export const NOTE_CLASSES: readonly string[] = [...FAMILIES.flatMap((f) => [...f.owned]), ...TOGGLES.map((t) => TOGGLE_CLASS[t]), ...Object.values(OPT_OUT_CLASS)];
 const KNOWN: ReadonlySet<string> = new Set(NOTE_CLASSES);
 
 /** Names people write from the menus' labels, too far from the class for the spelling test. */

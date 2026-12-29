@@ -6,6 +6,7 @@ import { normalizePropertySettings, type PropertySettings } from "./core/propert
 import { PRESENTATION_BY_DEFAULT, PROPERTIES, WIDTH, type Family, type Preset, type PropertiesLayout, type Width } from "./core/presets.ts";
 import { defaultStyleOf, normalizeThemeValues, settingById, withValue, type ContractSetting, type ThemeValues } from "./core/themeSettings.ts";
 import { shouldAskTitle, TITLE_SETTING } from "./core/titleQuestion.ts";
+import { vaultOf } from "./core/toggles.ts";
 import { readWidthDefault } from "./ui/env.ts";
 import { addBlockItems, addImageItems, BlockOptionsModal, optionsAt } from "./ui/blocks.ts";
 import { livePreviewButtons } from "./ui/blockButtons.ts";
@@ -430,7 +431,8 @@ export default class ComposureCompanionPlugin extends Plugin {
 
   /** The tables and embeds panel for `file`, previewed on `view`. */
   private openPanel(view: MarkdownView, file: TFile): void {
-    new TogglePanel(this.app, view, file, (f, wanted) => void togglesAndNotify(this.app, f, wanted)).open();
+    const vault = vaultOf(this.themeValues);
+    new TogglePanel(this.app, view, file, vault, (f, wanted) => void togglesAndNotify(this.app, f, wanted, vault)).open();
   }
 
   /** Open both families' choices for `file` (the Choose command). The file is captured here. */

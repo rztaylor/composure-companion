@@ -1,4 +1,4 @@
-import { PRESETS, type Preset } from "./presets.ts";
+import { PRESENTATION, PRESETS, type Preset } from "./presets.ts";
 import CONTRACT_JSON from "./settings-contract.json" with { type: "json" };
 
 /**
@@ -9,7 +9,7 @@ import CONTRACT_JSON from "./settings-contract.json" with { type: "json" };
  */
 
 /** The contract version this plugin understands. */
-export const CONTRACT_VERSION = 1;
+export const CONTRACT_VERSION = 2;
 
 export type Mode = "light" | "dark";
 
@@ -34,6 +34,11 @@ export interface ToggleSetting extends Base {
   class: string;
   default: false;
 }
+/** A switch for each note style named in `classes`; each style's class is on body while its switch is on. */
+export interface StyleToggleSetting extends Base {
+  kind: "style-toggle";
+  classes: Partial<Record<Preset, string>>;
+}
 export interface VariableChoiceSetting extends Base {
   kind: "variable-choice";
   variable: string;
@@ -50,7 +55,7 @@ export interface InfoSetting extends Base {
   description: string;
 }
 
-export type ContractSetting = ChoiceSetting | ToggleSetting | VariableChoiceSetting | ThemedColourSetting | InfoSetting;
+export type ContractSetting = ChoiceSetting | ToggleSetting | StyleToggleSetting | VariableChoiceSetting | ThemedColourSetting | InfoSetting;
 
 export interface ContractSection {
   id: string;
@@ -66,12 +71,13 @@ export interface Contract {
 
 /** A colour per mode; a mode left out uses the theme's default. */
 export type ColourValue = { light?: string; dark?: string };
-export type ThemeValue = string | boolean | ColourValue;
+/** A style toggle's value is the note styles it is on for. */
+export type ThemeValue = string | boolean | ColourValue | Preset[];
 /** Stored values by setting id. Only settings changed from their default are present. */
 export type ThemeValues = Record<string, ThemeValue>;
 
 const HEX = /^#[0-9a-f]{6}$/i;
-const KINDS = new Set(["choice", "toggle", "variable-choice", "themed-colour", "info"]);
+const KINDS = new Set(["choice", "toggle", "style-toggle", "variable-choice", "themed-colour", "info"]);
 
 /**
  * Checks the contract's shape and returns it typed. Throws on anything this plugin would apply wrongly:
@@ -107,6 +113,15 @@ export function parseContract(raw: unknown): Contract {
           if (!s.class?.startsWith("composure-")) fail(`${id}: class ${String(s.class)}`);
           if (s.default !== false) fail(`${id}: a toggle must default to off`);
           break;
+        case "style-toggle": {
+          const styles = Object.entries(s.classes ?? {});
+          if (styles.length === 0) fail(`${id}: no note styles`);
+          for (const [style, cls] of styles) {
+            if (!(PRESETS as readonly string[]).includes(style)) fail(`${id}: note style ${style}`);
+            if (!cls.startsWith("composure-")) fail(`${id}: class ${cls}`);
+          }
+          break;
+        }
         case "themed-colour":
           if (!s.variable.startsWith("--composure-user-")) fail(`${id}: variable ${s.variable}`);
           if (!HEX.test(s.default?.light ?? "") || !HEX.test(s.default?.dark ?? "")) fail(`${id}: default colours`);
@@ -135,6 +150,10 @@ export function storedValue(setting: ContractSetting, value: unknown): ThemeValu
       return typeof value === "string" && value !== setting.default && setting.options.some((o) => o.value === value) ? value : undefined;
     case "toggle":
       return value === true ? true : undefined;
+    case "style-toggle": {
+      const on = Array.isArray(value) ? PRESETS.filter((p) => setting.classes[p] !== undefined && value.includes(p)) : [];
+      return on.length > 0 ? on : undefined;
+    }
     case "themed-colour": {
       if (!value || typeof value !== "object") return undefined;
       const v = value as Record<string, unknown>;
@@ -150,6 +169,8 @@ export function storedValue(setting: ContractSetting, value: unknown): ThemeValu
   }
 }
 
+const SEAMLESS_SETTING = "composure-style-embed-seamless";
+
 /** Stored values read from `data.json`: unknown ids, invalid values and defaults are dropped. */
 export function normalizeThemeValues(raw: unknown, contract: Contract = CONTRACT): ThemeValues {
   const out: ThemeValues = {};
@@ -158,6 +179,12 @@ export function normalizeThemeValues(raw: unknown, contract: Contract = CONTRACT
   for (const s of allSettings(contract)) {
     const v = storedValue(s, r[s.id]);
     if (v !== undefined) out[s.id] = v;
+  }
+  // Seamless embedded notes was one switch for the whole vault in contract 1: on there is on for every note style.
+  const seamless = allSettings(contract).find((s) => s.id === SEAMLESS_SETTING);
+  if (seamless && r["composure-embed-seamless"] === true && !(SEAMLESS_SETTING in r)) {
+    const v = storedValue(seamless, PRESETS);
+    if (v !== undefined) out[SEAMLESS_SETTING] = v;
   }
   return out;
 }
@@ -174,6 +201,7 @@ export function withValue(values: ThemeValues, setting: ContractSetting, value: 
 /** The value shown in the control: the stored value, or the default. */
 export function shownValue(values: ThemeValues, setting: ChoiceSetting | VariableChoiceSetting): string;
 export function shownValue(values: ThemeValues, setting: ToggleSetting): boolean;
+export function shownValue(values: ThemeValues, setting: StyleToggleSetting): Preset[];
 export function shownValue(values: ThemeValues, setting: ThemedColourSetting): { light: string; dark: string };
 export function shownValue(values: ThemeValues, setting: ContractSetting): unknown {
   const v = values[setting.id];
@@ -183,8 +211,10 @@ export function shownValue(values: ThemeValues, setting: ContractSetting): unkno
       return typeof v === "string" ? v : setting.default;
     case "toggle":
       return v === true;
+    case "style-toggle":
+      return Array.isArray(v) ? v : [];
     case "themed-colour": {
-      const c: ColourValue = v && typeof v === "object" ? v : {};
+      const c: ColourValue = v && typeof v === "object" && !Array.isArray(v) ? v : {};
       return { light: c.light ?? setting.default.light, dark: c.dark ?? setting.default.dark };
     }
     case "info":
@@ -214,6 +244,9 @@ export function bodyState(values: ThemeValues, mode: Mode, contract: Contract = 
         break;
       case "toggle":
         classes.push(s.class);
+        break;
+      case "style-toggle":
+        for (const style of v as Preset[]) classes.push(s.classes[style]!);
         break;
       case "variable-choice":
         variables[s.variable] = v as string;
@@ -258,6 +291,7 @@ export function contractNames(contract: Contract = CONTRACT): { classes: Set<str
   for (const s of allSettings(contract)) {
     if (s.kind === "choice") for (const o of s.options) classes.add(o.value);
     if (s.kind === "toggle") classes.add(s.class);
+    if (s.kind === "style-toggle") for (const c of Object.values(s.classes)) classes.add(c);
     if (s.kind === "variable-choice" || s.kind === "themed-colour") variables.add(s.variable);
   }
   return { classes, variables };
@@ -286,7 +320,9 @@ export function optionLabel(setting: ChoiceSetting | VariableChoiceSetting, opti
   return option.label.endsWith(")") ? `${option.label.slice(0, -1)}, default)` : `${option.label} (default)`;
 }
 
-/** The titles of the settings in `settings` that differ from their defaults, in order. */
+/** The titles of the settings in `settings` that differ from their defaults, in order: "Gridlines (Technical, Editorial)" for a style toggle. */
 export function changedTitles(values: ThemeValues, settings: readonly ContractSetting[]): string[] {
-  return settings.filter((s) => values[s.id] !== undefined).map((s) => s.title);
+  return settings
+    .filter((s) => values[s.id] !== undefined)
+    .map((s) => (s.kind === "style-toggle" ? `${s.title} (${shownValue(values, s).map((p) => PRESENTATION.label[p]).join(", ")})` : s.title));
 }
