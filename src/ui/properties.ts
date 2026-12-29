@@ -1,5 +1,5 @@
 import { MarkdownView, type Workspace } from "obsidian";
-import { propertyStylesheet, type PropertySettings } from "../core/properties.ts";
+import { needsNames, propertyStylesheet, type PropertySettings } from "../core/properties.ts";
 
 export const SHOW_ALL_CLASS = "composure-properties-show-all";
 const SWITCH_CLASS = "composure-properties-switch";
@@ -53,6 +53,8 @@ export class PropertyDisplay {
    * and puts the same element back later, so on unload a query would miss its switch (CCP-42).
    */
   private readonly decorated = new WeakMap<MarkdownView, Set<HTMLElement>>();
+  /** The vault's property names, kept only while a rule needs them. */
+  private names: Set<string> | null = null;
   private on = false;
   private all = false;
   private unhook: (() => void) | null = null;
@@ -60,14 +62,32 @@ export class PropertyDisplay {
   constructor(
     private readonly workspace: Workspace,
     private settings: PropertySettings,
+    private readonly vaultNames: () => Iterable<string>,
   ) {}
 
   update(settings: PropertySettings): void {
     this.settings = settings;
     this.on = true;
-    const css = propertyStylesheet(settings);
-    this.sheets.forEach((sheet) => sheet?.replaceSync(css));
+    this.names = needsNames(settings) ? (this.names ?? new Set(this.vaultNames())) : null;
+    this.restyle();
     this.refresh();
+  }
+
+  /** Property names just read from a note: a new one may match a condition that CSS cannot test. */
+  learnNames(names: readonly string[]): void {
+    const known = this.names;
+    if (!known || names.every((n) => known.has(n))) return;
+    names.forEach((n) => known.add(n));
+    this.restyle();
+  }
+
+  private stylesheet(): string {
+    return propertyStylesheet(this.settings, [...(this.names ?? [])]);
+  }
+
+  private restyle(): void {
+    const css = this.stylesheet();
+    this.sheets.forEach((sheet) => sheet?.replaceSync(css));
   }
 
   get showAll(): boolean {
@@ -87,7 +107,7 @@ export class PropertyDisplay {
       const { doc } = containerEl;
       if (this.sheets.has(doc)) continue;
       const sheet = newSheet(doc);
-      sheet?.replaceSync(propertyStylesheet(this.settings));
+      sheet?.replaceSync(this.stylesheet());
       if (sheet) doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
       this.sheets.set(doc, sheet);
       doc.body.toggleClass(SHOW_ALL_CLASS, this.all);

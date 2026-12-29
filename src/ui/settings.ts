@@ -1,5 +1,5 @@
-import { ExtraButtonComponent, PluginSettingTab, Setting, setIcon, type App, type DropdownComponent, type Plugin } from "obsidian";
-import { changedPropertySettings, DEFAULT_PROPERTY_SETTINGS, namedRules, PROPERTY_RULES, RULE_LABEL, ruleProblem, type PropertyRule, type PropertyRuleEntry, type PropertySettings } from "../core/properties.ts";
+import { ExtraButtonComponent, PluginSettingTab, Setting, setIcon, TextComponent, type App, type DropdownComponent, type Plugin } from "obsidian";
+import { changedPropertySettings, DEFAULT_PROPERTY_SETTINGS, completeRules, coveredBy, PROPERTY_RULES, RULE_LABEL, type PropertyRule, type PropertyRuleEntry, type PropertySettings } from "../core/properties.ts";
 import { changedTitles, CONTRACT, optionLabel, shownValue, type ContractSetting, type ThemeValues } from "../core/themeSettings.ts";
 
 /** Adds one setting to a group, or to `inside`, a container within the group. */
@@ -62,8 +62,8 @@ function foldingGroup(
 }
 
 /** An icon button with a tooltip. The click handler returns nothing: one that returned a Setting froze Obsidian 1.15.1 (CCP-37). */
-function iconButton(parent: HTMLElement, icon: string, tooltip: string, onClick: () => void, disabled = false): void {
-  new ExtraButtonComponent(parent)
+function iconButton(parent: HTMLElement, icon: string, tooltip: string, onClick: () => void, disabled = false): ExtraButtonComponent {
+  return new ExtraButtonComponent(parent)
     .setIcon(icon)
     .setTooltip(tooltip)
     .setDisabled(disabled)
@@ -271,11 +271,11 @@ export class CompanionSettingTab extends PluginSettingTab {
     save: (rules: PropertyRuleEntry[], redraw?: boolean) => Promise<void>,
   ): void {
     const list = (this.rules ??= this.get().rules.map((e) => ({ ...e })));
-    const store = (redraw = false) => void save(namedRules(list), redraw);
+    const store = (redraw = false) => void save(completeRules(list), redraw);
     add((row) => {
       row
         .setName("Visibility rules")
-        .setDesc("The first rule that matches a property decides it; properties no rule matches follow Default visibility. * stands for any characters: Wibble * matches every property starting with Wibble.")
+        .setDesc("Each rule has a condition, a property name in which * stands for any characters: Wibble * matches every property starting with Wibble. The first rule that matches a property decides it; the others follow Default visibility.")
         .setHeading();
       row.settingEl.addClass("composure-companion-rules-heading");
       iconButton(row.nameEl, "plus", "Add a rule", () => {
@@ -288,26 +288,30 @@ export class CompanionSettingTab extends PluginSettingTab {
 
     // In a container of their own, indented under their heading (owner, CCP-53).
     const rulesEl = groupEl.createDiv({ cls: "composure-companion-rules" });
-    /** Says in each row what is wrong with its rule. Run while typing, so it must not draw the rows again. */
+    /** Marks each rule that never decides anything. Run while typing, so it must not draw the rows again. */
     const checks: (() => void)[] = [];
     const checkAll = () => checks.forEach((check) => check());
     list.forEach((entry, i) => {
       add((row) => {
         row.settingEl.addClass("composure-companion-rule");
-        row.addText((t) => {
-          t.setPlaceholder("status or Wibble *").setValue(entry.name);
-          t.inputEl.setAttr("aria-label", `Property name or pattern of rule ${i + 1}`);
-          t.onChange((v) => {
-            entry.name = v;
-            checkAll();
-            store();
-          });
-          checks.push(() => {
-            const problem = ruleProblem(list, i);
-            row.setDesc(problem && entry.name.trim() ? `Not applied. ${problem}` : problem ?? "");
-            row.infoEl.toggle(problem !== null);
-            t.inputEl.setAttr("aria-invalid", String(problem !== null));
-          });
+        const box = row.controlEl.createDiv({ cls: "composure-companion-condition" });
+        const text = new TextComponent(box).setPlaceholder("status or Wibble *").setValue(entry.name);
+        text.inputEl.setAttr("aria-label", `Condition of rule ${i + 1}`);
+        text.onChange((v) => {
+          entry.name = v;
+          checkAll();
+          store();
+        });
+        // Inside the box, so nothing moves; styles.css leaves it out while the condition is being typed.
+        const unused = iconButton(box, "alert-triangle", "", () => {
+          const above = this.containerEl.querySelectorAll<HTMLInputElement>(".composure-companion-condition input")[coveredBy(list, i) ?? i];
+          above.focus();
+          above.select();
+        });
+        checks.push(() => {
+          const above = coveredBy(list, i);
+          box.toggleClass("is-unused", above !== null);
+          if (above !== null) unused.setTooltip(`Never used. “${list[above].name.trim()}” above it matches the same properties first.`);
         });
         row.addDropdown((d) => {
           dropdown(entry.rule, (r) => {

@@ -62,12 +62,15 @@ body.is-mobile .cm-content .embed-actions.composure-companion-actions { opacity:
 .composure-companion-fold-icon .svg-icon { width: var(--icon-s, 16px); height: var(--icon-s, 16px); }
 .composure-companion-group-heading:focus-visible { box-shadow: 0 0 0 2px var(--background-modifier-border-focus); border-radius: var(--radius-s); }
 
-/* The visibility rules (src/ui/settings.ts): the add button beside the heading's text; a rule's name fills the row,
- * and what is wrong with the rule goes on a line below. */
+/* The visibility rules (src/ui/settings.ts): the add button beside the heading's text; a rule's condition fills
+ * the row. A rule that never applies is muted, with an icon in its box that says why, but not while it is being typed. */
 .composure-companion-rules-heading .setting-item-name { display: flex; align-items: center; gap: var(--size-2-2, 4px); }
 .composure-companion-rule { flex-wrap: wrap; }
 .composure-companion-rule .setting-item-control { flex: 1 1 100%; justify-content: flex-start; }
-.composure-companion-rule .setting-item-control input[type="text"] { flex: 1 1 8em; width: auto; min-width: 0; }
+.composure-companion-rule .setting-item-info { display: none; }
+.composure-companion-condition { position: relative; flex: 1 1 8em; min-width: 0; }
+.composure-companion-condition input[type="text"] { width: 100%; }
+.composure-companion-condition .clickable-icon { display: none; position: absolute; inset-block: 0; inset-inline-end: var(--size-2-1, 2px); margin-block: auto; height: fit-content; color: var(--text-warning); }
+.composure-companion-condition.is-unused input[type="text"]:not(:focus) { color: var(--text-muted); padding-inline-end: calc(var(--icon-s, 16px) + var(--size-4-4, 16px)); }
+.composure-companion-condition.is-unused input[type="text"]:not(:focus) + .clickable-icon { display: flex; }
 .composure-companion-rule .setting-item-control select { flex: none; width: 12.5em; text-align: start; text-align-last: start; }
-.composure-companion-rule .setting-item-info { order: 1; flex: 1 1 100%; margin-inline-end: 0; }
-.composure-companion-rule .setting-item-description { padding-top: 0; }
