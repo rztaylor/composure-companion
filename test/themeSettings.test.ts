@@ -15,6 +15,7 @@ import { DEFAULT_STYLE_SETTING, defaultStyleOf,
   shownValue,
   withValue,
   type ChoiceSetting,
+  type StyleToggleSetting,
   type ThemedColourSetting,
   type ThemeValues,
   type VariableChoiceSetting,
@@ -51,7 +52,7 @@ test("every setting at its default adds no class or variable", () => {
   for (const s of allSettings(CONTRACT)) {
     if (s.kind === "choice" || s.kind === "variable-choice") values = withValue(values, s, s.default);
     if (s.kind === "toggle") values = withValue(values, s, false);
-    if (s.kind === "style-toggle") values = withValue(values, s, []);
+    if (s.kind === "style-toggle") values = withValue(values, s, s.default ?? []);
     if (s.kind === "themed-colour") values = withValue(values, s, { light: s.default.light.toUpperCase(), dark: s.default.dark });
   }
   assert.deepEqual(values, {});
@@ -173,11 +174,20 @@ test("a style toggle keeps the note styles it is on for, each with its own class
   const centre = settingById("composure-style-table-center");
   let values = withValue({}, grid, ["editorial", "technical", "bogus", "technical"]);
   assert.deepEqual(values, { "composure-style-table-grid": ["technical", "editorial"] });
-  values = withValue(values, centre, ["technical", "portfolio"]);
-  assert.deepEqual(values["composure-style-table-center"], ["technical"], "only a style the theme offers it for");
+  values = withValue(values, centre, ["technical", "everyday", "editorial", "portfolio"]);
+  assert.deepEqual(values["composure-style-table-center"], [...PRESETS]);
   assert.deepEqual(bodyState(values, "light").classes, ["composure-technical-table-grid", "composure-editorial-table-grid", "composure-technical-table-center"]);
   assert.deepEqual(changedTitles(values, [grid, centre]), ["Gridlines (Technical, Editorial)", "Centred (Technical)"]);
-  assert.deepEqual(withValue(values, grid, []), { "composure-style-table-center": ["technical"] });
+  assert.deepEqual(withValue(values, grid, []), { "composure-style-table-center": [...PRESETS] });
+  // On by default in three styles: off everywhere is a choice, and each such style's class switches it off.
+  values = withValue({}, centre, []);
+  assert.deepEqual(values, { "composure-style-table-center": [] });
+  assert.deepEqual(normalizeThemeValues(values), values);
+  assert.deepEqual(shownValue({}, centre as StyleToggleSetting), ["everyday", "editorial", "portfolio"]);
+  assert.deepEqual(shownValue(values, centre as StyleToggleSetting), []);
+  assert.deepEqual(bodyState(values, "light").classes, ["composure-everyday-table-left", "composure-editorial-table-left", "composure-portfolio-table-left"]);
+  assert.deepEqual(changedTitles(values, [centre]), ["Centred (Everyday, Editorial, Portfolio)"]);
+  assert.deepEqual(withValue(values, centre, ["portfolio", "editorial", "everyday"]), {}, "back at the default nothing is stored");
   assert.deepEqual(normalizeThemeValues({ "composure-style-table-grid": true, "composure-style-table-small": "technical" }), {});
 });
 
@@ -232,7 +242,7 @@ test("a group names the settings changed in it, in order", () => {
 test("the contract's groups are the owner's arrangement (CCP-35)", () => {
   assert.deepEqual(CONTRACT.sections.map((s) => [s.title, s.settings.map((x) => x.title)]), [
     ["Essentials", ["Default note style", "Page title", "Properties display", "Light palette", "Dark palette"]],
-    ["Tables and embeds", ["Row numbers", "Stripes", "Gridlines", "Aligned figures", "Small text", "No wrapping", "Centred", "Seamless embeds"]],
+    ["Tables and embeds", ["Row numbers", "Stripes", "Gridlines", "Aligned figures", "Small text", "No wrapping", "Centred", "Wide tables", "Seamless embeds"]],
     ["Page elements", ["Monochrome callouts", "Diagram alignment"]],
     ["Fonts and text", ["Sans-serif", "Serif", "Text width", "Line spacing"]],
     ["Colours", ["Light background contrast", "Dark background contrast", "Link colour"]],

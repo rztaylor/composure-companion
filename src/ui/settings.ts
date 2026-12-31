@@ -1,7 +1,7 @@
 import { ExtraButtonComponent, PluginSettingTab, Setting, setIcon, TextComponent, type App, type DropdownComponent, type Plugin } from "obsidian";
 import { changedPropertySettings, DEFAULT_PROPERTY_SETTINGS, completeRules, sameAs, PROPERTY_RULES, RULE_LABEL, type PropertyRule, type PropertyRuleEntry, type PropertySettings } from "../core/properties.ts";
 import { PRESENTATION, PRESETS, type Preset } from "../core/presets.ts";
-import { changedTitles, CONTRACT, defaultStyleOf, optionLabel, shownValue, type ContractSection, type ContractSetting, type ThemeValues } from "../core/themeSettings.ts";
+import { changedCount, changedTitles, CONTRACT, defaultStyleOf, optionLabel, shownValue, type ContractSection, type ContractSetting, type ThemeValues } from "../core/themeSettings.ts";
 
 /** Adds one setting to a group, or to `inside`, a container within the group. */
 type AddSetting = (cb: (setting: Setting) => void, inside?: HTMLElement) => void;
@@ -195,8 +195,8 @@ export class CompanionSettingTab extends PluginSettingTab {
         .setDesc("Each note style has its own settings here, and they apply to every note of that style.")
         .addDropdown((d) => {
           for (const p of PRESETS) {
-            const on = toggles.filter((s) => shownValue(values, s).includes(p)).length;
-            d.addOption(p, on > 0 ? `${PRESENTATION.label[p]} (${on} on)` : PRESENTATION.label[p]);
+            const changed = changedCount(values, toggles, p);
+            d.addOption(p, changed > 0 ? `${PRESENTATION.label[p]} (${changed} changed)` : PRESENTATION.label[p]);
           }
           d.setValue(style).onChange((v) => {
             this.shownStyle = v as Preset;

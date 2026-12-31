@@ -2,6 +2,14 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2026-12-31: The panel and the settings know what a style does by itself; Wide tables (CCP-58, with Composure COM-128)
+
+- Reported by the owner: the panel showed Centred as off on notes whose tables were centred. The plugin knew the note's classes and the vault's settings, but not a style's own defaults. The contract now states them (`default` on a style toggle), and the settings page, the panel and the classes on `body` all start from them. This replaces "Centred is offered for Technical only" (CCP-55).
+- **An empty list is now a value**: Centred off in every style. A value equal to the default is not stored, as before.
+- **A style's class on `body` stands for a change from its default**, so an untouched vault still puts nothing there.
+- **Centred and Wide tables are written apart from the other table looks.** The theme has a class for on and one for off, so a note names one class, or none when its style already gives what is wanted, and it keeps following its style's other looks.
+- **The Note style menu counts what is changed, not what is on**: with defaults counted, an untouched page would read "Everyday (1 on)".
+
 ## 2026-12-29: Table looks and seamless embeds per note style, and what the panel writes beside them (CCP-55, with Composure COM-127)
 
 - Asked for by the owner: gridlines and stripes on for technical notes, without a class in each, with a menu to pick the style. The theme's contract is version 2 and has a new kind of setting, a switch for each note style. The page shows one style's switches at a time, starting at the default note style; the menu counts what is on for each, so nothing set for another style is hidden.

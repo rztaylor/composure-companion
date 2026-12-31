@@ -8,8 +8,9 @@ Notable user-facing and release changes. Format: [Keep a Changelog](https://keep
 
 - **Default note style**, the first setting in Essentials: Everyday, Technical, Editorial or Portfolio for every note that names no style. Nothing is written to notes, and a note's own style still wins. Under a default other than Everyday, choosing Everyday for a note writes `composure-everyday`, and the Style button's tooltip marks a note that follows the default ("Style: Technical (default)"). It needs a Composure theme later than 1.0.1.
 - The command **Use the default note style** removes a note's style class, so that it follows the default.
-- **Tables and embeds**, a new group on the settings page: choose a note style, then switch on row numbers, stripes, gridlines, aligned figures, small text, no wrapping, centred tables (Technical) or seamless embeds for every note of that style. Nothing is written to notes. It needs a Composure theme later than 1.0.1.
-- The Tables and embeds panel on a note starts from what the note really has, the settings included, and can switch any of it off for that note alone. It then writes `composure-table-plain` or `composure-embed-framed`, which the class check knows too.
+- **Tables and embeds**, a new group on the settings page: choose a note style, then switch on row numbers, stripes, gridlines, aligned figures, small text, no wrapping, centred tables, wide tables or seamless embeds on or off for every note of that style. Nothing is written to notes. It needs a Composure theme later than 1.0.1.
+- **Wide tables**, in the settings and in the panel on a note: a table with too many columns for the text may grow wider than it, as Portfolio's always could, or stay within it.
+- The Tables and embeds panel on a note starts from what the note really has, its style and the settings included, and can switch any of it off for that note alone. It then writes `composure-table-plain`, `composure-embed-framed`, `composure-table-left` or `composure-table-contained`, which the class check knows too.
 
 ### Changed
 
@@ -21,6 +22,7 @@ Notable user-facing and release changes. Format: [Keep a Changelog](https://keep
 
 ### Fixed
 
+- The Tables and embeds panel showed Centred as off on Everyday, Editorial and Portfolio notes, whose tables are centred, and switching it on changed nothing. It is now on there, and switching it off puts the tables at the left.
 - On the settings page the group headings start at the page's edge and the settings of a group are indented under them. It was the other way round. The visibility rules are indented under their own heading, so they no longer look like a separate group.
 
 ## [1.0.3] - 2026-12-24
