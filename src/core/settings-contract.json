@@ -190,9 +190,32 @@
           "id": "composure-style-table-center",
           "title": "Centred",
           "kind": "style-toggle",
-          "description": "A table narrower than the text is centred, as in the other styles.",
+          "description": "A table narrower than the text is centred, not at the left.",
+          "default": [
+            "everyday",
+            "editorial",
+            "portfolio"
+          ],
           "classes": {
-            "technical": "composure-technical-table-center"
+            "everyday": "composure-everyday-table-left",
+            "technical": "composure-technical-table-center",
+            "editorial": "composure-editorial-table-left",
+            "portfolio": "composure-portfolio-table-left"
+          }
+        },
+        {
+          "id": "composure-style-table-wide",
+          "title": "Wide tables",
+          "kind": "style-toggle",
+          "description": "A table with too many columns for the text may grow wider than it.",
+          "default": [
+            "portfolio"
+          ],
+          "classes": {
+            "everyday": "composure-everyday-table-wide",
+            "technical": "composure-technical-table-wide",
+            "editorial": "composure-editorial-table-wide",
+            "portfolio": "composure-portfolio-table-contained"
           }
         },
         {

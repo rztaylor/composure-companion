@@ -34,10 +34,14 @@ export interface ToggleSetting extends Base {
   class: string;
   default: false;
 }
-/** A switch for each note style named in `classes`; each style's class is on body while its switch is on. */
+/**
+ * A switch for each note style named in `classes`, on for the styles in `default` (none when left out). A style's
+ * class is on body while its switch is not at its default: it switches the look on, or off where the style has it.
+ */
 export interface StyleToggleSetting extends Base {
   kind: "style-toggle";
   classes: Partial<Record<Preset, string>>;
+  default?: Preset[];
 }
 export interface VariableChoiceSetting extends Base {
   kind: "variable-choice";
@@ -120,6 +124,7 @@ export function parseContract(raw: unknown): Contract {
             if (!(PRESETS as readonly string[]).includes(style)) fail(`${id}: note style ${style}`);
             if (!cls.startsWith("composure-")) fail(`${id}: class ${cls}`);
           }
+          if (s.default !== undefined && !(Array.isArray(s.default) && s.default.every((p) => s.classes[p]))) fail(`${id}: default ${String(s.default)}`);
           break;
         }
         case "themed-colour":
@@ -142,6 +147,10 @@ export const allSettings = (contract: Contract): ContractSetting[] => contract.s
 
 const sameColour = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
+/** The note styles whose switch is not at its default when `setting` is on for `on`. */
+const changedStyles = (setting: StyleToggleSetting, on: readonly Preset[]): Preset[] =>
+  PRESETS.filter((p) => setting.classes[p] !== undefined && on.includes(p) !== (setting.default ?? []).includes(p));
+
 /** The stored value for `setting` after choosing `value`; `undefined` when that is the default (nothing stored). */
 export function storedValue(setting: ContractSetting, value: unknown): ThemeValue | undefined {
   switch (setting.kind) {
@@ -151,8 +160,9 @@ export function storedValue(setting: ContractSetting, value: unknown): ThemeValu
     case "toggle":
       return value === true ? true : undefined;
     case "style-toggle": {
-      const on = Array.isArray(value) ? PRESETS.filter((p) => setting.classes[p] !== undefined && value.includes(p)) : [];
-      return on.length > 0 ? on : undefined;
+      if (!Array.isArray(value)) return undefined;
+      const on = PRESETS.filter((p) => setting.classes[p] !== undefined && value.includes(p));
+      return changedStyles(setting, on).length > 0 ? on : undefined;
     }
     case "themed-colour": {
       if (!value || typeof value !== "object") return undefined;
@@ -212,7 +222,7 @@ export function shownValue(values: ThemeValues, setting: ContractSetting): unkno
     case "toggle":
       return v === true;
     case "style-toggle":
-      return Array.isArray(v) ? v : [];
+      return Array.isArray(v) ? v : (setting.default ?? []);
     case "themed-colour": {
       const c: ColourValue = v && typeof v === "object" && !Array.isArray(v) ? v : {};
       return { light: c.light ?? setting.default.light, dark: c.dark ?? setting.default.dark };
@@ -246,7 +256,7 @@ export function bodyState(values: ThemeValues, mode: Mode, contract: Contract = 
         classes.push(s.class);
         break;
       case "style-toggle":
-        for (const style of v as Preset[]) classes.push(s.classes[style]!);
+        for (const style of changedStyles(s, v as Preset[])) classes.push(s.classes[style]!);
         break;
       case "variable-choice":
         variables[s.variable] = v as string;
@@ -313,6 +323,11 @@ export function defaultStyleOf(values: ThemeValues): Preset {
   return PRESETS.find((p) => value === `composure-default-${p}`) ?? "everyday";
 }
 
+/** How many of the style toggles in `settings` are not at their default for `style`. */
+export function changedCount(values: ThemeValues, settings: readonly ContractSetting[], style: Preset): number {
+  return settings.filter((s) => s.kind === "style-toggle" && changedStyles(s, shownValue(values, s)).includes(style)).length;
+}
+
 /** The label a setting's menu shows for an option: the default marked, unless its own label already says so. */
 export function optionLabel(setting: ChoiceSetting | VariableChoiceSetting, option: ContractOption): string {
   if (option.value !== setting.default || /default/i.test(option.label)) return option.label;
@@ -320,9 +335,9 @@ export function optionLabel(setting: ChoiceSetting | VariableChoiceSetting, opti
   return option.label.endsWith(")") ? `${option.label.slice(0, -1)}, default)` : `${option.label} (default)`;
 }
 
-/** The titles of the settings in `settings` that differ from their defaults, in order: "Gridlines (Technical, Editorial)" for a style toggle. */
+/** The titles of the settings in `settings` that differ from their defaults, in order: a style toggle with the styles changed, "Gridlines (Technical, Editorial)". */
 export function changedTitles(values: ThemeValues, settings: readonly ContractSetting[]): string[] {
   return settings
     .filter((s) => values[s.id] !== undefined)
-    .map((s) => (s.kind === "style-toggle" ? `${s.title} (${shownValue(values, s).map((p) => PRESENTATION.label[p]).join(", ")})` : s.title));
+    .map((s) => (s.kind === "style-toggle" ? `${s.title} (${changedStyles(s, shownValue(values, s)).map((p) => PRESENTATION.label[p]).join(", ")})` : s.title));
 }

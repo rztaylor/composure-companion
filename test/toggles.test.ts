@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { OPT_OUT_CLASS, previewClasses, TOGGLES, TOGGLE_CLASS, TOGGLE_INFO, planToggles, toggleSetting, toggleStateOf, vaultOf, type Toggle } from "../src/core/toggles.ts";
+import { OFF_CLASS, OPT_OUT_CLASS, previewClasses, TOGGLES, TOGGLE_CLASS, TOGGLE_INFO, planToggles, toggleSetting, toggleStateOf, vaultOf, type Toggle } from "../src/core/toggles.ts";
 import { applyPlan, PRESETS } from "../src/core/presets.ts";
 import { settingById } from "../src/core/themeSettings.ts";
 
@@ -12,9 +12,13 @@ const T = "composure-technical";
 
 const none = (): Record<Toggle, boolean> => Object.fromEntries(TOGGLES.map((t) => [t, false])) as Record<Toggle, boolean>;
 const want = (...on: Toggle[]) => ({ ...none(), ...Object.fromEntries(on.map((t) => [t, true])) });
+const C = "composure-table-center";
+const L = "composure-table-left";
+const W = "composure-table-wide";
+const K = "composure-table-contained";
 
-test("the eight toggles and their classes, in the theme's order", () => {
-  assert.deepEqual([...TOGGLES], ["numbers", "striped", "grid", "tabular", "small", "nowrap", "center", "seamless"]);
+test("the nine toggles and their classes, in the theme's order", () => {
+  assert.deepEqual([...TOGGLES], ["numbers", "striped", "grid", "tabular", "small", "nowrap", "center", "wide", "seamless"]);
   assert.equal(TOGGLE_CLASS.numbers, N);
   assert.equal(TOGGLE_CLASS.center, "composure-table-center");
   assert.equal(TOGGLE_CLASS.seamless, SEAM);
@@ -24,11 +28,40 @@ test("state: which toggles a note has", () => {
   const s = toggleStateOf([T, S, "x", SEAM]);
   assert.ok(s.ok);
   if (s.ok) assert.deepEqual(TOGGLES.filter((t) => s.on[t]), ["striped", "seamless"]);
-  const e = toggleStateOf(undefined);
-  assert.ok(e.ok && TOGGLES.every((t) => !e.on[t]));
   const scalar = toggleStateOf(`${N} ${G}`);
   assert.ok(scalar.ok && scalar.on.numbers && scalar.on.grid);
   assert.equal(toggleStateOf(3).ok, false);
+});
+
+// CCP-58: the panel showed Centred as off on notes whose tables are centred by their style.
+test("a note without classes has what its style does by itself", () => {
+  const on = (raw: unknown) => {
+    const s = toggleStateOf(raw);
+    assert.ok(s.ok);
+    return TOGGLES.filter((t) => s.on[t]);
+  };
+  assert.deepEqual(on(undefined), ["center"]);
+  assert.deepEqual(on(["composure-editorial"]), ["center"]);
+  assert.deepEqual(on(["composure-portfolio"]), ["center", "wide"]);
+  assert.deepEqual(on([T]), []);
+  assert.deepEqual(on(["composure-portfolio", L, K]), []);
+  assert.deepEqual(on([T, C, W]), ["center", "wide"]);
+  assert.deepEqual(on(["composure-portfolio", "composure-table-plain"]), ["center", "wide"], "the opt-out leaves them alone");
+  assert.deepEqual(on([C, L, W, K]), ["center", "wide"], "with both classes the theme's on class wins");
+});
+
+test("Centred and Wide tables write one class, and none for what the style gives", () => {
+  const next = (raw: unknown, ...on: Toggle[]) => {
+    const p = planToggles(raw, want(...on));
+    return p.kind === "write" ? p.next : p.kind;
+  };
+  assert.deepEqual(next(undefined), [L]);
+  assert.deepEqual(next([L], "center"), undefined);
+  assert.deepEqual(next(["composure-portfolio"], "center"), ["composure-portfolio", K]);
+  assert.deepEqual(next([T], "center", "wide"), [T, C, W]);
+  assert.deepEqual(next([T, C], "wide"), [T, W]);
+  assert.deepEqual(next([C, L]), [L]);
+  assert.equal(next([C], "center"), "noop", "a class typed by hand stays");
 });
 
 test("turning toggles on appends them in order, keeping everything else", () => {
@@ -54,8 +87,8 @@ test("combining on and off in one plan", () => {
 
 test("no net change is a no-op, also for a scalar with several classes", () => {
   assert.deepEqual(planToggles([T, S], want("striped")), { kind: "noop" });
-  assert.deepEqual(planToggles(undefined, want()), { kind: "noop" });
-  assert.deepEqual(planToggles(null, want()), { kind: "noop" });
+  assert.deepEqual(planToggles(undefined, want("center")), { kind: "noop" });
+  assert.deepEqual(planToggles(null, want("center")), { kind: "noop" });
   assert.deepEqual(planToggles(`${T} ${S}`, want("striped")), { kind: "noop" });
 });
 
@@ -68,7 +101,7 @@ test("a change to a scalar writes a list", () => {
 });
 
 test("nothing left removes the property", () => {
-  const p = planToggles([S], want());
+  const p = planToggles([S], want("center"));
   assert.equal(p.kind, "write");
   const fm: Record<string, unknown> = { cssclasses: [S], title: "t" };
   applyPlan(fm, p);
@@ -98,11 +131,11 @@ const onIn = (raw: unknown, vault = VAULT) => {
   return TOGGLES.filter((t) => s.on[t]);
 };
 
-test("each toggle has a setting per note style in the contract; Centred for Technical alone", () => {
+test("each toggle has a setting for every note style in the contract", () => {
   for (const t of TOGGLES) {
     const s = settingById(toggleSetting(t));
     assert.ok(s.kind === "style-toggle", t);
-    assert.deepEqual(Object.keys(s.classes).sort(), t === "center" ? ["technical"] : [...PRESETS].sort(), t);
+    assert.deepEqual(Object.keys(s.classes).sort(), [...PRESETS].sort(), t);
     assert.equal(s.title, TOGGLE_INFO[t].label, "the panel and the settings name it alike");
   }
 });
@@ -110,13 +143,13 @@ test("each toggle has a setting per note style in the contract; Centred for Tech
 test("a note has what the vault switches on for its style, unless it opts out, and its own classes", () => {
   assert.deepEqual(onIn(undefined), ["striped", "grid"], "the default note style counts");
   assert.deepEqual(onIn([T, N]), ["numbers", "striped", "grid"]);
-  assert.deepEqual(onIn([E]), ["seamless"]);
-  assert.deepEqual(onIn(["composure-portfolio"]), []);
-  assert.deepEqual(onIn(["composure-everyday"]), []);
+  assert.deepEqual(onIn([E]), ["center", "seamless"]);
+  assert.deepEqual(onIn(["composure-portfolio"]), ["center", "wide"]);
+  assert.deepEqual(onIn(["composure-everyday"]), ["center"]);
   assert.deepEqual(onIn([T, PLAIN]), []);
   assert.deepEqual(onIn([T, PLAIN, G]), ["grid"]);
-  assert.deepEqual(onIn([E, FRAMED]), []);
-  assert.deepEqual(onIn([E, PLAIN]), ["seamless"], "the table opt-out says nothing about embeds");
+  assert.deepEqual(onIn([E, FRAMED]), ["center"]);
+  assert.deepEqual(onIn([E, PLAIN]), ["center", "seamless"], "the table opt-out says nothing about embeds");
 });
 
 test("a note writes only what it needs beyond the vault's choices", () => {
@@ -136,15 +169,15 @@ test("a note writes only what it needs beyond the vault's choices", () => {
   // A class the note named by itself stays, though the vault has it too.
   assert.deepEqual(plan([T, G], "striped", "grid", "numbers"), [T, G, N]);
   // An opt-out with nothing to opt out of was typed by hand: it stays.
-  assert.deepEqual(plan([E, PLAIN], "numbers", "seamless"), [E, PLAIN, N]);
-  assert.deepEqual(plan([E]), [E, FRAMED]);
-  assert.deepEqual(plan([E, FRAMED], "seamless"), [E]);
+  assert.deepEqual(plan([E, PLAIN], "numbers", "center", "seamless"), [E, PLAIN, N]);
+  assert.deepEqual(plan([E], "center"), [E, FRAMED]);
+  assert.deepEqual(plan([E, FRAMED], "center", "seamless"), [E]);
 });
 
 test("whatever the note and the vault have, the note ends with exactly what was wanted, and nothing else changes", () => {
-  const raws: unknown[] = [undefined, null, [], [T], [E, "x", "x"], [T, PLAIN], [T, PLAIN, G, "a"], [G, S, T], [E, FRAMED, SEAM], ["composure-everyday", PLAIN, N], `${T} ${S}`, [FRAMED]];
-  const vaults = [vaultOf({}), VAULT, vaultOf(Object.fromEntries(TOGGLES.map((t) => [toggleSetting(t), [...PRESETS]])))];
-  const mine = new Set([...Object.values(TOGGLE_CLASS), ...Object.values(OPT_OUT_CLASS)]);
+  const raws: unknown[] = [undefined, null, [], [T], [E, "x", "x"], [T, PLAIN], [T, PLAIN, G, "a"], [G, S, T], [E, FRAMED, SEAM], ["composure-everyday", PLAIN, N], [C, L, "a", W], ["composure-portfolio", K, K], `${T} ${S}`, [FRAMED]];
+  const vaults = [vaultOf({}), VAULT, vaultOf(Object.fromEntries(TOGGLES.map((t) => [toggleSetting(t), [...PRESETS]]))), vaultOf(Object.fromEntries(TOGGLES.map((t) => [toggleSetting(t), []])))];
+  const mine = new Set([...Object.values(TOGGLE_CLASS), ...Object.values(OPT_OUT_CLASS), ...Object.values(OFF_CLASS)]);
   const others = (list: unknown) => (typeof list === "string" ? list.split(" ") : ((list ?? []) as string[])).filter((c) => !mine.has(c));
   for (const vault of vaults) {
     for (const raw of raws) {
@@ -165,5 +198,6 @@ test("the preview shows exactly what is wanted, whatever the vault has", () => {
   assert.deepEqual(previewClasses("Embeds", want("seamless")), [[FRAMED, true], [SEAM, true]]);
   const tables = new Map(previewClasses("Tables", want("grid")));
   assert.equal(tables.get(PLAIN), true);
-  assert.deepEqual([...tables].filter(([, on]) => on).map(([c]) => c), [PLAIN, G]);
+  assert.deepEqual([...tables].filter(([, on]) => on).map(([c]) => c), [PLAIN, G, L, K]);
+  assert.equal(tables.get(C), false);
 });

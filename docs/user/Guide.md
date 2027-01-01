@@ -111,25 +111,28 @@ A confirmation counts what will happen, and nothing is written until you confirm
 | Aligned figures | Figures of equal width, so columns of numbers line up | `composure-table-tabular` |
 | Small text | Smaller text and tighter cells, to fit more columns | `composure-table-small` |
 | No wrapping | Cells never wrap; a table too wide for the note scrolls sideways | `composure-table-nowrap` |
-| Centred | A table narrower than the text is centred | `composure-table-center` |
+| Centred | A table narrower than the text is centred, not at the left | `composure-table-center`; off: `composure-table-left` |
+| Wide tables | A table with too many columns for the text may grow wider than it; off, it scrolls sideways | `composure-table-wide`; off: `composure-table-contained` |
 | Seamless embeds | Embedded notes read as part of the page, with no rule, indent or label | `composure-embed-seamless` |
 
 - **The note itself is the preview.** A switch changes the note on screen at once, and nothing is written.
 - **Done** saves every change to `cssclasses` in one write (nothing, if nothing changed).
 - **Cancel**, Esc, a click outside the panel or moving to another note or tab puts the note back as it was and writes nothing.
+- **The switches start from what the note really has**: what its note style does by itself (Everyday, Editorial and Portfolio centre their tables, and Portfolio lets wide ones grow), your settings for that style, and the note's own classes.
 - The switches combine freely, and apply to every table in the note.
 - On a phone the panel is a sheet at the bottom of the screen.
 
 ### The same look in every note of a style
 
-To give all your technical notes gridlines and stripes, say, open **Settings → Composure Companion → Tables and embeds**, choose Technical under **Note style**, and switch them on. Each note style has its own switches, and the menu says how many are on for each. They apply at once to every note of that style, including notes that have it from the [default note style](#a-default-note-style), and nothing is written to any note.
+To give all your technical notes gridlines and stripes, say, open **Settings → Composure Companion → Tables and embeds**, choose Technical under **Note style**, and switch them on. Each note style has its own switches, which start as the style is designed: all off, except Centred in Everyday, Editorial and Portfolio, and Wide tables in Portfolio. The menu says how many you have changed for each. They apply at once to every note of that style, including notes that have it from the [default note style](#a-default-note-style), and nothing is written to any note.
 
-<img src="../media/guide/guide-style-looks-light.jpg" width="640" alt="The Tables and embeds settings: Note style set to Technical, marked 2 on, with Stripes and Gridlines switched on">
+<img src="../media/guide/guide-style-looks-light.jpg" width="640" alt="The Tables and embeds settings: Note style set to Technical, marked 2 changed, with Stripes and Gridlines switched on">
 
 The panel on a note then starts from what the note really has, and says which switches are on for all notes of its style. Changing one there changes that note alone:
 
 - A look the style does not have is added to the note's `cssclasses`, as always.
 - Switching off a look the style has writes `composure-table-plain`, which leaves the vault's table looks out of this note, and the classes of the looks you keep. For seamless embeds it is `composure-embed-framed`.
+- Centred and Wide tables have a class for off, so switching one off writes only that class (`composure-table-left`, `composure-table-contained`).
 - Switching it on again takes those classes away.
 
 A note with `composure-table-plain` no longer follows later changes to its style's table looks. These settings need a version of the Composure theme later than 1.0.1.
@@ -227,7 +230,7 @@ Settings → Composure Companion holds every Composure theme setting and the plu
 | --- | --- |
 | **Essentials** (open when the page opens) | [Default note style](#a-default-note-style), Page title, Properties display (List or Strip), Light palette, Dark palette |
 | **Properties** (the plugin's own) | Folded on open, Default visibility, Visibility rules; see [Properties display](#properties-display) |
-| **Tables and embeds** | A note style, and for that style: Row numbers, Stripes, Gridlines, Aligned figures, Small text, No wrapping, Centred (Technical only), Seamless embeds; see [The same look in every note of a style](#the-same-look-in-every-note-of-a-style) |
+| **Tables and embeds** | A note style, and for that style: Row numbers, Stripes, Gridlines, Aligned figures, Small text, No wrapping, Centred, Wide tables, Seamless embeds; see [The same look in every note of a style](#the-same-look-in-every-note-of-a-style) |
 | **Page elements** | Monochrome callouts, Diagram alignment |
 | **Fonts and text** | Sans-serif, Serif, Text width, Line spacing |
 | **Colours** | Light and Dark background contrast, Link colour |
