@@ -97,7 +97,7 @@ A confirmation counts what will happen, and nothing is written until you confirm
 
 ## Note options
 
-**Note options**, the sliders icon to the right of Width (or the command **Choose note options (tables, embeds, Properties)…**), opens a small panel at the side of the note: the layout of its Properties, a switch for each of the theme's table styles, and one for seamless embeds. It changes this note only; to change all your notes, use **Settings → Composure Companion**.
+**Note options**, the sliders icon to the right of Width (or the command **Choose note options (tables, embeds, Properties)…**), opens a small panel at the side of the note: the layout of its Properties, a switch for each of the theme's table styles, and one for seamless embeds. It changes this note only; to change all your notes, follow its link to **Settings → Composure Companion**.
 
 <img src="../media/guide/tables-light.jpg" width="640" alt="The Note options panel at the side of a note: the Properties layout, then the table switches with Row numbers and Stripes on and the note's table showing them">
 
@@ -121,7 +121,7 @@ A confirmation counts what will happen, and nothing is written until you confirm
 
 - **The note itself is the preview.** A choice in the panel changes the note on screen at once, and nothing is written.
 - **Done** saves every change to `cssclasses` in one write (nothing, if nothing changed).
-- **Cancel**, Esc, a click outside the panel or moving to another note or tab puts the note back as it was and writes nothing.
+- **Cancel**, Esc, a click outside the panel, its link to the settings or moving to another note or tab puts the note back as it was and writes nothing.
 - **The switches start from what the note really has**: what its note style does by itself (Everyday, Editorial and Portfolio centre their tables, and Portfolio lets wide ones grow), your settings for that style, and the note's own classes.
 - The switches combine freely, and apply to every table in the note.
 - On a phone the panel is a sheet at the bottom of the screen.

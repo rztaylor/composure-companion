@@ -7,7 +7,7 @@ Decisions and deviations for Composure Companion, newest first. Each entry names
 - Owner (2027-01-01, on a screenshot): text about changing settings globally; the layout as radio buttons, Default, List and Strip, not a menu; lines only under section headings; similar switches together and in a logical order. The aim is a panel that is nicer to use and look at.
 - **The order is the panel's own** (`PANEL_TOGGLES`): what is drawn on a table (Stripes, Gridlines, Row numbers), its text (Small text, No wrapping, Aligned figures), then its width and place (Wide tables, Centred), with a small gap between the three. `TOGGLES` stays the order classes are written in, and the settings page keeps the theme contract's order.
 - **"Default" replaces "Vault setting" everywhere**, the command's name included, so that one thing has one name; command ids are unchanged. What the default is now moves from the label to the description, "Default is List." This replaces "Vault setting (List)" (CCP-59).
-- **The text names the settings page and does not link to it.** Opening a settings page is not public API, and the panel would have to close, losing what was chosen in it.
+- **The text links to the settings page** (owner, 2027-01-01). `app.setting` is not public API, so it is checked first, and without it the same words are plain text. The link closes the panel as Cancel does, writing nothing: the panel starts from the settings and would be out of date once they change.
 - The line above Cancel and Done is a fade, so that lines mean headings only. The panel is 340 px wide, from 320, which keeps more descriptions on one line.
 
 ## 2027-01-01: A third header button opens Note options, which has the Properties layout too (CCP-59)

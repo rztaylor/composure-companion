@@ -1,6 +1,6 @@
 import { Modal, Setting, type App, type MarkdownView, type TFile } from "obsidian";
 import { menuStateIn } from "../core/menu.ts";
-import { layoutDefaultText, layoutPreview, PANEL_INTRO, PANEL_TOGGLES, type NoteOptions } from "../core/noteOptions.ts";
+import { layoutDefaultText, layoutPreview, PANEL_INTRO, PANEL_TOGGLES, SETTINGS_PLACE, type NoteOptions } from "../core/noteOptions.ts";
 import { PRESENTATION, PROPERTIES, type PropertiesLayout } from "../core/presets.ts";
 import type { ThemeValues } from "../core/themeSettings.ts";
 import { previewClasses, TOGGLES, TOGGLE_INFO, toggleStateOf, vaultOf, type Toggle, type ToggleState } from "../core/toggles.ts";
@@ -8,6 +8,16 @@ import { cachedCssClasses } from "./menu.ts";
 import { ViewPreview } from "./preview.ts";
 
 export const PANEL_CLASS = "composure-companion-panel";
+
+/** Opens the plugin's settings page, or null where it can't: `app.setting` is not public API, so it is guarded. */
+function settingsOpener(app: App): (() => void) | null {
+  const { setting } = app as unknown as { setting?: { open?: () => void; openTabById?: (id: string) => unknown } };
+  if (typeof setting?.open !== "function" || typeof setting.openTabById !== "function") return null;
+  return () => {
+    setting.open?.();
+    setting.openTabById?.("composure-companion");
+  };
+}
 
 /**
  * Note options: the note's Properties layout, and a switch per table style and for seamless embeds. Each starts from
@@ -47,7 +57,7 @@ export class NoteOptionsPanel extends Modal {
       new Setting(contentEl).addButton((b) => b.setButtonText("Close").onClick(() => this.close()));
       return;
     }
-    contentEl.createEl("p", { cls: `setting-item-description ${PANEL_CLASS}-intro`, text: PANEL_INTRO });
+    this.addIntro();
     this.addLayout();
     for (const group of ["Tables", "Embeds"] as const) {
       new Setting(contentEl).setName(group).setHeading();
@@ -94,6 +104,23 @@ export class NoteOptionsPanel extends Modal {
       wsRefs.forEach((r) => ws.offref(r));
       cache.offref(cacheRef);
     };
+  }
+
+  /**
+   * What the panel changes, and the way to what it doesn't. Following the link closes the panel as Cancel does: it
+   * starts from the settings, so it would be out of date once they change.
+   */
+  private addIntro(): void {
+    const intro = this.contentEl.createEl("p", { cls: `setting-item-description ${PANEL_CLASS}-intro`, text: PANEL_INTRO });
+    const open = settingsOpener(this.app);
+    if (open) {
+      intro.createEl("a", { text: SETTINGS_PLACE, href: "#" }).addEventListener("click", (e) => {
+        e.preventDefault();
+        this.close();
+        open();
+      });
+    } else intro.appendText(SETTINGS_PLACE);
+    intro.appendText(".");
   }
 
   /** The Properties layout, as radio buttons: the order of the panel follows the page, so it comes first. */

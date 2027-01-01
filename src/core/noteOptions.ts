@@ -5,8 +5,9 @@ import { planChangeIn, PROPERTIES, type Plan, type PropertiesLayout } from "./pr
 import { settingById, shownValue, type ThemeValues } from "./themeSettings.ts";
 import { planToggles, type Toggle, type ToggleGroup, type Vault } from "./toggles.ts";
 
-/** What the panel says of its reach, under its title. */
-export const PANEL_INTRO = "These options change this note only. To change all your notes, use Settings → Composure Companion.";
+/** What the panel says of its reach, under its title; the place that follows is a link where it can be opened. */
+export const PANEL_INTRO = "These options change this note only. To change all your notes, use ";
+export const SETTINGS_PLACE = "Settings → Composure Companion";
 
 /**
  * The switches as the panel lists them, similar ones together and a small gap between sets: what is drawn on a table,
