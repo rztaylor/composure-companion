@@ -35,9 +35,7 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: node scripts/release-check.ts "$TAG" "$RUNNER_TEMP/notes.md" >> "$GITHUB_OUTPUT"
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
+      - run: make check
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}

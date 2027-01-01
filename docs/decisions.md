@@ -2,6 +2,11 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2027-01-01: Commands are make commands, with the owner's standard names (CCP-61)
+
+- Owner (2027-01-01): every npm command becomes a make command, because the owner's other projects use make. The Makefile is the only place a command is defined and `package.json` has no scripts, so the two cannot drift. `npm run vault` is now `make install`, `npm run dev` is `make watch` and `npm ci` is `make setup`. `make check` is what CI and the release workflow run. Entries below keep the names of their day.
+- `make run` hands over to the theme's `make run`, which installs both and opens the vault, so opening and reloading live in one place.
+
 ## 2027-01-01: A third header button opens Note options, which has the Properties layout too (CCP-59)
 
 - Owner (2027-01-01): the panel opens from an icon to the right of the width button, not from the Style menu, and holds the Properties layout as well. The Style menu is then the note styles only. This replaces the Properties group and "Tables and embeds…" in that menu (CCP-31, CCP-15).

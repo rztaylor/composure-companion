@@ -5,13 +5,6 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "scripts": {
-    "dev": "node esbuild.config.mjs",
-    "build": "tsc --noEmit && node esbuild.config.mjs production",
-    "test": "node --test \"test/**/*.test.ts\"",
-    "lint": "node scripts/obsidian-lint.mjs",
-    "vault": "npm run build && node scripts/install-to-vault.mjs"
-  },
   "devDependencies": {
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.43.13",
