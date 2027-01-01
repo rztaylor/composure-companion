@@ -7,7 +7,7 @@ A word on terms. A **note style** is one of the theme's four looks: Everyday, Te
 - [Before you start](#before-you-start)
 - [Style and width](#style-and-width)
 - [Several notes at once](#several-notes-at-once)
-- [Tables and embeds](#tables-and-embeds)
+- [Note options: Properties, tables and embeds](#note-options)
 - [Block options](#block-options)
 - [Inserting a block](#inserting-a-block)
 - [Checking a note's classes](#checking-a-notes-classes)
@@ -43,15 +43,13 @@ The answer sets the theme's Page title: **Title** (the file name shown large) or
 
 ## Style and width
 
-Every Markdown note has two buttons in its header: **Style** (the swatch-book icon, Composure's own) and **Width** (the arrows icon). Each is a keyboard-focusable button with its own menu. Style, width and Properties layout are set independently.
+Every Markdown note has three buttons in its header: **Style** (the swatch-book icon, Composure's own), **Width** (the arrows icon) and **Note options** (the sliders icon). Style and Width each have a menu; Note options opens [a panel](#note-options) with the Properties layout, table styles and seamless embeds. All can be reached with the keyboard, and each choice is independent of the others.
 
-<img src="../media/guide/style-menu-light.jpg" width="480" alt="The Style menu: Everyday, Technical, Editorial with a tick, Portfolio; then Properties: Vault setting with a tick, List, Strip; then Tables and embeds…">
+<img src="../media/guide/style-menu-light.jpg" width="480" alt="The Style menu: Everyday, Technical, Editorial with a tick, Portfolio. Beside its button are Width and Note options">
 
 ### The Style menu
 
 - **Everyday, Technical, Editorial, Portfolio.** A note with no style class has the vault's default note style, which is Everyday unless you [change it](#a-default-note-style), and shows that one ticked. While the default is Everyday, choosing Everyday removes the style class from `cssclasses` (and the property itself if nothing is left).
-- **Properties: Vault setting, List, Strip.** List (`composure-properties-list`) or Strip (`composure-properties-strip`) lays out this note's Properties that way whatever the theme's Properties display setting says. Vault setting removes both classes, so the note follows that setting. A note has at most one of the two.
-- **Tables and embeds…** opens [the panel](#tables-and-embeds).
 
 ### The Width menu
 
@@ -64,11 +62,11 @@ Every Markdown note has two buttons in its header: **Style** (the swatch-book ic
 ### Good to know
 
 - Choosing what the note already has writes nothing.
-- Each button's tooltip names what is in effect, with "(default)" when the note has no class for it and follows a default: "Style: Technical", "Style: Technical (default)", "Width: Standard (default)". Everyday as the default is shown without it.
+- The Style and Width buttons' tooltips name what is in effect, with "(default)" when the note has no class for it and follows a default: "Style: Technical", "Style: Technical (default)", "Width: Standard (default)". Everyday as the default is shown without it.
 - After a choice a short notice says what happened: "Style: Technical", "Width: Wider", "Properties: Strip", "Style already Technical; nothing changed", or why nothing was written.
-- **Conflicts.** Several classes of one family in a note are shown as a greyed line at the top of that menu, for example "Several style classes: Portfolio is in effect", "Several width classes: Full width is in effect" or "Several Properties layout classes: Strip is in effect". The conflict is repaired only when you choose in that family. The theme shows Portfolio, then Technical, then Editorial, then Everyday; Full width, then Wider, then Standard; and Strip over List. The plugin reports the same.
+- **Conflicts.** Several classes of one family in a note are shown as a greyed line at the top of that menu (for the Properties layout, under it in the panel), for example "Several style classes: Portfolio is in effect", "Several width classes: Full width is in effect" or "Several Properties layout classes: Strip is in effect". The conflict is repaired only when you choose in that family. The theme shows Portfolio, then Technical, then Editorial, then Everyday; Full width, then Wider, then Standard; and Strip over List. The plugin reports the same.
 - **Classes that do nothing**, such as `composure-wider`, are shown as a greyed line too, with **Check this note's classes…** under it (see [Checking a note's classes](#checking-a-notes-classes)).
-- **The file menu** (right-click a note in the file list, or the note's More options menu) has the note style and width choices in a group at the end, under "Style" and "Width" labels. The Properties layout is in the Style button's menu and the commands only.
+- **The file menu** (right-click a note in the file list, or the note's More options menu) has the note style and width choices in a group at the end, under "Style" and "Width" labels. The Properties layout is in the Note options panel and the commands only.
 
 ### A default note style
 
@@ -97,11 +95,17 @@ A confirmation counts what will happen, and nothing is written until you confirm
 - A closing notice counts the notes changed, already set, refused, failed and skipped.
 - It needs Obsidian 1.4.10 or later.
 
-## Tables and embeds
+## Note options
 
-**Tables and embeds…**, the last item of the Style menu (or the command **Choose table styles and embeds…**), opens a small panel at the side of the note, with a switch for each of the theme's table styles and for seamless embeds.
+**Note options**, the sliders icon to the right of Width (or the command **Choose note options (tables, embeds, Properties)…**), opens a small panel at the side of the note: the layout of its Properties, a switch for each of the theme's table styles, and one for seamless embeds.
 
-<img src="../media/guide/tables-light.jpg" width="640" alt="The Tables and embeds panel at the side of a note, with Row numbers and Stripes on and the note's table showing them">
+<img src="../media/guide/tables-light.jpg" width="640" alt="The Note options panel at the side of a note: the Properties layout, then the table switches with Row numbers and Stripes on and the note's table showing them">
+
+### Properties layout
+
+**Vault setting**, **List** or **Strip**. List (`composure-properties-list`) or Strip (`composure-properties-strip`) lays out this note's Properties that way whatever the theme's Properties display setting says. Vault setting removes both classes, so the note follows that setting, which the menu names: "Vault setting (List)". Unfold the note's Properties to see the difference.
+
+### Tables and embeds
 
 | Switch | What it does | Class |
 | --- | --- | --- |
@@ -115,7 +119,7 @@ A confirmation counts what will happen, and nothing is written until you confirm
 | Wide tables | A table with too many columns for the text may grow wider than it; off, it scrolls sideways | `composure-table-wide`; off: `composure-table-contained` |
 | Seamless embeds | Embedded notes read as part of the page, with no rule, indent or label | `composure-embed-seamless` |
 
-- **The note itself is the preview.** A switch changes the note on screen at once, and nothing is written.
+- **The note itself is the preview.** A choice in the panel changes the note on screen at once, and nothing is written.
 - **Done** saves every change to `cssclasses` in one write (nothing, if nothing changed).
 - **Cancel**, Esc, a click outside the panel or moving to another note or tab puts the note back as it was and writes nothing.
 - **The switches start from what the note really has**: what its note style does by itself (Everyday, Editorial and Portfolio centre their tables, and Portfolio lets wide ones grow), your settings for that style, and the note's own classes.
@@ -300,7 +304,7 @@ All are in the command palette under "Composure Companion", and are offered only
 | Use the note style's default width | Removes the width class |
 | Set Properties layout: Vault setting | Removes the Properties layout class |
 | Set Properties layout: List, Strip | Sets that layout for this note |
-| Choose table styles and embeds… | Opens the [Tables and embeds](#tables-and-embeds) panel |
+| Choose note options (tables, embeds, Properties)… | Opens the [Note options](#note-options) panel |
 | Style this block… | The options of the callout or image under the cursor |
 | Insert featured quote, Insert credited quotation, Insert bare callout, Insert captioned image… | [Inserts that block](#inserting-a-block) |
 | Check this note's Composure classes | Opens the [class check](#checking-a-notes-classes) |

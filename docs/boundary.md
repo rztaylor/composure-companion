@@ -36,7 +36,7 @@ What a person is promised is in the user guide ("What is written, and when"). Ho
 - **Fresh data.** The change is planned from the frontmatter Obsidian reads at the moment of writing, inside `processFrontMatter`.
 - **No write when nothing changes.** `processFrontMatter` rewrites the file even when nothing is changed, so for a no-op or a refused value the plugin aborts the write from inside it: the file and its modification time stay untouched.
 - **Errors.** Unsupported values, unreadable YAML (Obsidian throws `YAMLParseError`), a file that cannot be written and any other error become a notice ending "The note was not changed."
-- **Clean unload.** Actions, menu entries, commands and listeners are registered through the plugin and removed when it is disabled; re-enabling adds exactly one Style and one Width button per Markdown view (checked over three disable/enable cycles, new tabs and splits, and lazily loaded tabs after a restart). No polling and no network.
+- **Clean unload.** Actions, menu entries, commands and listeners are registered through the plugin and removed when it is disabled; re-enabling adds exactly one of each button per Markdown view (checked over three disable/enable cycles, new tabs and splits, and lazily loaded tabs after a restart). No polling and no network.
 - **One wrapped method.** `MarkdownView.setViewData` (public API) is wrapped so Properties are folded straight after Obsidian loads a note, when it restores the note's saved fold; the wrapper calls Obsidian's method first, unchanged, and is removed when the plugin is disabled.
 - **Non-public API, guarded.** Folding uses the Properties editor's `setCollapse`, which is not public API: every use is guarded, and if a future Obsidian removes it, notes simply open as Obsidian leaves them. The block buttons sit in Obsidian's hover bar on a drawn block (`div.embed-actions`), also not public API; where it is missing the plugin makes one with the same classes. The file menu's choices are listed flat because `MenuItem.setSubmenu` is not in the typings.
 
@@ -48,7 +48,8 @@ What a person is promised is in the user guide ("What is written, and when"). Ho
   - `check.ts`: finding misspelt, conflicting and legacy Composure classes, the text of each problem and fix, and planning the chosen fixes as one write.
   - `titleQuestion.ts`: the first-use question's answers, the Page title value each one sets, and whether to ask.
   - `bulk.ts`: the counts and texts for choosing for several notes at once.
-  - `toggles.ts`: the table style and seamless embed classes, their labels and descriptions, what the vault's settings switch on for each note style, and planning one write for the panel.
+  - `toggles.ts`: the table style and seamless embed classes, their labels and descriptions, what the vault's settings switch on for each note style, and planning a change to them.
+  - `noteOptions.ts`: what the Note options panel saves, the Properties layout and the toggles in one write, and the names and preview of the layouts.
   - `properties.ts`: the Properties display settings, their defaults and normalisation, and the stylesheet generated from them.
   - `themeSettings.ts`: the theme's settings contract (`settings-contract.json`, a copy of the theme's file; where it was copied from is in `settings-contract.pin.json`), checked when the plugin loads, the stored values and their normalisation, the classes and variables for them in light or dark mode, and the changes from what was applied before.
   - `blocks.ts`: finding the callout or image embed under the cursor in a note's text, its options and their state, planning the one edit that turns an option on or off, and listing the callouts and images drawn from some lines, in drawing order.
@@ -62,9 +63,9 @@ What a person is promised is in the user guide ("What is written, and when"). Ho
   - `bulk.ts`: the confirmation and sequential writes for several selected notes (`files-menu`). Its "What it writes" link goes to the README's "What Obsidian's serializer may change" heading: keep that heading.
   - `check.ts`: the class check: its panel, its notices and its lines in the menus.
   - `titleQuestion.ts`: the first-use question's dialog.
-  - `panel.ts`: the tables and embeds panel (a `Modal` docked at the side with no backdrop; a bottom sheet on phones).
+  - `panel.ts`: the Note options panel: the Properties layout, table styles and seamless embeds (a `Modal` docked at the side with no backdrop; a bottom sheet on phones).
   - `preview.ts`: shows the panel's classes on the note's own view without writing, and restores it exactly.
-  - `viewActions.ts`: the Style and Width buttons on each Markdown view (`ItemView.addAction`), added on layout ready, layout changes and leaf changes, their tooltips kept current, removed on unload.
+  - `viewActions.ts`: the Style, Width and Note options buttons on each Markdown view (`ItemView.addAction`), added on layout ready, layout changes and leaf changes, their tooltips kept current, removed on unload.
   - `env.ts`: the default width a note follows, from its `cssclasses`.
   - `properties.ts`: applies the Properties display: the stylesheet, Show all, the button on each Properties heading and folding when a note opens.
   - `themeBody.ts`: whether Composure is the active theme, and putting the theme settings on `body` in each window, taking them off again.

@@ -19,7 +19,7 @@ body.is-mobile .cm-content .embed-actions.composure-companion-actions { opacity:
 }
 @media print { .composure-companion-block-button { display: none; } }
 
-/* The tables and embeds panel (src/ui/panel.ts): docked at the right edge with no dimmed backdrop, so the note
+/* The Note options panel (src/ui/panel.ts): docked at the right edge with no dimmed backdrop, so the note
  * stays visible as the preview; a bottom sheet on phones. */
 .modal-container.composure-companion-panel .modal-bg { background-color: transparent; }
 .modal-container.composure-companion-panel { justify-content: flex-end; align-items: flex-start; }

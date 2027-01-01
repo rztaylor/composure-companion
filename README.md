@@ -38,11 +38,11 @@ A featured quote, a credited quotation, a bare callout or a captioned image, fro
 
 ## Try table styles on the note itself
 
-Row numbers, stripes, gridlines, aligned figures, small text and more. Flip a switch and the note behind the panel changes at once, so you choose by looking. Nothing is written until you press **Done**, and **Cancel** puts the note back exactly as it was.
+A third button, **Note options**, opens a panel beside the note. Row numbers, stripes, gridlines, aligned figures, small text and more. Flip a switch and the note behind the panel changes at once, so you choose by looking. Nothing is written until you press **Done**, and **Cancel** puts the note back exactly as it was. The same panel lays out the note's Properties as a list or a strip.
 
 Want every technical note to have gridlines and stripes? Switch them on once for that style on the settings page.
 
-![The Tables and embeds panel beside a note, with Row numbers and Stripes switched on and the note's table already showing both](https://raw.githubusercontent.com/rztaylor/composure-companion/main/docs/media/guide/tables-dark.jpg)
+![The Note options panel beside a note, with Row numbers and Stripes switched on and the note's table already showing both](https://raw.githubusercontent.com/rztaylor/composure-companion/main/docs/media/guide/tables-dark.jpg)
 
 ## The whole theme on one page
 
@@ -89,11 +89,11 @@ The plugin changes only `cssclasses`, but Obsidian writes a note's properties ba
 
 1. Install the [Composure theme](https://community.obsidian.md/themes/composure) and choose it under Settings, Appearance. Then install and enable Composure Companion.
 2. The plugin asks one question: do your notes take their title from the file name, or from a heading you write? Either answer can be changed later in its settings, and no note is changed.
-3. Open a note and use the two new buttons in its header: **Style** (the swatch-book icon) and **Width** (the arrows).
+3. Open a note and use the new buttons in its header: **Style** (the swatch-book icon), **Width** (the arrows) and **Note options** (the sliders).
 4. In Live Preview, move the pointer over a callout, quote or image and use the swatch-book button that appears on it.
 5. Open Settings, **Composure Companion** for palettes, fonts and the Properties rules.
 
-Everything is also in the command palette, which is the quickest way on a phone: type "Composure" to set a style or width, style the block under the cursor, insert a block, choose table styles or check a note's classes. None has a hotkey until you set one.
+Everything is also in the command palette, which is the quickest way on a phone: type "Composure" to set a style or width, style the block under the cursor, insert a block, open the note options or check a note's classes. None has a hotkey until you set one.
 
 The [user guide](https://github.com/rztaylor/composure-companion/blob/main/docs/user/Guide.md) covers everything else: every menu, command and setting, the Properties rules, what is written and when, and the `cssclasses` values the plugin accepts.
 
