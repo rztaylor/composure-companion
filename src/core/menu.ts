@@ -16,7 +16,7 @@ export function noteWidthDefault(raw: unknown, vaultDefault: Preset = PRESENTATI
 export interface MenuEntry<K extends string> {
   choice: K;
   title: string;
-  /** The choice in effect: the note's own class, or the default when it has none (Everyday, a width default, Vault setting). */
+  /** The choice in effect: the note's own class, or the default when it has none (Everyday, a width default, the layout's Default). */
   checked: boolean;
   disabled: boolean;
 }

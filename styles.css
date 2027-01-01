@@ -24,14 +24,29 @@ body.is-mobile .cm-content .embed-actions.composure-companion-actions { opacity:
 .modal-container.composure-companion-panel .modal-bg { background-color: transparent; }
 .modal-container.composure-companion-panel { justify-content: flex-end; align-items: flex-start; }
 .modal-container.composure-companion-panel .modal {
-  width: 320px; max-width: calc(100vw - 24px); max-height: calc(100vh - 120px);
+  width: 340px; max-width: calc(100vw - 24px); max-height: calc(100vh - 120px);
   margin: 88px 12px 0 0; overflow-y: auto; box-shadow: var(--shadow-l);
 }
-.modal-container.composure-companion-panel .setting-item { padding: 0.5em 0; }
+/* Lines stand only under the section headings; space sets similar switches apart. `.modal` and `:not` outweigh
+ * Obsidian's own line and padding for a setting in a dialog. */
+.modal-container.composure-companion-panel .modal .setting-item:not(.setting-item-heading) { padding: 7px 0; border: none; }
+.modal-container.composure-companion-panel .modal .setting-item-heading { margin: 20px 0 6px; padding: 0 0 6px; border-bottom: 1px solid var(--background-modifier-border); border-radius: 0; }
+.modal-container.composure-companion-panel .composure-companion-panel-set + .composure-companion-panel-set { margin-top: 14px; }
+.modal-container.composure-companion-panel .composure-companion-panel-intro { flex: none; margin: 0; padding: 0; }
+/* The layout's radio buttons, in a row under its name. */
+.modal-container.composure-companion-panel .modal .composure-companion-panel-layout { flex-direction: column; align-items: flex-start; gap: 8px; }
+.composure-companion-panel-layout .setting-item-control { flex: none; justify-content: flex-start; gap: 20px; }
+.composure-companion-panel-layout label { display: flex; align-items: center; gap: 6px; font-size: var(--font-ui-small); cursor: pointer; }
+/* The width as well: on phones Obsidian stretches every input of a dialog's settings. */
+.modal-container.composure-companion-panel .modal .composure-companion-panel-layout input[type="radio"] { flex: none; width: var(--checkbox-size, 16px); margin: 0; cursor: pointer; }
 .modal-container.composure-companion-panel .composure-companion-panel-buttons {
   display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; padding: 12px 0;
   position: sticky; bottom: calc(-1 * var(--size-4-4, 16px)); background: var(--modal-background);
-  border-top: 1px solid var(--background-modifier-border);
+}
+/* What scrolls under the buttons fades out above them. */
+.modal-container.composure-companion-panel .composure-companion-panel-buttons::before {
+  content: ""; position: absolute; inset-inline: 0; bottom: 100%; height: 20px; pointer-events: none;
+  background: linear-gradient(to top, var(--modal-background), transparent);
 }
 .is-phone .modal-container.composure-companion-panel { align-items: flex-end; }
 .is-phone .modal-container.composure-companion-panel .modal {

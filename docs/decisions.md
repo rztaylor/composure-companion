@@ -2,6 +2,14 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2027-01-01: The Note options panel is remodelled (CCP-60)
+
+- Owner (2027-01-01, on a screenshot): text about changing settings globally; the layout as radio buttons, Default, List and Strip, not a menu; lines only under section headings; similar switches together and in a logical order. The aim is a panel that is nicer to use and look at.
+- **The order is the panel's own** (`PANEL_TOGGLES`): what is drawn on a table (Stripes, Gridlines, Row numbers), its text (Small text, No wrapping, Aligned figures), then its width and place (Wide tables, Centred), with a small gap between the three. `TOGGLES` stays the order classes are written in, and the settings page keeps the theme contract's order.
+- **"Default" replaces "Vault setting" everywhere**, the command's name included, so that one thing has one name; command ids are unchanged. What the default is now moves from the label to the description, "Default is List." This replaces "Vault setting (List)" (CCP-59).
+- **The text links to the settings page** (owner, 2027-01-01). `app.setting` is not public API, so it is checked first, and without it the same words are plain text. The link closes the panel as Cancel does, writing nothing: the panel starts from the settings and would be out of date once they change.
+- The line above Cancel and Done is a fade, so that lines mean headings only. The panel is 340 px wide, from 320, which keeps more descriptions on one line.
+
 ## 2027-01-01: Commands are make commands, with the owner's standard names (CCP-61)
 
 - Owner (2027-01-01): every npm command becomes a make command, because the owner's other projects use make. The Makefile is the only place a command is defined and `package.json` has no scripts, so the two cannot drift. `npm run vault` is now `make install`, `npm run dev` is `make watch` and `npm ci` is `make setup`. `make check` is what CI and the release workflow run. Entries below keep the names of their day.

@@ -7,7 +7,7 @@ const SPOTS = {
   "width-menu": [[444, 72, 98, 89], [516, 46, 27, 25]],
   "block-image": [[32, 209, 561, 219], [492, 249, 109, 41]],
   "block-callout": [[29, 735, 568, 101]],
-  tables: [[568, 88, 318, 600]],
+  tables: [[548, 88, 338, 600]],
 };
 for (const el of document.querySelectorAll("[data-shot]")) {
   const spots = SPOTS[el.dataset.shot];

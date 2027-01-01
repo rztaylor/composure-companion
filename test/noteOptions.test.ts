@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { layoutLabel, layoutPreview, planNoteOptions } from "../src/core/noteOptions.ts";
+import { layoutDefaultText, layoutPreview, PANEL_TOGGLES, planNoteOptions } from "../src/core/noteOptions.ts";
 import type { PropertiesLayout } from "../src/core/presets.ts";
-import { TOGGLES, toggleStateOf, type Toggle } from "../src/core/toggles.ts";
+import { TOGGLES, TOGGLE_INFO, toggleStateOf, type Toggle } from "../src/core/toggles.ts";
 
 const LIST = "composure-properties-list";
 const STRIP = "composure-properties-strip";
@@ -49,8 +49,13 @@ test("the preview shows one layout class or neither", () => {
   assert.deepEqual(layoutPreview("vault"), [[LIST, false], [STRIP, false]]);
 });
 
-test("Vault setting says what the vault's setting is", () => {
-  assert.equal(layoutLabel("vault", {}), "Vault setting (List)");
-  assert.equal(layoutLabel("vault", { "composure-properties-display": "composure-properties-display-strip" }), "Vault setting (Strip)");
-  assert.equal(layoutLabel("strip", {}), "Strip");
+test("the panel says what the layout's Default is now", () => {
+  assert.equal(layoutDefaultText({}), "Default is List.");
+  assert.equal(layoutDefaultText({ "composure-properties-display": "composure-properties-display-strip" }), "Default is Strip.");
+});
+
+test("the panel lists every switch once, under its own heading", () => {
+  for (const group of ["Tables", "Embeds"] as const) {
+    assert.deepEqual(PANEL_TOGGLES[group].flat().sort(), TOGGLES.filter((t) => TOGGLE_INFO[t].group === group).sort());
+  }
 });

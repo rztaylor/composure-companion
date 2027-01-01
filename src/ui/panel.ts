@@ -1,6 +1,6 @@
 import { Modal, Setting, type App, type MarkdownView, type TFile } from "obsidian";
 import { menuStateIn } from "../core/menu.ts";
-import { layoutLabel, layoutPreview, type NoteOptions } from "../core/noteOptions.ts";
+import { layoutDefaultText, layoutPreview, PANEL_INTRO, PANEL_TOGGLES, SETTINGS_PLACE, type NoteOptions } from "../core/noteOptions.ts";
 import { PRESENTATION, PROPERTIES, type PropertiesLayout } from "../core/presets.ts";
 import type { ThemeValues } from "../core/themeSettings.ts";
 import { previewClasses, TOGGLES, TOGGLE_INFO, toggleStateOf, vaultOf, type Toggle, type ToggleState } from "../core/toggles.ts";
@@ -8,6 +8,16 @@ import { cachedCssClasses } from "./menu.ts";
 import { ViewPreview } from "./preview.ts";
 
 export const PANEL_CLASS = "composure-companion-panel";
+
+/** Opens the plugin's settings page, or null where it can't: `app.setting` is not public API, so it is guarded. */
+function settingsOpener(app: App): (() => void) | null {
+  const { setting } = app as unknown as { setting?: { open?: () => void; openTabById?: (id: string) => unknown } };
+  if (typeof setting?.open !== "function" || typeof setting.openTabById !== "function") return null;
+  return () => {
+    setting.open?.();
+    setting.openTabById?.("composure-companion");
+  };
+}
 
 /**
  * Note options: the note's Properties layout, and a switch per table style and for seamless embeds. Each starts from
@@ -47,19 +57,23 @@ export class NoteOptionsPanel extends Modal {
       new Setting(contentEl).addButton((b) => b.setButtonText("Close").onClick(() => this.close()));
       return;
     }
+    this.addIntro();
     this.addLayout();
     for (const group of ["Tables", "Embeds"] as const) {
       new Setting(contentEl).setName(group).setHeading();
-      for (const t of TOGGLES.filter((t) => TOGGLE_INFO[t].group === group)) {
-        new Setting(contentEl)
-          .setName(TOGGLE_INFO[t].label)
-          .setDesc(TOGGLE_INFO[t].description + (state.vault.includes(t) ? ` On for all ${PRESENTATION.label[state.style]} notes.` : ""))
-          .addToggle((toggle) =>
-            toggle.setValue(this.wanted[t]).onChange((on) => {
-              this.wanted[t] = on;
-              for (const [cls, shown] of previewClasses(group, this.wanted)) this.preview.set(cls, shown);
-            }),
-          );
+      for (const toggles of PANEL_TOGGLES[group]) {
+        const set = contentEl.createDiv({ cls: `${PANEL_CLASS}-set` });
+        for (const t of toggles) {
+          new Setting(set)
+            .setName(TOGGLE_INFO[t].label)
+            .setDesc(TOGGLE_INFO[t].description + (state.vault.includes(t) ? ` On for all ${PRESENTATION.label[state.style]} notes.` : ""))
+            .addToggle((toggle) =>
+              toggle.setValue(this.wanted[t]).onChange((on) => {
+                this.wanted[t] = on;
+                for (const [cls, shown] of previewClasses(group, this.wanted)) this.preview.set(cls, shown);
+              }),
+            );
+        }
       }
     }
     const buttons = contentEl.createDiv({ cls: `${PANEL_CLASS}-buttons` });
@@ -92,25 +106,44 @@ export class NoteOptionsPanel extends Modal {
     };
   }
 
-  /** The Properties layout: the order of the panel follows the page, so it comes first. */
+  /**
+   * What the panel changes, and the way to what it doesn't. Following the link closes the panel as Cancel does: it
+   * starts from the settings, so it would be out of date once they change.
+   */
+  private addIntro(): void {
+    const intro = this.contentEl.createEl("p", { cls: `setting-item-description ${PANEL_CLASS}-intro`, text: PANEL_INTRO });
+    const open = settingsOpener(this.app);
+    if (open) {
+      intro.createEl("a", { text: SETTINGS_PLACE, href: "#" }).addEventListener("click", (e) => {
+        e.preventDefault();
+        this.close();
+        open();
+      });
+    } else intro.appendText(SETTINGS_PLACE);
+    intro.appendText(".");
+  }
+
+  /** The Properties layout, as radio buttons: the order of the panel follows the page, so it comes first. */
   private addLayout(): void {
     const state = menuStateIn(PROPERTIES, cachedCssClasses(this.app, this.file), PROPERTIES.themeDefault);
     new Setting(this.contentEl).setName(PROPERTIES.name).setHeading();
-    new Setting(this.contentEl)
+    const row = new Setting(this.contentEl)
       .setName("Layout")
-      .setDesc(["Seen when unfolded.", ...state.notes.map((n) => `${n}.`)].join(" "))
-      .addDropdown((menu) => {
-        for (const { choice, checked } of state.entries) {
-          menu.addOption(choice, layoutLabel(choice, this.themeValues));
-          if (checked) menu.setValue(choice);
-        }
-        menu.onChange((value) => {
-          const layout = PROPERTIES.keys.find((k) => k === value);
-          if (!layout) return;
-          this.layout = layout;
-          for (const [cls, shown] of layoutPreview(layout)) this.preview.set(cls, shown);
-        });
+      .setDesc([layoutDefaultText(this.themeValues), "Seen when unfolded.", ...state.notes.map((n) => `${n}.`)].filter(Boolean).join(" "));
+    row.settingEl.addClass(`${PANEL_CLASS}-layout`);
+    row.controlEl.setAttrs({ role: "radiogroup", "aria-label": "Properties layout" });
+    for (const { choice, checked } of state.entries) {
+      const label = row.controlEl.createEl("label");
+      const radio = label.createEl("input", { type: "radio", value: choice, attr: { name: `${PANEL_CLASS}-layout` } });
+      radio.checked = checked;
+      // Obsidian focuses the first control of a dialog once it is open; the keyboard should start at the one chosen.
+      if (checked) window.setTimeout(() => radio.focus(), 0);
+      label.appendText(PROPERTIES.label[choice]);
+      radio.addEventListener("change", () => {
+        this.layout = choice;
+        for (const [cls, shown] of layoutPreview(choice)) this.preview.set(cls, shown);
       });
+    }
   }
 
   onClose(): void {

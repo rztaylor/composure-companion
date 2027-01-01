@@ -347,8 +347,8 @@ export default class ComposureCompanionPlugin extends Plugin {
 
   /**
    * "Use the default note style", "Set note style: Everyday", …; "Use the note style's default width", "Set width:
-   * Standard", …; "Set Properties layout: Vault setting", … The two "default" commands (`withDefault`) remove their
-   * family's class, as Vault setting does, and Everyday where it is the vault's default.
+   * Standard", …; "Set Properties layout: Default", … The two "default" commands (`withDefault`) remove their
+   * family's class, as the layout's Default does, and Everyday where it is the vault's default.
    * Ids: `use-default`, `use-everyday`, `use-technical`, …; `use-width-default`, `use-width-standard`, …; `use-properties-vault`, …
    */
   private addChoiceCommands<K extends string>(

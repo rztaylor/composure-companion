@@ -110,7 +110,7 @@ export const PROPERTIES: Family<PropertiesLayout> = family({
   name: "Properties",
   keys: PROPERTIES_LAYOUTS,
   classOf: { vault: null, list: "composure-properties-list", strip: "composure-properties-strip" },
-  label: { vault: "Vault setting", list: "List", strip: "Strip" },
+  label: { vault: "Default", list: "List", strip: "Strip" },
   bare: "vault",
   priority: ["strip", "list"],
   themeDefault: "vault",
@@ -174,7 +174,7 @@ export interface Description<K extends string> {
 
 /**
  * A note's state in one family. `fallback` is what a note without a class of the family follows: the family's
- * own default (the vault's note style, Vault setting), or for the width the note style's default width.
+ * own default (the vault's note style, the Properties layout's Default), or for the width the note style's default width.
  */
 export function describeIn<K extends string>(fam: Family<K>, classes: readonly string[], fallback: K = fam.themeDefault): Description<K> {
   const owned = [...new Set(classes.filter((c) => fam.owned.has(c)))];
