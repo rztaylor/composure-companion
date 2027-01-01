@@ -7,13 +7,12 @@ Composure Companion is a small Obsidian plugin for the [Composure](https://githu
 Node 24 (as CI) or Node 22.18 or later.
 
 ```bash
-npm ci
-npm test
-npm run build
-npm run lint
+make setup
+make check
+make lint
 ```
 
-`npm test` runs the unit tests of `src/core/`. `npm run build` type-checks, then bundles `main.js`. `npm run dev` rebuilds on change. `npm run lint` runs Obsidian's own lint rules, as the community directory's review does; it installs them in a scratch folder, because they do not support this project's TypeScript yet. One warning is expected (the settings page does not use Obsidian 1.13's declared settings; `docs/decisions.md`, CCP-35). `main.js` is build output and is never committed.
+`make` lists every command. `make check` is what CI runs: `make test`, then `make build`. `make test` runs the unit tests of `src/core/`. `make build` type-checks, then bundles `main.js`. `make watch` rebuilds on change. `make lint` runs Obsidian's own lint rules, as the community directory's review does; it installs them in a scratch folder, because they do not support this project's TypeScript yet. One warning is expected (the settings page does not use Obsidian 1.13's declared settings; `docs/decisions.md`, CCP-35). `main.js` is build output and is never committed.
 
 ## Rules of the code
 
@@ -29,10 +28,10 @@ npm run lint
 Test only in the Composure test vault, never in a vault you use. With a Composure checkout beside this one:
 
 ```bash
-npm run vault
+make run
 ```
 
-That builds and copies `main.js`, `manifest.json` and `styles.css` into `../Composure/composure-test-vault/.obsidian/plugins/composure-companion/`. Set `COMPOSURE_VAULT` to use another test vault. Enable the plugin under Settings → Community plugins (or in `eval`: `app.plugins.enablePluginAndSave('composure-companion')`). To try a build in another test vault, copy the same three files into `<vault>/.obsidian/plugins/composure-companion/`. Screenshots of Obsidian are the evidence of a manual check: say which app version, platform, mode and view each one shows.
+That installs the theme and this plugin from the branches checked out and opens the vault, or reloads it. `make install` only builds the plugin and copies `main.js`, `manifest.json` and `styles.css` into `../Composure/composure-test-vault/.obsidian/plugins/composure-companion/`. Set `COMPOSURE_VAULT` to use another test vault. Enable the plugin under Settings → Community plugins (or in `eval`: `app.plugins.enablePluginAndSave('composure-companion')`). To try a build in another test vault, copy the same three files into `<vault>/.obsidian/plugins/composure-companion/`. Screenshots of Obsidian are the evidence of a manual check: say which app version, platform, mode and view each one shows.
 
 ## The theme's settings contract
 
@@ -40,18 +39,18 @@ The theme settings page is built from `src/core/settings-contract.json`, a copy 
 
 1. Copy the theme's `settings-contract.json` at the new commit over `src/core/settings-contract.json`, unchanged.
 2. Put that full commit id in `settings-contract.pin.json`. The commit must be on GitHub (CI checks out the theme there).
-3. Run `npm test`. `test/contract-pin.test.ts` compares the copy with the theme at the pinned commit, using `COMPOSURE_THEME_DIR` or `../Composure` (skipped locally without a checkout; required in CI). `test/themeSettings.test.ts` and the check when the plugin loads refuse a contract version or setting kind the plugin does not know.
+3. Run `make test`. `test/contract-pin.test.ts` compares the copy with the theme at the pinned commit, using `COMPOSURE_THEME_DIR` or `../Composure` (skipped locally without a checkout; required in CI). `test/themeSettings.test.ts` and the check when the plugin loads refuse a contract version or setting kind the plugin does not know.
 4. A new contract `version` means a plugin built for the old one would be wrong: update `src/core/themeSettings.ts` (and `CONTRACT_VERSION`) before the copy.
 
 ## Branches and pull requests
 
 - Never push to `main`. Work on a branch named for the ticket (`CCP-12-short-name`) and open a pull request whose title starts with the ticket id.
-- Keep commits small and reviewable. CI (`npm ci`, `npm test`, `npm run build`) must pass.
+- Keep commits small and reviewable. CI (`make check`) must pass.
 - Update the user guide (`docs/user/Guide.md`) when behaviour changes, the README when a newcomer should see the change, `docs/boundary.md` when ownership or layout changes, `CHANGELOG.md` for changes users notice, and `docs/decisions.md` for decisions and deviations. Pictures are retaken as `docs/media/README.md` says.
 
 ## Releasing
 
-The first release, 1.0.0, was published on 2026-12-22, and 1.0.1 the same day; 1.0.2 followed on 2026-12-23 and 1.0.3 on 2026-12-24. The plugin is released independently of the theme (neither waits for the other). Pushing a version tag runs `.github/workflows/release.yml`, which checks the tag, runs `npm ci`, `npm test` and `npm run build`, and publishes a GitHub release with `main.js`, `manifest.json` and `styles.css` attached. Obsidian's directory and BRAT install from those assets. Never upload `main.js` by hand.
+The first release, 1.0.0, was published on 2026-12-22, and 1.0.1 the same day; 1.0.2 followed on 2026-12-23 and 1.0.3 on 2026-12-24. The plugin is released independently of the theme (neither waits for the other). Pushing a version tag runs `.github/workflows/release.yml`, which checks the tag, runs `make check`, and publishes a GitHub release with `main.js`, `manifest.json` and `styles.css` attached. Obsidian's directory and BRAT install from those assets. Never upload `main.js` by hand.
 
 ### A release
 

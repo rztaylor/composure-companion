@@ -72,7 +72,7 @@ What a person is promised is in the user guide ("What is written, and when"). Ho
   - `settings.ts`: the settings tab: the theme's settings from the contract, in groups that fold (owner, CCP-35), with the plugin's Properties folding and rules after the first.
 - `src/main.ts`: the plugin class: switching on and off with the active theme, the first-use question, commands, the file-menu event, the header buttons and their menus, the settings and the Properties display.
 - `styles.css`: the look of the plugin's own controls; Obsidian loads and unloads it with the plugin.
-- `scripts/obsidian-lint.mjs`: runs Obsidian's lint rules for plugins (`npm run lint`).
+- `scripts/obsidian-lint.mjs`: runs Obsidian's lint rules for plugins (`make lint`).
 - `scripts/install-to-vault.mjs`: copies the build into the Composure test vault.
 - `scripts/capture-listing.mjs`, `scripts/render-listing.mjs`: take and compose the pictures in `docs/media/` (see `docs/media/README.md`).
 

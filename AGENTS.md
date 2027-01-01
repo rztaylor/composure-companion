@@ -6,10 +6,15 @@ Contributor notes are in `CONTRIBUTING.md`. Read `.agents/facts/*.md` for projec
 
 ## Commands
 
-- `npm ci`: install dev dependencies.
-- `npm test`: unit tests of `src/core` (TypeScript run directly by `node --test`).
-- `npm run build`: type-check, then bundle `main.js`.
-- `npm run vault`: build, then install into the Composure test vault (`../Composure/composure-test-vault`, or `COMPOSURE_VAULT`).
+`make` lists them. The Makefile is the only place they are defined; `package.json` has no scripts.
+
+- `make setup`: install dev dependencies (the commands that need them also do it when the lock file changed).
+- `make run`: install the theme and this plugin from the branches checked out and open the test vault (reloading it if it was open).
+- `make test`: unit tests of `src/core` (TypeScript run directly by `node --test`).
+- `make build`: type-check, then bundle `main.js`.
+- `make check`: what CI runs (the tests, then the build).
+- `make lint`: Obsidian's own lint rules (needs the network).
+- `make install`: build, then install into the Composure test vault (`../Composure/composure-test-vault`, or `COMPOSURE_VAULT`).
 
 ## Rules
 
