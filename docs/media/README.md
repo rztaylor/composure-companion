@@ -21,7 +21,7 @@ In `listing/`, 1200 × 800. What each shows, and the listing's texts, are in [`.
 
 ## Guide pictures
 
-In `guide/`. Obsidian 1.15.1 on macOS, plugin 1.0.1, Composure theme with its default settings.
+In `guide/`. Obsidian 1.15.1 on macOS, plugin 1.0.1, Composure theme with its default settings; the Style menu, Width menu and Note options pictures are from 1.16.2 and the build of CCP-59.
 
 | File | Shows | Note and view | Mode | Used in |
 |---|---|---|---|---|
@@ -29,7 +29,7 @@ In `guide/`. Obsidian 1.15.1 on macOS, plugin 1.0.1, Composure theme with its de
 | `width-menu-dark.jpg` | The Width menu, Wider ticked | Release checklist, Reading View | Dark | Guide |
 | `guide-several-dark-menu.jpg` | Five notes selected in the file list and their right-click menu, ending in Style and Width | Release checklist behind, Reading View | Dark | README, guide |
 | `guide-several-dark-confirm.jpg` | The confirmation "Set 4 notes to Technical? 1 already is." (cancelled afterwards) | The same | Dark | Guide |
-| `tables-dark.jpg`, `tables-light.jpg` | The Tables and embeds panel with Row numbers and Stripes on, previewed on the note (cancelled afterwards) | Four days to Machu Picchu, Reading View | Dark (README), light (guide) | README, guide |
+| `tables-dark.jpg`, `tables-light.jpg` | The Note options panel with Row numbers and Stripes on, previewed on the note (cancelled afterwards) | Four days to Machu Picchu, Reading View | Dark (README), light (guide) | README, guide |
 | `block-quote-light.jpg` | The block button's menu on a quotation: Featured quote | A slower road to Trinidad, Live Preview | Light | Guide |
 | `guide-insert-light.jpg` | The editor's right-click menu, ending in Insert Composure block | A slower road to Trinidad, Live Preview | Light | README, guide |
 | `guide-check-light.jpg` | The class check listing three classes that do nothing (cancelled afterwards) | Harbour walk, a note made for the picture and deleted; Reading View | Light | README, guide |

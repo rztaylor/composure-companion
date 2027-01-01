@@ -3,8 +3,8 @@
 // capture's own points, by shot, so every frame showing that shot agrees; check them after retaking the
 // captures (scripts/capture-listing.mjs). A frame with data-spot="off" is left alone.
 const SPOTS = {
-  "style-menu": [[360, 71, 182, 268], [516, 46, 27, 25]],
-  "width-menu": [[471, 71, 100, 86], [544, 46, 27, 25]],
+  "style-menu": [[403, 72, 111, 114], [488, 46, 27, 25]],
+  "width-menu": [[444, 72, 98, 89], [516, 46, 27, 25]],
   "block-image": [[32, 209, 561, 219], [492, 249, 109, 41]],
   "block-callout": [[29, 735, 568, 101]],
   tables: [[568, 88, 318, 600]],

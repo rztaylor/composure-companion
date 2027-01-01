@@ -14,6 +14,7 @@ Notable user-facing and release changes. Format: [Keep a Changelog](https://keep
 
 ### Changed
 
+- **Note options**, a third button in the note's header, to the right of Width, opens the panel for tables and embeds. The panel now has the note's Properties layout too, shown on the note at once and saved with the rest by Done. Both have left the Style menu, which lists only the note styles. The command "Choose table styles and embeds…" is now "Choose note options (tables, embeds, Properties)…"; a hotkey set for it still works.
 - **Seamless embedded notes** has moved from Page elements to Tables and embeds and is set per note style. If you had it on, it is on for all four.
 - Visibility rules are edited where they stand. Every rule's condition is a text box, and a + button beside the Visibility rules heading adds an empty rule at the end, ready to type in; the separate "Add a rule" row is gone. A rule left without a condition is not kept.
 - A visibility rule's condition can have any number of `*` (`project*due*`). Before, one `*`, or one at each end, was the limit.

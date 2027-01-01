@@ -17,14 +17,14 @@ import { addFamilyItems, cachedCssClasses } from "./ui/menu.ts";
 import { PropertyDisplay } from "./ui/properties.ts";
 import { CompanionSettingTab } from "./ui/settings.ts";
 import { composureActive, ThemeBody } from "./ui/themeBody.ts";
-import { TogglePanel } from "./ui/panel.ts";
+import { NoteOptionsPanel } from "./ui/panel.ts";
 import { TitleQuestionModal } from "./ui/titleQuestion.ts";
 import { ACTION_CLASS, ViewActions, type ActionSpec } from "./ui/viewActions.ts";
-import { chooseAndNotify, togglesAndNotify } from "./ui/write.ts";
+import { chooseAndNotify, optionsAndNotify } from "./ui/write.ts";
 
 const isMarkdown = (file: unknown): file is TFile => file instanceof TFile && file.extension === "md";
 
-type ButtonId = "style" | "width";
+type ButtonId = "style" | "width" | "options";
 
 /**
  * A family as the menus and commands use it: its classes, and the choice a note without one of them follows
@@ -38,10 +38,11 @@ interface Picker<K extends string> {
 /** A family whose notes without a class follow the family's own default, the same for every note. */
 const fixedPicker = <K extends string>(fam: Family<K>): Picker<K> => ({ fam, fallback: () => fam.themeDefault });
 
-/** The two header buttons, left to right. */
+/** The header buttons, left to right: two menus, and the Note options panel. */
 const BUTTONS: readonly ActionSpec<ButtonId>[] = [
   { id: "style", icon: "swatch-book", title: "Style" },
   { id: "width", icon: "unfold-horizontal", title: "Width" },
+  { id: "options", icon: "sliders-horizontal", title: "Note options" },
 ];
 
 /**
@@ -85,7 +86,7 @@ export default class ComposureCompanionPlugin extends Plugin {
     this.addChooseCommand();
     this.addCommand({
       id: "choose-tables-embeds",
-      name: "Choose table styles and embeds…",
+      name: "Choose note options (tables, embeds, Properties)…",
       checkCallback: (checking) => {
         const view = this.app.workspace.getActiveViewOfType(MarkdownView);
         const file = view?.file;
@@ -184,7 +185,9 @@ export default class ComposureCompanionPlugin extends Plugin {
       this.app.workspace,
       BUTTONS,
       (view, id, el) => {
-        if (isMarkdown(view.file)) this.openButtonMenu(id, view, view.file, el);
+        if (!isMarkdown(view.file)) return;
+        if (id === "options") this.openPanel(view, view.file);
+        else this.openButtonMenu(id, view.file, el);
       },
       (view, id) => this.buttonLabel(view, id),
     );
@@ -255,12 +258,12 @@ export default class ComposureCompanionPlugin extends Plugin {
     this.viewActions?.refreshLabels();
   }
 
-  /** "Style: Everyday", "Style: Technical (default)", "Width: Standard (default)", or the plain name when the view has no note. */
+  /** "Style: Everyday", "Style: Technical (default)", "Width: Standard (default)", or the plain name when the view has no note; "Note options". */
   private buttonLabel(view: MarkdownView, id: ButtonId): string {
     const file = view.file;
     const label = <K extends string>({ fam, fallback }: Picker<K>) =>
       isMarkdown(file) ? tooltipIn(fam, cachedCssClasses(this.app, file), fallback(file)) : fam.name;
-    return id === "style" ? label(this.style) : label(this.width);
+    return id === "options" ? "Note options" : id === "style" ? label(this.style) : label(this.width);
   }
 
   private async save(): Promise<void> {
@@ -414,25 +417,19 @@ export default class ComposureCompanionPlugin extends Plugin {
     return isMarkdown(file) ? file : null;
   }
 
-  /** One button's menu, under the button: the note styles, the Properties layout and Tables and embeds; or the widths. */
-  private openButtonMenu(id: ButtonId, view: MarkdownView, file: TFile, anchor: HTMLElement): void {
+  /** One button's menu, under the button: the note styles, or the widths. */
+  private openButtonMenu(id: "style" | "width", file: TFile, anchor: HTMLElement): void {
     const menu = new Menu();
     addCheckItems(this.app, menu, file);
-    if (id === "style") {
-      const shown = new Set<string>();
-      this.addFamily(menu, this.style, file, undefined, shown, false);
-      menu.addSeparator();
-      this.addFamily(menu, this.properties, file, undefined, shown);
-      menu.addSeparator();
-      menu.addItem((item) => item.setTitle("Tables and embeds…").setIcon("table").onClick(() => this.openPanel(view, file)));
-    } else this.addFamily(menu, this.width, file, undefined, new Set(), false);
+    if (id === "style") this.addFamily(menu, this.style, file, undefined, new Set(), false);
+    else this.addFamily(menu, this.width, file, undefined, new Set(), false);
     this.showUnder(menu, anchor);
   }
 
-  /** The tables and embeds panel for `file`, previewed on `view`. */
+  /** The Note options panel for `file`, previewed on `view`. */
   private openPanel(view: MarkdownView, file: TFile): void {
-    const vault = vaultOf(this.themeValues);
-    new TogglePanel(this.app, view, file, vault, (f, wanted) => void togglesAndNotify(this.app, f, wanted, vault)).open();
+    const values = this.themeValues;
+    new NoteOptionsPanel(this.app, view, file, values, (f, wanted) => void optionsAndNotify(this.app, f, wanted, vaultOf(values))).open();
   }
 
   /** Open both families' choices for `file` (the Choose command). The file is captured here. */

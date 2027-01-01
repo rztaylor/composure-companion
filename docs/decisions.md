@@ -2,6 +2,14 @@
 
 Decisions and deviations for Composure Companion, newest first. Each entry names its ticket. Decisions made before the split (COM tickets) are in the Composure repository's `docs/dev/decisions.md`.
 
+## 2027-01-01: A third header button opens Note options, which has the Properties layout too (CCP-59)
+
+- Owner (2027-01-01): the panel opens from an icon to the right of the width button, not from the Style menu, and holds the Properties layout as well. The Style menu is then the note styles only. This replaces the Properties group and "Tables and embeds…" in that menu (CCP-31, CCP-15).
+- **Proposed: the name "Note options" and the icon `sliders-horizontal`.** "Tables and embeds" no longer says what the panel holds, and a table icon would say less. The settings group keeps its name, because it holds only those. The panel's command is renamed to match; its id (`choose-tables-embeds`) stays, so a hotkey set for it still works.
+- **Properties come first in the panel**, as they do on the page, and so are seen without scrolling.
+- **One Done, one write.** The layout previews and is saved with the switches (`src/core/noteOptions.ts`); each part keeps its own rules. A layout not chosen in the panel is not touched, so two layout classes in a note stay until one is chosen.
+- The vault's choice is named in the menu, "Vault setting (List)", so that the panel says what is in effect (CCP-58).
+
 ## 2026-12-31: The panel and the settings know what a style does by itself; Wide tables (CCP-58, with Composure COM-128)
 
 - Reported by the owner: the panel showed Centred as off on notes whose tables were centred. The plugin knew the note's classes and the vault's settings, but not a style's own defaults. The contract now states them (`default` on a style toggle), and the settings page, the panel and the classes on `body` all start from them. This replaces "Centred is offered for Technical only" (CCP-55).
