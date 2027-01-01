@@ -21,7 +21,7 @@ In `listing/`, 1200 × 800. What each shows, and the listing's texts, are in [`.
 
 ## Guide pictures
 
-In `guide/`. Obsidian 1.15.1 on macOS, plugin 1.0.1, Composure theme with its default settings; the Style menu, Width menu and Note options pictures are from 1.16.2 and the build of CCP-59.
+In `guide/`. Obsidian 1.15.1 on macOS, plugin 1.0.1, Composure theme with its default settings; the Style and Width menu pictures are from 1.16.2 and the build of CCP-59, the Note options pictures from 1.16.2 and the build of CCP-60.
 
 | File | Shows | Note and view | Mode | Used in |
 |---|---|---|---|---|

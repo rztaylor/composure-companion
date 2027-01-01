@@ -97,26 +97,26 @@ A confirmation counts what will happen, and nothing is written until you confirm
 
 ## Note options
 
-**Note options**, the sliders icon to the right of Width (or the command **Choose note options (tables, embeds, Properties)…**), opens a small panel at the side of the note: the layout of its Properties, a switch for each of the theme's table styles, and one for seamless embeds.
+**Note options**, the sliders icon to the right of Width (or the command **Choose note options (tables, embeds, Properties)…**), opens a small panel at the side of the note: the layout of its Properties, a switch for each of the theme's table styles, and one for seamless embeds. It changes this note only; to change all your notes, use **Settings → Composure Companion**.
 
 <img src="../media/guide/tables-light.jpg" width="640" alt="The Note options panel at the side of a note: the Properties layout, then the table switches with Row numbers and Stripes on and the note's table showing them">
 
 ### Properties layout
 
-**Vault setting**, **List** or **Strip**. List (`composure-properties-list`) or Strip (`composure-properties-strip`) lays out this note's Properties that way whatever the theme's Properties display setting says. Vault setting removes both classes, so the note follows that setting, which the menu names: "Vault setting (List)". Unfold the note's Properties to see the difference.
+**Default**, **List** or **Strip**. List (`composure-properties-list`) or Strip (`composure-properties-strip`) lays out this note's Properties that way whatever the theme's Properties display setting says. Default removes both classes, so the note follows that setting, and the panel says what it is now: "Default is List." Unfold the note's Properties to see the difference.
 
 ### Tables and embeds
 
 | Switch | What it does | Class |
 | --- | --- | --- |
-| Row numbers | A row number at the start of each row | `composure-table-numbers` |
 | Stripes | Every other row lightly shaded | `composure-table-striped` |
 | Gridlines | A border around every cell | `composure-table-grid` |
-| Aligned figures | Figures of equal width, so columns of numbers line up | `composure-table-tabular` |
+| Row numbers | A row number at the start of each row | `composure-table-numbers` |
 | Small text | Smaller text and tighter cells, to fit more columns | `composure-table-small` |
 | No wrapping | Cells never wrap; a table too wide for the note scrolls sideways | `composure-table-nowrap` |
-| Centred | A table narrower than the text is centred, not at the left | `composure-table-center`; off: `composure-table-left` |
+| Aligned figures | Figures of equal width, so columns of numbers line up | `composure-table-tabular` |
 | Wide tables | A table with too many columns for the text may grow wider than it; off, it scrolls sideways | `composure-table-wide`; off: `composure-table-contained` |
+| Centred | A table narrower than the text is centred, not at the left | `composure-table-center`; off: `composure-table-left` |
 | Seamless embeds | Embedded notes read as part of the page, with no rule, indent or label | `composure-embed-seamless` |
 
 - **The note itself is the preview.** A choice in the panel changes the note on screen at once, and nothing is written.
@@ -302,7 +302,7 @@ All are in the command palette under "Composure Companion", and are offered only
 | Use the default note style | Removes the style class |
 | Set width: Standard, Wider, Full width | Sets that width |
 | Use the note style's default width | Removes the width class |
-| Set Properties layout: Vault setting | Removes the Properties layout class |
+| Set Properties layout: Default | Removes the Properties layout class |
 | Set Properties layout: List, Strip | Sets that layout for this note |
 | Choose note options (tables, embeds, Properties)… | Opens the [Note options](#note-options) panel |
 | Style this block… | The options of the callout or image under the cursor |
@@ -336,7 +336,7 @@ For properties the plugin changes only `cssclasses`, but Obsidian writes the who
 - Numbers are rewritten in their plain form: `1.0` → `1`, `0x1F` → `31`, `007` → `7`.
 - `null` becomes an empty value; a folded block (`>`) becomes a single line (same text; 1.16.2 writes that line as a `|` block).
 - Key order, dates and date-times, long lines, literal blocks (`|`) and non-Latin text were kept.
-- When a removal (Everyday or another default, the default width, Vault setting) removes the last property, Obsidian removes the whole, now empty, properties block.
+- When a removal (Everyday or another default, the default width, the Default layout) removes the last property, Obsidian removes the whole, now empty, properties block.
 
 Notes the plugin does not write are not touched. If a note's property formatting matters, edit `cssclasses` by hand instead.
 
@@ -347,7 +347,7 @@ Checked in Obsidian 1.15.1 and 1.16.2 (macOS), in Reading View and Live Preview:
 | `cssclasses` value | What Obsidian applies | What the plugin does |
 | --- | --- | --- |
 | absent | nothing | A choice adds the property at the end of the properties |
-| `cssclasses:` (empty), `""`, `[]`, only spaces | nothing | A choice writes a list; a removal (Everyday, the default width, Vault setting) leaves it alone |
+| `cssclasses:` (empty), `""`, `[]`, only spaces | nothing | A choice writes a list; a removal (Everyday, the default width, the Default layout) leaves it alone |
 | a list of strings | each item as a class; an item containing a space is skipped | Edited in place |
 | one class as text (`cssclasses: composure-technical`) | that class | Read as that class; reselecting it writes nothing |
 | several classes as text, space-separated (`cssclasses: composure-technical wide`) | **nothing at all** | Read as those classes; any change writes them back as a list, which Obsidian then applies |
@@ -372,7 +372,7 @@ Everything the plugin writes, for typing by hand or for search:
 | | Standard | `composure-standard` |
 | | Wider | `composure-wide` |
 | | Full width | `composure-full` |
-| Properties layout | Vault setting | none |
+| Properties layout | Default | none |
 | | List | `composure-properties-list` |
 | | Strip | `composure-properties-strip` |
 | Tables and embeds | Each switch | See [Tables and embeds](#tables-and-embeds) |
@@ -401,7 +401,7 @@ Turn the plugin off, or open a note on a device without it, and nothing is lost:
 - **Captioned images.** A captioned image is HTML, so Obsidian does not treat its path as a link: renaming or moving the image does not update it. In Live Preview the credit under a plain quotation shows as typed (`- Source`), as the theme's guide explains.
 - **Right-click on a drawn callout.** The editor's right-click menu has the block options only in a callout or on an image, and the insertions only outside them. In Live Preview, right-clicking a callout as it is drawn opens Obsidian's own callout menu, which plugins cannot add to; use the swatch-book button on the callout, click into the callout first, or use **Style this block…**. An image drawn in Live Preview has Hero in its own menu.
 - **The block buttons** sit in Obsidian's hover bar on a drawn block, which is not something Obsidian promises to keep. If a future Obsidian changes the bar, the buttons may be placed differently or missing; the menu and the command still work.
-- **Unreadable properties.** When a note's properties cannot be parsed, the menus tick what a note without classes has (the default note style, its default width, Vault setting); choosing anything then shows a notice and writes nothing.
+- **Unreadable properties.** When a note's properties cannot be parsed, the menus tick what a note without classes has (the default note style, its default width, the Default layout); choosing anything then shows a notice and writes nothing.
 - **Remembered folds.** Obsidian saves a note's fold itself when the note switches between Reading View and Live Preview while folded. A note folded by the plugin and then switched may therefore stay remembered as folded after the plugin is disabled; unfold it once to reset.
 - **Folding on open** relies on a part of Obsidian that is not public. The plugin checks for it first, so on a version without it notes simply open as Obsidian leaves them.
 - **Visibility rules on old iPhones and iPads.** The rules need iOS 16.4 or later. Without it every property is shown, and folding still works. Every desktop Obsidian the plugin supports is fine.

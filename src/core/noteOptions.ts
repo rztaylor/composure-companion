@@ -3,7 +3,23 @@
 
 import { planChangeIn, PROPERTIES, type Plan, type PropertiesLayout } from "./presets.ts";
 import { settingById, shownValue, type ThemeValues } from "./themeSettings.ts";
-import { planToggles, type Toggle, type Vault } from "./toggles.ts";
+import { planToggles, type Toggle, type ToggleGroup, type Vault } from "./toggles.ts";
+
+/** What the panel says of its reach, under its title. */
+export const PANEL_INTRO = "These options change this note only. To change all your notes, use Settings → Composure Companion.";
+
+/**
+ * The switches as the panel lists them, similar ones together and a small gap between sets: what is drawn on a table,
+ * its text, then its width and place. (`TOGGLES` is the order classes are written in.)
+ */
+export const PANEL_TOGGLES: Readonly<Record<ToggleGroup, readonly (readonly Toggle[])[]>> = {
+  Tables: [
+    ["striped", "grid", "numbers"],
+    ["small", "nowrap", "tabular"],
+    ["wide", "center"],
+  ],
+  Embeds: [["seamless"]],
+};
 
 export interface NoteOptions {
   toggles: Readonly<Record<Toggle, boolean>>;
@@ -28,13 +44,11 @@ export const layoutPreview = (layout: PropertiesLayout): [cls: string, on: boole
     return cls ? [[cls, k === layout]] : [];
   });
 
-/** The panel's name for a layout; Vault setting says what the vault's setting is: "Vault setting (List)". */
-export function layoutLabel(layout: PropertiesLayout, values: ThemeValues): string {
-  const label = PROPERTIES.label[layout];
-  if (layout !== "vault") return label;
+/** What the layout's Default is now, from the vault's setting: "Default is List." */
+export function layoutDefaultText(values: ThemeValues): string {
   const setting = settingById("composure-properties-display");
-  if (setting.kind !== "choice") return label;
+  if (setting.kind !== "choice") return "";
   const shown = shownValue(values, setting);
   const option = setting.options.find((o) => o.value === shown);
-  return option ? `${label} (${option.label})` : label;
+  return option ? `${PROPERTIES.label.vault} is ${option.label}.` : "";
 }

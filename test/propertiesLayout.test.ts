@@ -14,7 +14,7 @@ test("the Properties layout: the vault setting (no class), list or strip", () =>
   assert.deepEqual([...PROPERTIES_LAYOUTS], ["vault", "list", "strip"]);
   assert.deepEqual([...PROPERTIES.owned].sort(), [L, S]);
   assert.equal(PROPERTIES.classOf.vault, null);
-  assert.deepEqual(menuStateIn(PROPERTIES, undefined, "vault").entries.map((e) => e.title), ["Vault setting", "List", "Strip"]);
+  assert.deepEqual(menuStateIn(PROPERTIES, undefined, "vault").entries.map((e) => e.title), ["Default", "List", "Strip"]);
   // The note classes are not the vault setting's body classes.
   assert.equal(PROPERTIES.owned.has("composure-properties-display-strip"), false);
 });
@@ -26,7 +26,7 @@ test("the vault setting's classes are the contract's; the note classes are not i
   assert.deepEqual(s.options.map((o) => o.value), ["composure-properties-display-list", "composure-properties-display-strip"]);
 });
 
-test("the menu ticks the note's class, or Vault setting without one", () => {
+test("the menu ticks the note's class, or Default without one", () => {
   assert.deepEqual(checked(undefined), ["vault"]);
   assert.deepEqual(checked([T]), ["vault"]);
   assert.deepEqual(checked([T, L]), ["list"]);
@@ -36,7 +36,7 @@ test("the menu ticks the note's class, or Vault setting without one", () => {
   assert.deepEqual(menuStateIn(PROPERTIES, [L, S], "vault").notes, ["Several Properties layout classes: Strip is in effect"]);
 });
 
-test("list and strip exclude each other; Vault setting removes both", () => {
+test("list and strip exclude each other; Default removes both", () => {
   assert.deepEqual(planChangeIn(PROPERTIES, [T], "strip"), { kind: "write", next: [T, S], removed: [], added: S });
   assert.deepEqual(planChangeIn(PROPERTIES, [T, L, "a"], "strip"), { kind: "write", next: [T, S, "a"], removed: [L], added: S });
   assert.deepEqual(planChangeIn(PROPERTIES, [S, T, L], "list"), { kind: "write", next: [L, T], removed: [S], added: null });
@@ -66,9 +66,9 @@ test("refuses what it cannot read", () => {
   assert.equal(planChangeIn(PROPERTIES, "a, b", "vault").kind, "refuse");
 });
 
-test("notices and the Vault setting is not a default", () => {
+test("notices name Default, which is not marked as a default", () => {
   assert.equal(outcomeMessageIn(PROPERTIES, { kind: "write", next: [S], removed: [], added: S }, "strip", "vault"), "Properties: Strip");
-  assert.equal(outcomeMessageIn(PROPERTIES, { kind: "write", next: undefined, removed: [S], added: null }, "vault", "vault"), "Properties: Vault setting");
+  assert.equal(outcomeMessageIn(PROPERTIES, { kind: "write", next: undefined, removed: [S], added: null }, "vault", "vault"), "Properties: Default");
   assert.equal(outcomeMessageIn(PROPERTIES, { kind: "noop" }, "list", "vault"), "Properties already List; nothing changed");
-  assert.equal(tooltipIn(PROPERTIES, [], "vault"), "Properties: Vault setting");
+  assert.equal(tooltipIn(PROPERTIES, [], "vault"), "Properties: Default");
 });
